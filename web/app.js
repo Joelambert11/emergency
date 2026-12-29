@@ -7,6 +7,10 @@ const cargar = (k, d) => { try { return JSON.parse(localStorage.getItem("urg-" +
 /* Se conserva en el dispositivo: favoritos, notas, anotaciones, revisiones. Los datos del paciente viven solo en memoria. */
 let fav = cargar("fav", []), notas = cargar("notas", PLANTILLAS), anot = cargar("anot", {}), rev = cargar("rev", {});
 let pac = {}, sel = {}, ext = {}, ruta = {}, borrar = null, reloj;
+const COLORES = [["", "Azul"], ["lila", "Lila"], ["rosa", "Rosa"], ["atardecer", "Atardecer"]];
+let apar = cargar("apariencia", { color: "", noche: false });
+const vestir = () => { const e = document.documentElement; e.dataset.color = apar.color; e.dataset.tema = apar.noche ? "noche" : "dia"; $("[name=theme-color]").content = getComputedStyle(e).getPropertyValue("--bg").trim(); };
+vestir();
 const aviso = t => { $("#aviso").textContent = t; clearTimeout(reloj); reloj = setTimeout(() => $("#aviso").textContent = "", 2600); };
 const persistir = (k, v) => guardar(k, v) || aviso("No se pudo guardar en este dispositivo");
 const copiar = async t => { try { await navigator.clipboard.writeText(t); aviso("Copiado"); } catch { aviso("No se pudo copiar"); } };
@@ -21,6 +25,7 @@ function inicio() {
   V.innerHTML = `<input id="buscar" type="search" placeholder="Buscar: dolor torácico, TEP, dosis…" aria-label="Buscar calculadora"><div id="hallado"></div>
   <div id="portada"><h2>Favoritos</h2>${fav.length ? lista(favs()) : `<p class="mut">Toca la estrella de una calculadora para tenerla aquí.</p>`}
   <h2>Sistemas</h2><div class="sis">${SISTEMAS.map(([id, n]) => { const k = CALCS.filter(c => c.sis.includes(id)).length; return `<a href="#sis-${id}" class="${k ? "" : "vacio"}">${n}<span>${k ? k + (k > 1 ? " herramientas" : " herramienta") : "Por agregar"}</span></a>`; }).join("")}</div>
+  <h2>Apariencia</h2><div class="ops">${COLORES.map(([k, n]) => `<button data-color="${k}" aria-pressed="${apar.color === k}">${n}</button>`).join("")}<button id="tema" aria-pressed="${apar.noche}">Noche</button></div>
   <p class="mut">Solo adultos. Apoya tu criterio clínico, no lo reemplaza.</p></div>`;
 }
 function buscar(q) {
@@ -97,6 +102,7 @@ document.addEventListener("click", ev => {
   const b = ev.target.closest("button"); if (!b) return; const c = calcActual(), n = notaActual(), d = b.dataset;
   if (d.fav) { fav = fav.includes(d.fav) ? fav.filter(x => x !== d.fav) : [...fav, d.fav]; persistir("fav", fav);
     if (c) pintar(c); else if ($("#buscar")?.value) buscar($("#buscar").value); else { const y = scrollY; pagina(); scrollTo(0, y); } }
+  else if (d.color !== undefined || b.id === "tema") { apar = b.id === "tema" ? { ...apar, noche: !apar.noche } : { ...apar, color: d.color }; persistir("apariencia", apar); vestir(); const y = scrollY; pagina(); scrollTo(0, y); }
   else if (d.i) { const o = sel[c.id]; if (o[d.i] === +d.k) delete o[d.i]; else o[d.i] = +d.k; pintar(c); }
   else if (d.copia) { const t = resumen(c, evaluar(c, sel[c.id], pac, datosExtra(c))); copiar(d.copia === "m" ? t.toUpperCase() : t); }
   else if (d.paso) { ruta[c.id].push(+d.paso); pintar(c); }

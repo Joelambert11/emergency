@@ -1,6 +1,6 @@
 // node --test pruebas/formulas.test.js
 const test = require("node:test"), assert = require("node:assert");
-const { CALCS, INFUSIONES, SISTEMAS, evaluar, mlHora, pesoIdeal } = require("../datos.js");
+const { CALCS, INFUSIONES, SISTEMAS, evaluar, mlHora, pesoIdeal } = require("../web/datos.js");
 const ev = (id, sel = {}, p = {}, x = {}) => evaluar(CALCS.find(c => c.id === id), sel, p, x);
 const todos = (id, k) => Object.fromEntries(CALCS.find(c => c.id === id).items.map(i => [i.id, k(i)]));
 const cerca = (a, b, t = 0.05) => assert.ok(Math.abs(a - b) <= t, `${a} ≠ ${b}`);
