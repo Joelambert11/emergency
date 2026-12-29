@@ -96,7 +96,7 @@ test("sangrado permitido intraoperatorio", () => {
 });
 
 test("lo compartido aparece en cada sistema que corresponde", () => {
-  for (const id of ["wells", "perc", "geneva", "years", "pesi", "spesi", "hestia", "bova", "wellstvp", "algtep"]) assert.deepEqual(C(id).sis, ["cardio", "resp"], id);
+  for (const id of ["wells", "perc", "geneva", "years", "pesi", "spesi", "hestia", "bova", "wellstvp"]) assert.deepEqual(C(id).sis, ["cardio", "resp"], id);
   for (const c of CALCS) assert.equal(new Set(c.sis).size, c.sis.length, c.id);
 });
 
@@ -146,4 +146,8 @@ test("gases: lee saturación, hemoglobina y tipo de muestra", () => {
   const a = leerGases("GASES ARTERIALES pH 7.38 pCO2 32 pO2 60 HCO3 19 SaO2 91.5 FiO2 21 % Hb 13.2 COHb 1.1"); assert.equal(a.so2, "91,5"); assert.equal(a.hb, "13,2"); assert.equal(a.datos.po2, "60"); assert.equal(a.datos.fio2, "21"); assert.ok(a.arterial && !a.venosa);
   const v = leerGases("Gases venosos pCO2 44 pO2 38 SvO2 68"); assert.equal(v.so2, "68"); assert.ok(v.venosa && !v.arterial); assert.equal(leerGases("pH 7.4 pCO2 35 SpO2 90").so2, undefined);
   const h = evaluar(C("gases"), {}, { ph: "7,42", pco2: "33", po2: "45", fio2: "21" }, {}).res; assert.equal(h.conducta.filter(x => /hipoxemia y busca/.test(x)).length, 1); assert.equal(h.filas.filter(x => x[0] === "PaO₂").length, 1);
+});
+test("no quedan algoritmos ni enlaces a herramientas que no existen", () => {
+  assert.deepEqual(D.CALCS.filter(c => /^algoritmo/i.test(c.n)).map(c => c.id), []);
+  for (const c of D.CALCS) for (const s of c.sig ?? []) assert.ok(D.CALCS.some(x => x.id === s), `${c.id} → ${s}`);
 });

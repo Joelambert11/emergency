@@ -1,6 +1,6 @@
 # Urgencias y emergencias 🚑
 
-Webapp para adultos: scores, dosis, infusiones, algoritmos y notas, por sistemas. Funciona sin internet una vez instalada.
+Webapp para adultos: scores, dosis, infusiones y notas, por sistemas. Funciona sin internet una vez instalada.
 
 - `web/datos.js`: contenido clínico y fórmulas. Aquí se agregan calculadoras.
 - `web/scores.js`: 100 scores en formato compacto.

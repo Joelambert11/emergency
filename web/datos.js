@@ -212,31 +212,6 @@ const CALCS = [
         conducta: parar ? ["Vigila reflejos, respiración, presión y ECG."] : ["La inyección rápida puede causar hipotensión.", "Con falla renal hay riesgo de acumulación: evita o reduce la infusión y vigila niveles.", "Lleva el potasio a 4,5 a 5 mmol/L y suspende los fármacos que alargan el QT.", "Vigila reflejos, respiración, presión y magnesio sérico."] }; },
     lim: "Solo para torsades de pointes, no para eclampsia ni asma. Inestable o sin pulso: primero descarga no sincronizada. El beneficio del magnesio no está bien establecido en ensayos. Falta contrastar las dosis con el texto de la guía AHA 2025.",
     refs: [["Tu página: Torsades de pointes", "https://claude.ai/artifact/1QqBpSCzDubbysT6iQmRy3"], ["Manejo de torsades. Trends Cardiovasc Med 2020", "https://pmc.ncbi.nlm.nih.gov/articles/PMC7429078/table/tbl0005"], ["StatPearls: torsades de pointes", "https://www.ncbi.nlm.nih.gov/books/NBK459388/"]] },
-
-  { id: "algtdp", n: "Algoritmo: torsades de pointes", sub: "TV polimórfica con QT largo, paso a paso", sis: ["cardio", "tox"], tags: "torsade qt largo magnesio taquicardia ventricular polimorfica isoproterenol marcapasos", tipo: "algoritmo", campos: [], items: [],
-    nodos: {
-      ini: ["¿Cómo está el paciente?", "Monitor, parches de desfibrilación puestos y acceso IV. Pide ECG, potasio, magnesio y calcio.", [["Sin pulso", "paro"], ["Con pulso, inestable", "inest"], ["Estable, con tandas", "est"], ["El QT de base es normal", "duda"]]],
-      paro: ["RCP y desfibrilación", "Descarga no sincronizada y soporte vital avanzado. Considera magnesio 2 g IV si había QT largo.", [["Seguir: causas", "causas"]], "alto"],
-      inest: ["Descarga no sincronizada", "Si es sostenida, desfibrila de inmediato. Luego magnesio 2 g IV en 1 a 2 min.", [["Recurre o persiste", "rec"], ["Se resolvió", "causas"]], "alto"],
-      est: ["Sulfato de magnesio 2 g IV en unos 10 min", "En 1 a 2 min si se deteriora. Potasio entre 4,5 y 5 mmol/L y suspende los fármacos culpables.", [["Recurre o persiste", "rec"], ["Se resolvió", "causas"]], "medio"],
-      rec: ["Sube la frecuencia cardíaca", "Marcapasos de sobreestimulación a 90 a 110/min. Como puente, isoproterenol 1 a 4 mcg/min hasta FC cercana a 100; no lo uses con QT largo congénito ni isquemia. Repite magnesio 2 g a los 5 a 15 min o inicia 1 a 4 g/h.", [["Seguir: causas", "causas"]], "alto"],
-      causas: ["Quita la causa y vigila", "Suspende fármacos que alargan el QT y corrige potasio, magnesio, calcio, bradicardia e hipoxia. Evita amiodarona, procainamida y sotalol. Telemetría; con 3 o más episodios en 24 h, UCI y electrofisiología.", [], "ok"],
-      duda: ["Con QT normal no es torsades", "Piensa en isquemia, Brugada o TV catecolaminérgica y trata esa causa. Si está inestable o sin pulso, desfibrila igual.", [], "medio"] },
-    lim: "Tomado de tu página de torsades. No pude contrastarlo con el texto completo de la guía AHA 2025.",
-    refs: [["Tu página: Torsades de pointes", "https://claude.ai/artifact/1QqBpSCzDubbysT6iQmRy3"], ["Manejo de torsades. Trends Cardiovasc Med 2020", "https://pmc.ncbi.nlm.nih.gov/articles/PMC7429078/table/tbl0005"], ["AHA/ACCF 2010: prevención de torsades en el hospital", "https://pmc.ncbi.nlm.nih.gov/articles/PMC3057430/"]] },
-
-  { id: "algtep", n: "Algoritmo: sospecha de TEP", sub: "Paso a paso hasta decidir imagen", sis: ["cardio", "resp"], tags: "tromboembolismo embolia decision dimero", tipo: "algoritmo", campos: [], items: [],
-    nodos: {
-      ini: ["¿Está inestable?", "Hipotensión persistente, choque o paro.", [["Sí", "inest"], ["No", "prob"]]],
-      prob: ["¿Qué probabilidad clínica de TEP le das?", "Usa tu juicio o Wells.", [["Baja, menos de 15 %", "perc"], ["Intermedia, 15 a 50 %", "dd"], ["Alta, más de 50 %", "img"]]],
-      perc: ["¿Cumple algún criterio PERC?", "Los 8 deben ser negativos para descartar.", [["Ninguno", "fin0"], ["Uno o más", "dd"]]],
-      dd: ["¿Cómo está el dímero D?", "Límite 500 µg/L (FEU). Desde los 50 años: edad × 10.", [["Por debajo del límite", "fin1"], ["En el límite o por encima", "img"]]],
-      img: ["Pide angioTC pulmonar", "Si está contraindicada, considera gammagrafía V/Q. Con probabilidad alta y bajo riesgo de sangrado, valora anticoagular mientras llega la imagen.", [], "medio"],
-      inest: ["Reanima y busca TEP de alto riesgo", "Ecografía a la cabecera y angioTC si puede trasladarse. Activa el equipo de TEP y valora reperfusión.", [], "alto"],
-      fin0: ["TEP descartada sin más pruebas", "Busca otra causa de los síntomas.", [], "ok"],
-      fin1: ["TEP descartada sin imagen", "Busca otra causa de los síntomas.", [], "ok"] },
-    lim: "No aplica en embarazo. El dímero D ajustado por edad y el corte del 50 % vienen de los resúmenes de la guía AHA/ACC 2026. El paso PERC viene del estudio original: falta confirmarlo en el texto completo de la guía.",
-    refs: [PE26, ["Kline JA. J Thromb Haemost 2008;6:772", "https://pubmed.ncbi.nlm.nih.gov/18318689/"]] },
 ];
 
 const PLANTILLAS = [{ id: "sutura", sis: "trauma", lib: "", t: "Sutura en sala de reanimación", c: `.::: NOTA SUTURA SALA DE REANIMACIÓN :::.
