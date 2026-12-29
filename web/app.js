@@ -96,7 +96,7 @@ function algoritmo(c) {
   const [t, d, ops, niv = "info"] = c.nodos[id];
   $("#res").innerHTML = `${h}<div class="res ${niv}"><p class="t">${t}</p><p>${d}</p><div class="ops">${ops.map((o, k) => `<button data-paso="${k}">${o[0]}</button>`).join("")}</div>${pasos.length ? `<div class="acc"><button data-atras="1">Paso anterior</button><button data-atras="99">Empezar de nuevo</button></div>` : ""}</div>`;
 }
-/* Cada nota va en una libreta (lib) o en ninguna. Los sistemas son libretas fijas; las demás las crea la persona. */
+/* Toda nota va en una libreta (lib). Los sistemas son libretas fijas; las demás las crea la persona. */
 const porNombre = (a, b) => a.localeCompare(b, "es", { numeric: true });
 const FIJAS = SISTEMAS.map(([id, n]) => ({ id, n, fija: true }));
 const letras = t => t.replace(/^[^\p{L}\d]+/u, "") || t; // un emoji o símbolo inicial no altera el orden alfabético
@@ -106,31 +106,33 @@ function unificar() {
   const igual = new Map(libretas.map(l => [l.id, FIJAS.find(f => norm(f.n) === norm(l.n))?.id]));
   libretas = libretas.filter(l => !igual.get(l.id));
   notas = notas.map(({ sis, ...n }) => { if (n.id === "sutura" && sis === undefined && n.lib === undefined) sis = "trauma";
-    const lib = igual.get(n.lib) ?? n.lib, hay = id => todasLib().some(l => l.id === id); return { ...n, lib: hay(lib) ? lib : hay(sis) ? sis : "", ...(n.c === mayusculas(PLANTILLAS[0].c) && { c: PLANTILLAS[0].c }) }; });
+    const lib = igual.get(n.lib) ?? n.lib, hay = id => todasLib().some(l => l.id === id); return { ...n, lib: hay(lib) ? lib : hay(sis) ? sis : "general", ...(n.c === mayusculas(PLANTILLAS[0].c) && { c: PLANTILLAS[0].c }) }; });
+  if (notas.some(n => n.lib === "general") && !libretas.some(l => l.id === "general")) { // notas que no tenían libreta
+    const g = libretas.find(l => norm(l.n) === "general"); if (g) notas = notas.map(n => n.lib === "general" ? { ...n, lib: g.id } : n); else libretas = [...libretas, { id: "general", n: "General" }]; }
+  notas = notas.map(n => ({ ...n, t: tituloCompleto(n.t) }));
 }
 { const previo = JSON.stringify([notas, libretas]); unificar(); if (JSON.stringify([notas, libretas]) !== previo) { guardar("notas", notas); guardar("libretas", libretas); } }
 const enLibreta = id => notas.filter(n => n.lib === id), nomLib = n => todasLib().find(l => l.id === n.lib)?.n;
-const filasNotas = (ns, conLib) => `<div class="lista">${[...ns].sort((a, b) => porNombre(a.t || "Sin título", b.t || "Sin título")).map(n => `<div class="fila"><a href="#nota-${n.id}"><b>${esc(n.t || "Sin título")}</b>${conLib ? `<span class="mut">${esc(nomLib(n) ?? "Sin libreta")}</span>` : ""}</a></div>`).join("")}</div>`;
+const filasNotas = (ns, conLib) => `<div class="lista">${[...ns].sort((a, b) => porNombre(a.t || "Sin título", b.t || "Sin título")).map(n => `<div class="fila"><a href="#nota-${n.id}"><b>${esc(n.t || "Sin título")}</b>${conLib ? `<span class="mut">${esc(nomLib(n) ?? "")}</span>` : ""}</a></div>`).join("")}</div>`;
 const grupo = (t, ns, conLib) => ns.length ? `<h2>${t}</h2>${filasNotas(ns, conLib)}` : "";
 /* Libreta desplegable; se recuerda en el dispositivo cuáles quedaron abiertas. */
 let abiertos = cargar("notas-abiertas", []);
-const plegable = ({ id, n, fija }) => { const ns = enLibreta(id), g = id || "sin-lib"; return fija && !ns.length ? "" : `<details class="plegable" data-grupo="${g}"${abiertos.includes(g) ? " open" : ""}><summary>${esc(n)}<span>${ns.length}</span></summary>${filasNotas(ns)}<div class="acc"><button data-crear="${id}">Nueva nota aquí</button>${fija ? "" : `<button data-ir="libreta-${id}">Editar libreta</button>`}</div></details>`; };
+const plegable = ({ id, n, fija }) => { const ns = enLibreta(id); return `<details class="plegable" data-grupo="${id}"${abiertos.includes(id) ? " open" : ""}><summary>${esc(n)}<span>${ns.length}</span></summary>${filasNotas(ns)}<div class="acc"><button data-crear="${id}">Nueva nota</button>${fija ? "" : `<button data-ir="libreta-${id}">Editar libreta</button>`}</div></details>`; };
 function listaNotas() {
   titulo("Plantillas, planes y manejos", false);
-  V.innerHTML = `<input id="buscar-nota" type="search" placeholder="Buscar en mis notas" aria-label="Buscar en mis notas"><div class="acc"><button class="pri" data-crear="">Nueva nota</button></div>
+  V.innerHTML = `<input id="buscar-nota" type="search" placeholder="Buscar nota: TEP, tromboembolismo…" aria-label="Buscar en mis notas">
   <div class="nueva"><input id="l-nueva" maxlength="60" placeholder="Nombre de la libreta" aria-label="Nombre de la nueva libreta"><button id="crear-lib">Crear libreta</button></div>
   <div id="notas-res"></div><p class="mut">Se guardan en este dispositivo; el respaldo está en Ajustes. No escribas datos de pacientes.</p>`;
   pintarNotas("");
 }
 function pintarNotas(q) {
-  const t = norm(q).split(/\s+/).filter(Boolean);
-  if (t.length) { const h = notas.filter(n => { const s = norm([n.t, n.c, nomLib(n)].join(" ")); return t.every(w => s.includes(w)); });
-    $("#notas-res").innerHTML = grupo("Resultados", h, true) || `<p class="mut">Sin resultados.</p>`; return; }
-  $("#notas-res").innerHTML = `<h2>Libretas</h2>${todasLib().map(plegable).join("")}${plegable({ id: "", n: "Sin libreta", fija: true })}`;
+  if (/[\p{L}\d]/u.test(q)) { const tit = notas.filter(n => coincide(n.t, q)), otras = notas.filter(n => !tit.includes(n) && coincide([n.t, n.c, nomLib(n)].join(" \n "), q));
+    $("#notas-res").innerHTML = grupo("En el título", tit, true) + grupo("En el texto o la libreta", otras, true) || `<p class="mut">Sin resultados.</p>`; return; }
+  $("#notas-res").innerHTML = `<h2>Libretas</h2>${todasLib().map(plegable).join("")}`;
 }
 function libreta(l) {
   titulo("Editar libreta");
-  V.innerHTML = `<label>Nombre<input id="l-n" maxlength="60"></label><div class="acc"><button id="l-borrar">Eliminar libreta</button></div><p class="mut">Al eliminarla, sus notas se conservan y pasan a "Sin libreta".</p>`;
+  V.innerHTML = `<label>Nombre<input id="l-n" maxlength="60"></label><div class="acc"><button id="l-borrar">Eliminar libreta</button></div><p class="mut">Para eliminarla debe estar vacía: antes mueve sus notas a otra libreta o elimínalas.</p>`;
   $("#l-n").value = l.n;
 }
 /* Las notas abren en solo lectura; editando guarda el id de la única nota con la edición habilitada. */
@@ -140,9 +142,9 @@ function nota(n) {
   const ed = editando === n.id;
   titulo("Nota");
   V.innerHTML = `<div class="acc"><button class="pri" id="n-copiar">Copiar</button><button id="n-may">Copiar en MAYÚSCULAS</button><button id="n-editar">${ed ? "Deshabilitar edición" : "Habilitar edición"}</button></div>
-  <p class="mut">${ed ? "Edición habilitada: los cambios se guardan solos." : "Solo lectura."}</p><label>Título<input id="n-t"></label><label>Libreta<select id="n-lib"><option value="">Sin libreta</option>${todasLib().map(l => `<option value="${l.id}">${esc(l.n)}</option>`).join("")}</select></label>
+  <p class="mut">${ed ? "Edición habilitada: los cambios se guardan solos." : "Solo lectura."}</p><label>Título<input id="n-t"></label><label>Libreta<select id="n-lib">${todasLib().map(l => `<option value="${l.id}">${esc(l.n)}</option>`).join("")}</select></label>
   <label>Texto<textarea id="n-c"></textarea></label>${ed ? `<div class="acc">${enMayuscula(n.c) ? `<button id="n-min">Pasar a minúscula</button>` : ""}<button id="n-borrar">Eliminar nota</button></div>` : ""}`;
-  $("#n-t").value = n.t; $("#n-c").value = n.c; $("#n-lib").value = nomLib(n) ? n.lib : "";
+  $("#n-t").value = n.t; $("#n-c").value = n.c; $("#n-lib").value = n.lib;
   $("#n-t").readOnly = $("#n-c").readOnly = $("#n-lib").disabled = !ed; altoNota();
 }
 /* Lo pegado son datos de un paciente: vive solo en memoria, nunca en el dispositivo. */
@@ -205,8 +207,8 @@ document.addEventListener("click", ev => {
   else if (b.id === "crear-lib") { const t = $("#l-nueva").value.trim();
     if (!t) aviso("Escribe el nombre de la libreta"); else if (todasLib().some(l => norm(l.n) === norm(t))) aviso("Ya existe una libreta con ese nombre");
     else { const id = "l" + Date.now().toString(36); libretas = [...libretas, { id, n: t }]; persistir("libretas", libretas); pintarNotas(""); $("#l-nueva").value = ""; aviso("Libreta creada"); } }
-  else if (b.id === "l-borrar") { const l = libActual(); if (borrar !== l.id) { borrar = l.id; b.textContent = "Tocar otra vez para eliminar"; }
-    else { notas = notas.map(x => x.lib === l.id ? { ...x, lib: "" } : x); libretas = libretas.filter(x => x !== l); persistir("notas", notas); persistir("libretas", libretas); location.hash = "notas"; } }
+  else if (b.id === "l-borrar") { const l = libActual(); if (enLibreta(l.id).length) aviso("Primero mueve o elimina sus notas"); else if (borrar !== l.id) { borrar = l.id; b.textContent = "Tocar otra vez para eliminar"; }
+    else { libretas = libretas.filter(x => x !== l); persistir("libretas", libretas); location.hash = "notas"; } }
   else if (b.id === "exportar") { const t = JSON.stringify({ fav, libretas, notas, anot, rev }); $("#copia").value = t; copiar(t); }
   else if (b.id === "importar") { try { const o = JSON.parse($("#copia").value);
       if (!Array.isArray(o.notas) || !o.notas.every(x => /^[\w-]+$/.test(x.id) && typeof x.t === "string" && typeof x.c === "string")) throw 0;
@@ -236,8 +238,11 @@ document.addEventListener("input", ev => {
 });
 document.addEventListener("toggle", ev => { const g = ev.target.dataset?.grupo; if (!g || ev.target.open === abiertos.includes(g)) return;
   abiertos = ev.target.open ? [...abiertos, g] : abiertos.filter(x => x !== g); guardar("notas-abiertas", abiertos); }, true);
+/* Al terminar de escribir el título se completa con nombre y sigla. */
+const completarTitulos = () => { let hubo = false; notas = notas.map(n => { const t = tituloCompleto(n.t); if (t === n.t) return n; hubo = true; return { ...n, t }; }); if (hubo) persistir("notas", notas); };
+document.addEventListener("change", ev => { if (ev.target.id === "n-t") { completarTitulos(); ev.target.value = notaActual()?.t ?? ""; } });
 let antes = "", actual = location.hash.slice(1);
-addEventListener("hashchange", () => { antes = actual; actual = location.hash.slice(1); pagina(); });
+addEventListener("hashchange", () => { antes = actual; actual = location.hash.slice(1); completarTitulos(); pagina(); });
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ pac, sel, ext, ruta, rep, gas }));
 const arrancar = d => { if (d?.pac) { ({ pac, sel, ext, ruta } = d); rep = typeof d.rep === "string" ? d.rep : ""; gas = typeof d.gas === "string" ? d.gas : ""; } pagina(); };

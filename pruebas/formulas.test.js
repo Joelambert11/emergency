@@ -117,3 +117,16 @@ test("notas: pasar a minúscula conserva encabezados, siglas y unidades", () => 
     "EXAMEN FÍSICO\nPaciente con TA 120/80 mmHg, SpO2 92%, dolor en L4. Glasgow 15/15. Se administra dipirona 2 g IV. TAC de cráneo normal.");
   const mixto = "NOTA:\nPaciente estable, SIN dolor."; assert.equal(minusculas(mixto), mixto); assert.equal(enMayuscula(mixto), false);
 });
+
+const { PATOLOGIAS, tituloCompleto, coincide } = require("../web/siglas.js");
+test("notas: título con nombre y sigla", () => {
+  const T = { "TEP": "Tromboembolismo pulmonar (TEP)", "tep": "Tromboembolismo pulmonar (TEP)", "Manejo de TEP": "Manejo de tromboembolismo pulmonar (TEP)", "tromboembolismo pulmonar masivo": "tromboembolismo pulmonar (TEP) masivo",
+    "TEP: tromboembolismo pulmonar": "TEP: tromboembolismo pulmonar", "Infarto agudo de miocardio con elevación del ST": "Infarto agudo de miocardio con elevación del ST (IAMCEST)", "TEP y TVP": "Tromboembolismo pulmonar (TEP) y trombosis venosa profunda (TVP)",
+    "PLAN DE MANEJO TEP": "PLAN DE MANEJO TROMBOEMBOLISMO PULMONAR (TEP)", "Sutura en sala de reanimación": "Sutura en sala de reanimación", "Estepa y cadera": "Estepa y cadera", "": "" };
+  for (const [a, b] of Object.entries(T)) { assert.equal(tituloCompleto(a), b); assert.equal(tituloCompleto(b), b); }
+  for (const [s, n] of PATOLOGIAS) { assert.equal(tituloCompleto(s), `${n} (${s})`); assert.equal(tituloCompleto(n), `${n} (${s})`); assert.equal(tituloCompleto(`${n} (${s})`), `${n} (${s})`); }
+});
+test("notas: el buscador entiende sigla y nombre", () => {
+  for (const q of ["TEP", "tep", "tromboembolismo pulmonar", "Tromboembolía", "embolia pulmonar", "manejo tep"]) assert.ok(coincide("Manejo de TEP", q), q);
+  assert.ok(coincide("Tromboembolismo pulmonar", "TEP")); assert.ok(coincide("Fibrilación auricular", "fa")); assert.ok(!coincide("Estepa", "tep")); assert.ok(!coincide("Familia", "fa")); assert.ok(!coincide("Asma", "tep"));
+});
