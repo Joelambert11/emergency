@@ -25,6 +25,8 @@ const ICONOS = {
   flor: "M9.5 12a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M12 9.5a3.7 3.7 0 1 1 2.5 2.5a3.7 3.7 0 1 1-2.5 2.5a3.7 3.7 0 1 1-2.5-2.5a3.7 3.7 0 1 1 2.5-2.5",
   atardecer: "M12 9V3M15 6l-3 3-3-3M16 17a4 4 0 0 0-8 0M19.07 9.93l-1.41 1.41M2 17h2M20 17h2M22 21H2M4.93 9.93l1.41 1.41",
   cafe: "M10 2v2M14 2v2M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1M6 2v2",
+  tubo: "M14.5 2v17.5a2.5 2.5 0 0 1-5 0V2M8 2h8M9.5 14h5",
+  controles: "M3 6h9M18 6h3M12 6a3 3 0 1 0 6 0a3 3 0 1 0-6 0M3 17h3M12 17h9M6 17a3 3 0 1 0 6 0a3 3 0 1 0-6 0",
   gota: "M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7",
 };
 /* Ícono dentro de un texto, del tamaño de la letra. Sin nombre es decorativo. */
@@ -52,7 +54,7 @@ const lista = cs => `<div class="lista">${cs.map(c => `<div class="fila${c.desta
 const favs = () => fav.map(id => CALCS.find(c => c.id === id)).filter(Boolean);
 /* Títulos: las palabras de enlace van finas para que resalten las importantes. */
 const fino = t => esc(t).replace(/(?<= )(y|e|de|del|la|los|las|en|con|and) /g, "<i>$1</i>&nbsp;");
-const titulo = (t, volver = true) => { $("#titulo").innerHTML = fino(t); $("#volver").hidden = !volver; };
+const titulo = (t, volver = true, ic = "") => { $("#titulo").innerHTML = (ic && linea(ic) + "&nbsp;") + fino(t); $("#volver").hidden = !volver; };
 
 const icono = id => `<i class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONOS[id] ?? ICONOS.libreta}"/></svg></i>`;
 const DESTACADO = "vent"; // sistema resaltado con color en el inicio
@@ -143,7 +145,7 @@ const grupo = (t, ns, conLib) => ns.length ? `<h2>${t}</h2>${filasNotas(ns, conL
 let abiertos = cargar("notas-abiertas", []);
 const plegable = ({ id, n, fija }) => { const ns = enLibreta(id); return `<details class="plegable" data-grupo="${id}"${abiertos.includes(id) ? " open" : ""}><summary>${icono(id)}<b>${esc(n)}</b><span>${ns.length}</span></summary>${filasNotas(ns)}<div class="acc"><button data-crear="${id}">Nueva nota</button>${fija ? "" : `<button data-ir="libreta-${id}">Editar libreta</button>`}</div></details>`; };
 function listaNotas() {
-  titulo("Plantillas, planes y manejos", false);
+  titulo("Plantillas, planes y manejos", false, "libreta");
   V.innerHTML = `<div class="busca"><input id="buscar-nota" type="search" placeholder="Buscar nota: TEP, embolia…" aria-label="Buscar en mis notas"><button class="limpiar" data-limpiar>Limpiar</button></div>
   <div class="nueva"><input id="l-nueva" maxlength="60" placeholder="Nombre de la libreta" aria-label="Nombre de la nueva libreta"><button id="crear-lib">Crear libreta</button></div>
   <div id="notas-res"></div><p class="mut">${cuentas?.sesion() ? "Se guardan en este dispositivo y en tu cuenta." : "Se guardan en este dispositivo; el respaldo está en Ajustes."} No escribas datos de pacientes.</p>`;
@@ -155,7 +157,7 @@ function pintarNotas(q) {
   $("#notas-res").innerHTML = `<h2>Libretas</h2>${todasLib().map(plegable).join("")}`;
 }
 function libreta(l) {
-  titulo("Editar libreta");
+  titulo("Editar libreta", true, "libreta");
   V.innerHTML = `<label>Nombre<input id="l-n" maxlength="60"></label><div class="acc"><button id="l-borrar">Eliminar libreta</button></div><p class="mut">Para eliminarla debe estar vacía: antes mueve sus notas a otra libreta o elimínalas.</p>`;
   $("#l-n").value = l.n;
 }
@@ -164,7 +166,7 @@ let editando = null;
 const altoNota = () => { const c = $("#n-c"); c.style.height = "auto"; c.style.height = c.scrollHeight + 2 + "px"; };
 function nota(n) {
   const ed = editando === n.id;
-  titulo("Nota");
+  titulo("Nota", true, "libreta");
   V.innerHTML = `<div class="acc"><button class="pri" id="n-copiar">Copiar</button><button id="n-may">Copiar en MAYÚSCULAS</button><button id="n-editar">${ed ? "Deshabilitar edición" : "Habilitar edición"}</button></div>
   <p class="mut">${ed ? "Edición habilitada: los cambios se guardan solos." : "Solo lectura."}</p><label>Título<input id="n-t"></label><label>Libreta<select id="n-lib">${todasLib().map(l => `<option value="${l.id}">${esc(l.n)}</option>`).join("")}</select></label>
   <label>Texto<textarea id="n-c"></textarea></label>${ed ? `<div class="acc">${enMayuscula(n.c) ? `<button id="n-min">Pasar a minúscula</button>` : ""}<button id="n-borrar">Eliminar nota</button></div>` : ""}`;
@@ -173,7 +175,7 @@ function nota(n) {
 }
 /* Lo pegado son datos de un paciente: vive solo en memoria, nunca en el dispositivo. */
 function reportador() {
-  titulo("Reportador de paraclínicos e imágenes", false);
+  titulo("Reportador de paraclínicos e imágenes", false, "tubo");
   V.innerHTML = `<label>Pega aquí los paraclínicos o la lectura de la imagen<textarea id="r-txt"></textarea></label><div class="ops" role="group" aria-label="Texto del reporte"><button data-may="no" aria-pressed="${!repMay}">Normal</button><button data-may="si" aria-pressed="${repMay}">MAYÚSCULA</button></div><div id="rep-res" aria-live="polite"></div>`;
   $("#r-txt").value = rep; pintarReporte();
 }
@@ -197,7 +199,7 @@ const cuentaHtml = () => { if (!cuentas) return ""; const s = cuentas.sesion();
   : `<p>Entraste como <b>${esc(cuentas.usuario())}</b></p><p class="mut" id="c-estado" role="status">${esc(cuentas.estado() || "Sincronizando…")}</p><div class="acc"><button id="c-sinc">Sincronizar ahora</button><button id="c-salir">Cerrar sesión</button></div>
     <details><summary>Cambiar contraseña</summary><form id="f-clave"><input type="text" autocomplete="username" value="${esc(cuentas.usuario())}" hidden><label>Nueva contraseña, mínimo 8 caracteres<input id="c-nueva" type="password" autocomplete="new-password" minlength="8" required></label><label>Repítela<input id="c-repite" type="password" autocomplete="new-password" minlength="8" required></label><p class="error" role="alert"></p><div class="acc"><button>Cambiar contraseña</button></div></form></details>`); };
 function ajustes() {
-  titulo("Ajustes");
+  titulo("Ajustes", true, "controles");
   V.innerHTML = `${cuentaHtml()}<h2>Pantalla</h2><div class="ops">${TEMAS.map(([k, n]) => `<button data-asp="tema" data-v="${k}" aria-pressed="${apar.tema === k}">${n}</button>`).join("")}</div>
   <h2>Color</h2><div class="ops">${COLORES.map(([k, n, i]) => `<button data-asp="color" data-v="${k}" aria-pressed="${apar.color === k}">${linea(i)} ${n}</button>`).join("")}</div>
   <h2>Copia de seguridad</h2><p class="mut">Incluye libretas, notas, anotaciones y favoritos. Cópiala y guárdala en otro lugar; para restaurar, pégala aquí.</p><textarea id="copia" aria-label="Copia de seguridad"></textarea><div class="acc"><button id="exportar">Copiar respaldo</button><button id="importar">Restaurar lo pegado</button></div>
@@ -210,8 +212,8 @@ function pagina() {
   const h = location.hash.slice(1), c = calcActual(), n = notaActual(), l = libActual(), s = SISTEMAS.find(x => h === "sis-" + x[0]); borrar = null;
   if (n?.id !== editando) editando = null;
   if (c) calculadora(c); else if (n) nota(n); else if (l) libreta(l); else if (h === "notas") listaNotas(); else if (h === "ajustes") ajustes(); else if (h === "reportador") reportador();
-  else if (s) { titulo(s[1]); const cs = CALCS.filter(x => x.sis.includes(s[0])).sort((a, b) => !!b.pri - !!a.pri || porNombre(a.n, b.n)); V.innerHTML = (cs.length ? lista(cs) : `<p>Todavía no hay herramientas en este sistema.</p>`) + grupo("Mis notas", enLibreta(s[0])); }
-  else if (h === "favoritos") { titulo("Favoritos"); V.innerHTML = favs().length ? lista(favs().sort((a, b) => porNombre(a.n, b.n))) : `<p>Toca la estrella ${linea("estrella")} de una herramienta para tenerla aquí.</p>`; }
+  else if (s) { titulo(s[1], true, s[0]); const cs = CALCS.filter(x => x.sis.includes(s[0])).sort((a, b) => !!b.pri - !!a.pri || porNombre(a.n, b.n)); V.innerHTML = (cs.length ? lista(cs) : `<p>Todavía no hay herramientas en este sistema.</p>`) + grupo("Mis notas", enLibreta(s[0])); }
+  else if (h === "favoritos") { titulo("Favoritos", true, "estrella"); V.innerHTML = favs().length ? lista(favs().sort((a, b) => porNombre(a.n, b.n))) : `<p>Toca la estrella ${linea("estrella")} de una herramienta para tenerla aquí.</p>`; }
   else inicio();
   V.querySelectorAll("h2:not(:has(*))").forEach(e => { e.innerHTML = fino(e.textContent); });
   $("#ajustes").toggleAttribute("aria-current", h === "ajustes");
