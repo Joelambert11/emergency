@@ -94,3 +94,8 @@ test("sangrado permitido intraoperatorio", () => {
   assert.equal(q({ peso: "120", sexo: "M", talla: "170" }, x).res.filas[0][1], "6110 mL");
   assert.ok(q(b, { hi: "8", hf: "8" }).error.length); assert.equal(q({ peso: "70" }, x).res, null);
 });
+
+test("lo compartido aparece en cada sistema que corresponde", () => {
+  for (const id of ["wells", "perc", "geneva", "years", "pesi", "spesi", "hestia", "bova", "wellstvp", "algtep"]) assert.deepEqual(C(id).sis, ["cardio", "resp"], id);
+  for (const c of CALCS) assert.equal(new Set(c.sis).size, c.sis.length, c.id);
+});

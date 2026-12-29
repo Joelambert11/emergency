@@ -17,6 +17,7 @@ const CAMPOS = {
 };
 /* Datos de lista: [nombre, opciones, valor por defecto] */
 const LISTAS = { lugar: ["Lugar", ["Bogotá", "Nivel del mar"], "Bogotá"], modo: ["Modo ventilatorio", ["Volumen control", "Presión control"], ""] };
+/* Una herramienta que sirve en varios sistemas va en todos: en "sis", primero el principal. */
 const SISTEMAS = [
   ["anest", "Anestesiología"],
   ["cardio", "Cardiovascular"], ["resp", "Respiratorio"], ["trauma", "Trauma"], ["neuro", "Neurológico"],
@@ -82,7 +83,7 @@ const CALCS = [
     lim: "Betabloqueadores, marcapasos, HTA crónica y embarazo alteran la lectura. El índice diastólico se estudió en choque séptico y aún no se ha validado como gatillo para tratar. Umbral 0,9 del índice sistólico: referencia habitual, por confirmar con tu fuente.",
     refs: [["Ospina-Tascón GA. Ann Intensive Care 2020;10:41", "https://doi.org/10.1186/s13613-020-00658-8"]] },
 
-  { id: "wells", n: "Wells para TEP", sub: "Probabilidad de embolia pulmonar", sis: ["resp", "cardio"], tags: "tromboembolismo embolia dimero disnea",
+  { id: "wells", n: "Wells para TEP", sub: "Probabilidad de embolia pulmonar", sis: ["cardio", "resp"], tags: "tromboembolismo embolia dimero disnea",
     campos: ["fc"],
     items: [sn("tvp", "Signos clínicos de TVP", 3), sn("dx", "Ningún diagnóstico alternativo es más probable que TEP", 3), sn("fc", "FC mayor de 100", 1.5, p => si(p.fc, p.fc > 100)),
       sn("inm", "Inmovilización o cirugía en las últimas 4 semanas", 1.5), sn("prev", "TVP o TEP previa", 1.5), sn("hem", "Hemoptisis", 1), sn("ca", "Cáncer activo", 1)],
@@ -93,7 +94,7 @@ const CALCS = [
     lim: "Para pacientes con sospecha de TEP y estables. No validado así en embarazo.",
     refs: [["Wells PS. Thromb Haemost 2000;83:416", "https://pubmed.ncbi.nlm.nih.gov/10744147/"], PE26] },
 
-  { id: "perc", n: "PERC", sub: "Descartar TEP sin dímero D", sis: ["resp"], tags: "tromboembolismo embolia",
+  { id: "perc", n: "PERC", sub: "Descartar TEP sin dímero D", sis: ["cardio", "resp"], tags: "tromboembolismo embolia",
     campos: ["edad", "fc", "spo2"],
     items: [sn("ed", "Edad de 50 años o más", 1, p => si(p.edad, p.edad >= 50)), sn("fc", "FC de 100 o más", 1, p => si(p.fc, p.fc >= 100)), sn("sat", "SpO₂ menor de 95 % con aire ambiente", 1, p => si(p.spo2, p.spo2 < 95)),
       sn("ede", "Edema unilateral de una pierna", 1), sn("hem", "Hemoptisis", 1), sn("qx", "Cirugía o trauma en las últimas 4 semanas", 1), sn("prev", "TVP o TEP previa", 1), sn("est", "Uso de estrógenos", 1)],
@@ -193,7 +194,7 @@ const CALCS = [
     lim: "Mide el QT del inicio del QRS al final de la T. En FA promedia varios latidos. Con bloqueo de rama o ritmo estimulado, el QTc sobrestima la repolarización. Se usa Bazett con FC de 60 a 89 y Fridericia fuera de ese rango.",
     refs: [["Tu página: Torsades de pointes", "https://claude.ai/artifact/1QqBpSCzDubbysT6iQmRy3"], ["StatPearls: QT largo y fórmulas", "https://www.ncbi.nlm.nih.gov/books/NBK534864/"], ["ACEP: qué fórmula de QTc usar", "https://acep.org/toxicology/newsroom/feb2021/qtc-so-many-formulae-but-which-one-to-use"]] },
 
-  { id: "magnesio", n: "Sulfato de magnesio en torsades", sub: "Bolo, infusión y magnesio sérico", sis: ["cardio"], tags: "torsade de pointes torsades qt largo mgso4 dosis goteo", tipo: "dosis",
+  { id: "magnesio", n: "Sulfato de magnesio en torsades", sub: "Bolo, infusión y magnesio sérico", sis: ["cardio", "tox"], tags: "torsade de pointes torsades qt largo mgso4 dosis goteo", tipo: "dosis",
     campos: [], items: [],
     extra: [{ id: "amp", n: "Concentración de la ampolla, opcional", u: "%", min: 1, max: 60, opc: true }, { id: "inf", n: "Infusión, opcional", u: "g/h", min: 0.1, max: 10, opc: true },
       { id: "g", n: "Gramos en la mezcla, opcional", u: "g", min: 0.5, max: 100, opc: true }, { id: "ml", n: "Volumen total de la mezcla, opcional", u: "mL", min: 10, max: 2000, opc: true },
@@ -209,7 +210,7 @@ const CALCS = [
     lim: "Solo para torsades de pointes, no para eclampsia ni asma. Inestable o sin pulso: primero descarga no sincronizada. El beneficio del magnesio no está bien establecido en ensayos. Falta contrastar las dosis con el texto de la guía AHA 2025.",
     refs: [["Tu página: Torsades de pointes", "https://claude.ai/artifact/1QqBpSCzDubbysT6iQmRy3"], ["Manejo de torsades. Trends Cardiovasc Med 2020", "https://pmc.ncbi.nlm.nih.gov/articles/PMC7429078/table/tbl0005"], ["StatPearls: torsades de pointes", "https://www.ncbi.nlm.nih.gov/books/NBK459388/"]] },
 
-  { id: "algtdp", n: "Algoritmo: torsades de pointes", sub: "TV polimórfica con QT largo, paso a paso", sis: ["cardio"], tags: "torsade qt largo magnesio taquicardia ventricular polimorfica isoproterenol marcapasos", tipo: "algoritmo", campos: [], items: [],
+  { id: "algtdp", n: "Algoritmo: torsades de pointes", sub: "TV polimórfica con QT largo, paso a paso", sis: ["cardio", "tox"], tags: "torsade qt largo magnesio taquicardia ventricular polimorfica isoproterenol marcapasos", tipo: "algoritmo", campos: [], items: [],
     nodos: {
       ini: ["¿Cómo está el paciente?", "Monitor, parches de desfibrilación puestos y acceso IV. Pide ECG, potasio, magnesio y calcio.", [["Sin pulso", "paro"], ["Con pulso, inestable", "inest"], ["Estable, con tandas", "est"], ["El QT de base es normal", "duda"]]],
       paro: ["RCP y desfibrilación", "Descarga no sincronizada y soporte vital avanzado. Considera magnesio 2 g IV si había QT largo.", [["Seguir: causas", "causas"]], "alto"],
@@ -221,7 +222,7 @@ const CALCS = [
     lim: "Tomado de tu página de torsades. No pude contrastarlo con el texto completo de la guía AHA 2025.",
     refs: [["Tu página: Torsades de pointes", "https://claude.ai/artifact/1QqBpSCzDubbysT6iQmRy3"], ["Manejo de torsades. Trends Cardiovasc Med 2020", "https://pmc.ncbi.nlm.nih.gov/articles/PMC7429078/table/tbl0005"], ["AHA/ACCF 2010: prevención de torsades en el hospital", "https://pmc.ncbi.nlm.nih.gov/articles/PMC3057430/"]] },
 
-  { id: "algtep", n: "Algoritmo: sospecha de TEP", sub: "Paso a paso hasta decidir imagen", sis: ["resp", "cardio"], tags: "tromboembolismo embolia decision dimero", tipo: "algoritmo", campos: [], items: [],
+  { id: "algtep", n: "Algoritmo: sospecha de TEP", sub: "Paso a paso hasta decidir imagen", sis: ["cardio", "resp"], tags: "tromboembolismo embolia decision dimero", tipo: "algoritmo", campos: [], items: [],
     nodos: {
       ini: ["¿Está inestable?", "Hipotensión persistente, choque o paro.", [["Sí", "inest"], ["No", "prob"]]],
       prob: ["¿Qué probabilidad clínica de TEP le das?", "Usa tu juicio o Wells.", [["Baja, menos de 15 %", "perc"], ["Intermedia, 15 a 50 %", "dd"], ["Alta, más de 50 %", "img"]]],
