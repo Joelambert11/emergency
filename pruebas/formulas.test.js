@@ -1,6 +1,7 @@
 // node --test pruebas/formulas.test.js
 const test = require("node:test"), assert = require("node:assert");
-const { CALCS, INFUSIONES, SISTEMAS, evaluar, mlHora, pesoIdeal } = require("../web/datos.js");
+const { CALCS, SISTEMAS, evaluar, pesoIdeal } = require("../web/datos.js");
+require("../web/farmacologia.js"); // agrega los goteos a CALCS
 const ev = (id, sel = {}, p = {}, x = {}) => evaluar(CALCS.find(c => c.id === id), sel, p, x);
 const todos = (id, k) => Object.fromEntries(CALCS.find(c => c.id === id).items.map(i => [i.id, k(i)]));
 const cerca = (a, b, t = 0.05) => assert.ok(Math.abs(a - b) <= t, `${a} ≠ ${b}`);
@@ -51,12 +52,32 @@ test("intubación e infusiones", () => {
   assert.deepEqual(f.map(a => a[1]), ["30 mg", "71 a 141 mg", "106 a 176 mg", "85 mg", "150 mg"]);
   assert.match(f[0][2], /15 mL/); assert.match(f[4][2], /Falta la concentración/);
   assert.doesNotMatch(ev("rsi", {}, p, x).res.filas[0][2], /15 mL/);
+  const g = (id, x, p = {}) => ev("g-" + id, {}, p, x).res, kg = { peso: "70" };
   // Norepinefrina 0,1 mcg/kg/min, 70 kg, 4 mg en 250 mL (16 mcg/mL) = 26,25 mL/h
-  cerca(mlHora(INFUSIONES[0], 0.1, 70, 4, 250), 26.25, 1e-9);
+  assert.equal(g("norepinefrina", { dosis: "0,1", masa: 4, vol: 250 }, kg).valor, 26.3); cerca(g("norepinefrina", { ml: "26,25", masa: 4, vol: 250 }, kg).valor, 0.1, 1e-9);
   // Nitroglicerina 10 mcg/min, 50 mg en 250 mL = 3 mL/h; vasopresina 0,03 U/min, 20 U en 100 mL = 9 mL/h
-  cerca(mlHora(INFUSIONES[4], 10, undefined, 50, 250), 3, 1e-9); cerca(mlHora(INFUSIONES[5], 0.03, undefined, 20, 100), 9, 1e-9);
-  assert.equal(ev("infusion", {}, {}, { droga: 5, dosis: 0.03, masa: 20, vol: 100 }).res.valor, 9);
-  assert.equal(ev("infusion", {}, {}, { droga: 0, dosis: 0.1, masa: 4, vol: 250 }).res, null);
+  assert.equal(g("nitroglicerina", { dosis: 10, masa: 50, vol: 250 }).valor, 3); assert.equal(g("vasopresina", { dosis: 0.03, masa: 20, vol: 100 }).valor, 9);
+  // Propofol 20 mcg/kg/min, 70 kg, 10 mg/mL = 8,4 mL/h; milrinona 0,5 con 200 mcg/mL = 10,5 (tabla de la etiqueta); labetalol 2 mg/min a 1 mg/mL = 120; insulina 0,1 U/kg/h a 1 U/mL = 7; fentanilo 100 mcg/h a 10 mcg/mL = 10
+  assert.equal(g("propofol", { dosis: 20, masa: 1000, vol: 100 }, kg).valor, 8.4); assert.equal(g("milrinona", { dosis: 0.5, masa: 20, vol: 100 }, kg).valor, 10.5); assert.equal(g("labetalol", { dosis: 2, masa: 200, vol: 200 }).valor, 120); assert.equal(g("insulina", { dosis: 0.1, masa: 100, vol: 100 }, kg).valor, 7); assert.equal(g("fentanilo", { dosis: 100, masa: 1000, vol: 100 }).valor, 10); assert.equal(g("dexmedetomidina", { dosis: 0.4, masa: 400, vol: 100 }, kg).valor, 7); assert.equal(g("heparina", { dosis: 18, masa: 25000, vol: 250 }, kg).valor, 12.6); assert.equal(g("amiodarona", { dosis: 1, masa: 450, vol: 250 }).valor, 33.3);
+  assert.equal(g("norepinefrina", { dosis: 1.2, masa: 4, vol: 250 }, kg).nivel, "alto"); assert.equal(g("norepinefrina", { dosis: 0.01, masa: 4, vol: 250 }, kg).nivel, "medio");
+  assert.equal(ev("g-norepinefrina", {}, {}, { dosis: 0.1, masa: 4, vol: 250 }).res, null); assert.deepEqual(ev("g-vasopresina", {}, {}, { masa: 20, vol: 100 }).falta, ["Dosis o velocidad"]);
+  // Todos los goteos: ida y vuelta, y la mezcla de partida es la concentración de ASHP
+  const F = require("../web/farmacologia.js"), ASHP = { norepinefrina: 0.016, vasopresina: 0.2, epinefrina: 0.02, fenilefrina: 0.08, dobutamina: 2, dopamina: 1.6, milrinona: 0.2, nitroglicerina: 0.2, nitroprusiato: 0.2, labetalol: 1, nicardipino: 0.1, esmolol: 10, diltiazem: 1, amiodarona: 1.8, propofol: 10, dexmedetomidina: 4, midazolam: 1, fentanilo: 10, ketamina: 2, insulina: 1, insulinaalta: 16, heparina: 100, octreotido: 5 };
+  for (const d of F.GOTEOS) { cerca(d.masa / d.vol, ASHP[d.id], 1e-9); for (const p of d.pasos) { assert.ok(p >= d.min && p <= d.max, d.id); cerca(F.aDosis(d, F.aMl(d, p, 83, d.masa, d.vol), 83, d.masa, d.vol) / p, 1, 1e-9); } }
+});
+test("antídotos por peso y con tope", () => {
+  const { ANTIDOTOS, GRUPOS_ANT } = require("../web/farmacologia.js"), v = (id, kg, inr) => ANTIDOTOS.find(c => c.id === id).d(kg, inr).map(f => f[1]);
+  for (const c of ANTIDOTOS) { assert.ok(GRUPOS_ANT.includes(c.g) && c.refs.length && c.notas.length, c.id);  for (const kg of [undefined, 40, 70, 130]) for (const inr of [undefined, 1, 1.5, 3, 5, 9]) for (const f of c.d(kg, inr)) assert.ok(f.length === 3 && f.every(x => x && !/NaN|undefined/.test(x)), c.id + f); }
+  assert.equal(v("warfarina", 70, 2)[1], "1750 U"); assert.equal(v("warfarina", 70, 4)[1], "2450 U"); assert.equal(v("warfarina", 70, 6)[1], "2450 U"); assert.equal(v("warfarina", 70, 6.1)[1], "3500 U"); assert.equal(v("warfarina", 130, 8)[1], "5000 U"); assert.equal(v("warfarina", 130, 3)[1], "2500 U");
+  assert.deepEqual(v("paracetamol", 70), ["10500 mg", "3500 mg", "7000 mg"]); assert.deepEqual(v("paracetamol", 130), ["15000 mg", "5000 mg", "10000 mg"]);
+  assert.equal(v("anestesicos", 60)[0], "90 mL"); assert.equal(v("anestesicos", 90)[0], "100 mL"); assert.equal(v("anestesicos", 70)[1], "17.5 mL/min"); assert.equal(v("hipertermia", 70)[0], "175 mg"); assert.equal(v("alcoholes", 70)[0], "1050 mg"); assert.equal(v("digoxina", 70)[0], "0.7 frascos"); assert.equal(v("dabigatran", 100)[1], "4000 U"); assert.equal(v("opioides")[0], "0.2 a 2 mg IV, IM o IO");
+});
+test("notas que se llenan", () => {
+  const { NOTAS_PROC, espacios, llenar } = require("../web/plantillas.js"), { PROCS } = require("../web/procedimientos.js");
+  assert.deepEqual(NOTAS_PROC.map(n => n.id), PROCS.map(p => "np-" + p.id));
+  assert.deepEqual(espacios("a {Peso} b {Lado: derecho/izquierdo} {Peso}"), [{ n: "Peso", ops: null }, { n: "Lado", ops: ["derecho", "izquierdo"] }]);
+  assert.equal(llenar("{Peso} kg, lado {Lado: derecho/izquierdo}", { Peso: "70 $& <b>" }), "70 $& <b> kg, lado ___"); assert.deepEqual(espacios("sin espacios, {a\nb} {}"), []);
+  for (const n of NOTAS_PROC) { assert.ok(espacios(n.c).length > 5, n.id); assert.doesNotMatch(llenar(n.c, {}), /[{}]/, n.id); }
 });
 test("integridad del contenido", () => {
   for (const c of CALCS) { assert.ok(c.lim && c.refs.length && c.sis.every(s => SISTEMAS.some(x => x[0] === s)), c.id);

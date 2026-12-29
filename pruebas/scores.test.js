@@ -1,6 +1,6 @@
 // node --test pruebas/scores.test.js
 const test = require("node:test"), assert = require("node:assert");
-const D = require("../web/datos.js"), { CITAS } = require("../web/scores.js"), { interpretar, leerGases } = require("../web/gases.js"); require("../web/paraclinica.js");
+const D = require("../web/datos.js"), { CITAS } = require("../web/scores.js"), { interpretar, leerGases } = require("../web/gases.js"); require("../web/paraclinica.js"); require("../web/farmacologia.js");
 const { CALCS, SISTEMAS, CAMPOS, LISTAS, evaluar } = D, C = id => CALCS.find(c => c.id === id);
 const ev = (id, sel = {}, p = {}, x = {}) => evaluar(C(id), sel, p, x);
 const cerca = (a, b, t = 0.05) => assert.ok(Math.abs(a - b) <= t, `${a} ≠ ${b}`);
@@ -151,3 +151,11 @@ test("no quedan algoritmos ni enlaces a herramientas que no existen", () => {
   assert.deepEqual(D.CALCS.filter(c => /^algoritmo/i.test(c.n)).map(c => c.id), []);
   for (const c of D.CALCS) for (const s of c.sig ?? []) assert.ok(D.CALCS.some(x => x.id === s), `${c.id} → ${s}`);
 });
+
+test("Paraclínica: el número que muestra la pestaña es el de resultados con todos los datos", () => {
+  const p = { lugar: "Bogotá", ph: 7.2, pco2: 30, po2: 60, hco3: 11, fio2: 50, na: 140, cl: 100, alb: 3, lact: 5, edad: 50, fr: 25, peso: 70, talla: 170, tas: 110, tad: 60, fc: 90 }, C = id => D.CALCS.find(c => c.id === id);
+  const n = (id, x) => { const e = D.evaluar(C(id), {}, p, x); assert.equal(e.res.filas.filter(f => f.length > 1).length, C(id).cuenta, id); };
+  n("gases", { sao2: 92, svo2: 60, pvo2: 32, pvco2: 48, hb: 12, gc: 5, pm: 12, meta: 35 });
+  n("ecohemo", { dtsvi: 20, itv: 18, resp: "Espontánea", pvc: 8, cesp: 18, cins: 8, e: 80, a: 60, elat: 10, esep: 8 });
+});
+test("antídotos: la herramienta enlazada existe", () => { for (const c of require("../web/farmacologia.js").ANTIDOTOS) if (c.calc) assert.ok(D.CALCS.some(x => x.id === c.calc), c.calc); });

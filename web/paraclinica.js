@@ -1,4 +1,4 @@
-/* Pestaña Paraclínica: herramientas con "para" (su ícono en la lista). Todos los datos son opcionales: se calcula lo que se pueda con lo que haya. */
+/* Pestaña Paraclínica: herramientas con "para" (su ícono en la lista) y "cuenta" (cuántos resultados entrega con todos los datos). Todos los datos son opcionales: se calcula lo que se pueda con lo que haya. */
 (D => {
 const { CALCS } = D, r = (x, d = 1) => Number(x.toFixed(d)), pm = n => `https://pubmed.ncbi.nlm.nih.gov/${n}/`;
 const POSITIVA = "Ventilación mecánica";
@@ -48,7 +48,7 @@ function ecohemo({ p, x }) {
     conducta: [perfil, ...alerta, vm && pvc === undefined ? "Con ventilación mecánica, el colapso de la cava no estima la PVC: ingresa la medida para calcular la resistencia." : "", "Correlaciona con la clínica, el lactato y la perfusión. Ningún valor aislado diagnostica choque ni congestión."].filter(Boolean) };
 }
 const X = (id, n, u, min, max) => ({ id, n, u, min, max, opc: true });
-CALCS.push({ id: "ecohemo", para: "cardio", libre: true, n: "Hemodinamia por ecocardiografía", sub: "Llena lo que tengas: se calcula lo que sea posible", sis: ["cardio", "sepsis"],
+CALCS.push({ id: "ecohemo", para: "cardio", cuenta: 21, libre: true, n: "Hemodinamia por ecocardiografía", sub: "Llena lo que tengas: se calcula lo que sea posible", sis: ["cardio", "sepsis"],
   tags: "eco ecocardiograma pocus gasto cardiaco indice cardiaco vti itv tsvi lvot vena cava pvc resistencia vascular rvs svr poder cardiaco cpo e/e' presion en cuna pcwp diastolica choque paraclinica",
   campos: ["tas", "tad", "fc", "peso", "talla"], opc: ["tas", "tad", "fc", "peso", "talla"], items: [],
   extra: [X("dtsvi", "Diámetro del TSVI", "mm", 10, 40), X("itv", "ITV del TSVI", "cm", 2, 60),
@@ -128,7 +128,7 @@ function gases({ p, x }) {
   return { valor: ab ? ab.valor : "Resultados", unidad: "", nivel: ab?.nivel === "alto" || lact >= 4 ? "alto" : malos || alerta.length || perfil || ab?.nivel === "medio" ? "medio" : ab ? "ok" : "info", titulo: ab ? ab.titulo : "Agrega pH y PaCO₂ para el diagnóstico ácido-base", filas: f,
     conducta: [perfil, ...alerta, ...(ab?.conducta ?? []).filter(t => t !== "Correlaciona con la clínica." && !alerta.includes(t)), "Correlaciona con la clínica, el llenado capilar y la tendencia."].filter(Boolean) };
 }
-CALCS.push({ id: "gases", destaca: "gota", para: "gota", pri: true, lector: true, libre: true, n: "Gases arteriales", sub: "Ácido-base, oxigenación y, si agregas la muestra venosa, transporte de O₂ y perfusión", sis: ["resp", "renal", "vent", "sepsis"],
+CALCS.push({ id: "gases", destaca: "gota", cuenta: 27, para: "gota", pri: true, lector: true, libre: true, n: "Gases arteriales", sub: "Ácido-base, oxigenación y perfusión", sis: ["resp", "renal", "vent", "sepsis"],
   tags: "gasometria gasimetria agv ga lector interprete acidosis alcalosis bicarbonato ph po2 lactato bogota gases venosos venosa central svo2 scvo2 cao2 cvo2 do2 vo2 aporte entrega consumo extraccion delta co2 pco2 gap diferencia venoarterial arteriovenosa pafi safi gradiente alveolar winter anion gap delta ratio choque perfusion paraclinica flexicalc",
   campos: ["lugar", "ph", "pco2", "po2", "hco3", "fio2", "na", "cl", "alb", "lact", "edad", "fr"], opc: ["ph", "pco2", "po2", "hco3", "fio2", "na", "cl", "alb", "lact", "edad", "fr"], items: [],
   extra: [X("sao2", "SaO₂", "%", 20, 100), X("svo2", "SvO₂ o ScvO₂", "%", 10, 100), X("pvo2", "PvO₂", "mmHg", 10, 150), X("pvco2", "PvCO₂", "mmHg", 10, 200), X("hb", "Hemoglobina", "g/dL", 2, 25), X("gc", "Gasto cardíaco", "L/min", 0.5, 25), X("pm", "Presión media de vía aérea", "cmH₂O", 1, 60), X("meta", "PaCO₂ meta", "mmHg", 10, 100), { id: "eco", n: "", ops: ["si"], opc: true }],

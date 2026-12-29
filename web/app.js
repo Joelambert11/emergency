@@ -27,6 +27,10 @@ const ICONOS = {
   cafe: "M10 2v2M14 2v2M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1M6 2v2",
   libretaMas: "M12 7v6M9 10h6M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20",
   proc: "M9 3h6v4H9ZM15 5h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h3M9 14l2 2 4-4",
+  farma: "m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7ZM8.5 8.5l7 7",
+  escudo: "M20 13c0 5-3.5 7.5-7.7 9a1 1 0 0 1-.6 0C7.5 20.500 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.500-1.200 6.200-2.700a1.200 1.200 0 0 1 1.600 0C14.500 3.800 17 5 19 5a1 1 0 0 1 1 1ZM9 12l2 2 4-4",
+  cuadros: "M4 4h6v6H4ZM14 4h6v6h-6ZM4 14h6v6H4ZM14 14h6v6h-6Z",
+  renglones: "M4 6h.01M9 6h11M4 12h.01M9 12h11M4 18h.01M9 18h11",
   papelera: "M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 11v6M14 11v6",
   idea: "M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5M9 18h6M10 22h4",
   lapiz: "M21.2 6.8a2.8 2.8 0 0 0-4-4L3.8 16.2a2 2 0 0 0-.5.8L2 21.4a.5.5 0 0 0 .6.6L7 20.7a2 2 0 0 0 .8-.5ZM15 5l4 4",
@@ -43,14 +47,16 @@ const linea = (id, nombre = "") => `<svg class="lin" viewBox="0 0 24 24" ${nombr
 const guardar = (k, v) => { try { localStorage.setItem("urg-" + k, JSON.stringify(v)); return true; } catch { return false; } };
 const cargar = (k, d) => { try { return JSON.parse(localStorage.getItem("urg-" + k)) ?? d; } catch { return d; } };
 /* Se conserva en el dispositivo: favoritos, notas y anotaciones. Los datos del paciente viven solo en memoria. */
-let fav = cargar("fav", []), notas = cargar("notas", PLANTILLAS), anot = cargar("anot", {}), papelera = cargar("papelera", []);
+let fav = cargar("fav", []), notas = cargar("notas", [...PLANTILLAS, ...NOTAS_PROC]), anot = cargar("anot", {}), papelera = cargar("papelera", []);
 let libretas = cargar("libretas", []), cuentas = null;
 let ideas = cargar("ideas", []), idea = { id: "", t: "" }, docs = null; // apartado Ideas y documentos
+let dilu = cargar("diluciones", {}); // mezclas propias de los goteos: { id de la herramienta: [cantidad, volumen] }
+let lleno = {}, anti = { inr: "", q: "", ab: [] }; // espacios de las notas y pantalla de antídotos: solo en memoria
 let gas = "", rep = "", repMay = cargar("rep-mayus", false);
 let pac = {}, sel = {}, ext = {}, ruta = {}, borrar = null, reloj;
 /* Mismos temas que la app Rutinas; "auto" es noche de 19:00 a 6:00. */
 const COLORES = [["clasico", "Clásico", "gota"], ["lila", "Lila", "corazon"], ["rosa", "Rosa", "flor"], ["atardecer", "Atardecer", "atardecer"]], TEMAS = [["auto", "Automática"], ["dia", "Día"], ["noche", "Noche"]];
-let apar = { color: "clasico", tema: "auto", ...cargar("aspecto", {}) };
+let apar = { color: "clasico", tema: "auto", vista: "a", ...cargar("aspecto", {}) };
 const esNoche = () => { const h = new Date().getHours(); return h >= 19 || h < 6; };
 const vestir = () => { const e = document.documentElement; e.dataset.color = apar.color; e.dataset.tema = apar.tema === "noche" || (apar.tema === "auto" && esNoche()) ? "noche" : "dia";
   $("[name=theme-color]").content = getComputedStyle(e).getPropertyValue("--hero").trim(); };
@@ -58,13 +64,18 @@ vestir(); setInterval(vestir, 60000); document.addEventListener("visibilitychang
 const aviso = t => { $("#aviso").textContent = t; clearTimeout(reloj); reloj = setTimeout(() => $("#aviso").textContent = "", 2600); };
 const persistir = (k, v) => { const bien = guardar(k, v); if (!bien) aviso("No se pudo guardar en este dispositivo"); else if (["fav", "notas", "libretas", "anot", "papelera"].includes(k)) cuentas?.hubo(); };
 /* El botón que copió queda destacado hasta que se use el otro o cambie el contenido. */
-const copiar = async (t, b) => { try { await navigator.clipboard.writeText(t); aviso("Copiado"); if (b) { b.parentElement.querySelectorAll(".copia").forEach(x => x.setAttribute("aria-pressed", x === b)); } } catch { aviso("No se pudo copiar"); } };
+const copiar = async (t, b, nota = "") => { try { await navigator.clipboard.writeText(t); aviso("Copiado" + nota); if (b) { b.parentElement.querySelectorAll(".copia").forEach(x => x.setAttribute("aria-pressed", x === b)); } } catch { aviso("No se pudo copiar"); } };
 const norm = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const estrella = id => `<button class="estrella" data-fav="${id}" aria-pressed="${fav.includes(id)}" aria-label="Favorito">${linea("estrella")}</button>`;
 const lista = (cs, ico) => `<div class="lista">${cs.map(c => `<div class="fila${c.destaca ? " destacada" : ""}">${c.destaca || ico ? icono(c.destaca || c[ico]) : ""}<a href="#calc-${c.id}"><b>${c.n}</b><span class="mut">${c.sub}</span></a>${estrella(c.id)}</div>`).join("")}</div>`;
 /* "gasesav" se unió con "gases": conserva su estrella y sus anotaciones. */
 const unirGases = () => { fav = [...new Set(fav.map(id => id === "gasesav" ? "gases" : id))]; if (anot.gasesav) { const { gasesav, ...o } = anot; anot = { ...o, gases: o.gases && o.gases !== gasesav ? `${o.gases}\n\n${gasesav}` : gasesav }; } };
 if (fav.includes("gasesav") || anot.gasesav) { unirGases(); guardar("fav", fav); guardar("anot", anot); }
+/* La calculadora única de infusiones pasó a un goteo por fármaco. */
+if (fav.includes("infusion") || anot.infusion) { fav = [...new Set(fav.map(id => id === "infusion" ? "g-norepinefrina" : id))]; if (anot.infusion) { const { infusion, ...o } = anot; anot = { ...o, "g-norepinefrina": [o["g-norepinefrina"], infusion].filter(Boolean).join("\n\n") }; } guardar("fav", fav); guardar("anot", anot); }
+/* Vista de las pestañas: A, tarjetas compactas; B, lista. La elige cada persona con el botón junto a Ideas. xs = [{ h: enlace, ic: ícono, n: nombre, k: número de herramientas, d: destacada, ancha }] */
+const cortes = n => n.replace("Dexmedetomidina", "Dexmede&shy;tomidina").replace("ecocardiografía", "ecocardio&shy;grafía");
+const rejilla = xs => { const b = apar.vista === "b"; return `<div class="sis${b ? " enlista" : ""}">${xs.map(x => `<a href="#${x.h}" class="${x.d ? "destacada " : ""}${x.d || x.ancha ? "ancha" : ""}">${icono(x.ic)}<b>${cortes(x.n)}</b>${x.k && (b || x.ancha) ? `<span>${x.k}${b ? "" : " herramientas"}</span>` : ""}</a>`).join("")}</div>`; };
 const favs = () => fav.map(id => CALCS.find(c => c.id === id)).filter(Boolean);
 /* Títulos: las palabras de enlace van finas para que resalten las importantes. */
 const fino = t => esc(t).replace(/(?<= )(y|e|de|del|la|los|las|en|con|and) /g, "<i>$1</i>&nbsp;");
@@ -77,14 +88,15 @@ const MARCA = `<span class="marca">${linea("esteto")} Scores <i>and</i> tools</s
 function inicio() {
   titulo("", false); $("#titulo").innerHTML = MARCA;
   V.innerHTML = `<div class="busca"><input id="buscar" type="search" placeholder="Buscar: dolor torácico, TEP, dosis…" aria-label="Buscar calculadora"><button class="limpiar" data-limpiar>Limpiar</button></div><div id="hallado"></div>
-  <div id="portada"><a class="favs" href="#favoritos"><b>${linea("estrella")} Favoritos</b><span>${favs().length || "Ninguno"}</span></a><h2>Sistemas</h2><div class="sis">${SISTEMAS.filter(s => s[0] !== EN_PARA).map(([id, n]) => { const k = CALCS.filter(c => c.sis.includes(id)).length; return `<a href="#sis-${id}" class="${k ? "" : "vacio"}">${icono(id)}<b>${n}</b><span>${k ? k + (k > 1 ? " herramientas" : " herramienta") : "Por agregar"}</span></a>`; }).join("")}</div>
+  <div id="portada"><a class="favs" href="#favoritos"><b>${linea("estrella")} Favoritos</b><span>${favs().length || "Ninguno"}</span></a><h2>Sistemas</h2>${rejilla(SISTEMAS.filter(s => s[0] !== EN_PARA).map(([id, n]) => ({ h: "sis-" + id, ic: id, n, k: CALCS.filter(c => c.sis.includes(id)).length })))}
   ${PIE()}</div>`;
 }
 function buscar(q) {
   const t = norm(q).split(/\s+/).filter(Boolean); $("#portada").hidden = !!t.length;
   const h = CALCS.filter(c => { const s = norm([c.n, c.sub, c.tags, ...c.sis.map(i => SISTEMAS.find(x => x[0] === i)[1])].join(" ")); return t.every(w => s.includes(w)); });
   const ps = PROCS.filter(c => { const s = norm([c.n, c.sub, c.tags, "procedimiento"].join(" ")); return t.every(w => s.includes(w)); });
-  $("#hallado").innerHTML = !t.length ? "" : `<h2>Resultados</h2>` + (h.length || ps.length ? (ps.length ? listaProc(ps) : "") + (h.length ? lista(h) : "") : `<p class="mut">Sin resultados.</p>`);
+  const as = Farmacos.ANTIDOTOS.filter(c => { const s = norm([c.n, c.a, c.tags, "antidoto reversion"].join(" ")); return t.every(w => s.includes(w)); });
+  $("#hallado").innerHTML = !t.length ? "" : `<h2>Resultados</h2>` + (h.length || ps.length || as.length ? (as.length ? `<div class="lista para">${as.map(c => `<div class="fila">${icono("escudo")}<a href="#antidotos-${c.id}"><b>${c.n}</b><span class="mut">Antídoto: ${c.a[0].toLowerCase() + c.a.slice(1)}</span></a></div>`).join("")}</div>` : "") + (ps.length ? listaProc(ps) : "") + (h.length ? lista(h) : "") : `<p class="mut">Sin resultados.</p>`);
 }
 const campo = (k, opc) => LISTAS[k] ? `<label>${LISTAS[k][0]}${opc ? ", opcional" : ""}<select id="p-${k}">${LISTAS[k][2] ? "" : `<option value="">Elegir</option>`}${LISTAS[k][1].map(o => `<option>${o}</option>`).join("")}</select></label>` : k === "sexo" ? `<label>Sexo<select id="p-sexo"><option value="">Elegir</option><option value="F">Femenino</option><option value="M">Masculino</option></select></label>`
   : `<label>${CAMPOS[k][0]}${opc ? ", opcional" : ""}${CAMPOS[k][1] ? ` (${CAMPOS[k][1]})` : ""}<input id="p-${k}" inputmode="decimal" autocomplete="off"></label>`;
@@ -96,7 +108,7 @@ function procedimiento(c) {
   titulo(c.n); const m = hecho[c.id] ??= {};
   V.innerHTML = `<p class="mut">${c.sub}</p><div class="campos">${c.campos.map(k => campo(k)).join("")}</div><div id="proc-res" aria-live="polite"></div>` + coma(c.sec.map(([t, tipo, xs, niv], i) => `<section class="proc ${niv ?? ""}"><h2>${t}</h2>${tipo === "texto" ? `<ul>${xs.map(x => `<li>${x}</li>`).join("")}</ul>`
     : xs.map((x, k) => `<label class="marca-paso"><input type="checkbox" data-hecho="${i}-${k}"${m[`${i}-${k}`] ? " checked" : ""}>${tipo === "pasos" ? `<b>${k + 1}</b>` : ""}<span>${x}</span></label>`).join("")}</section>`).join("")) +
-    `<div class="acc centro"><button data-desmarcar="${c.id}">Desmarcar todo</button><button data-nuevo="1">Borrar datos del paciente</button></div>${c.sig.length ? `<h2>Herramientas relacionadas</h2>${lista(c.sig.map(id => CALCS.find(x => x.id === id)))}` : ""}
+    `<div class="acc centro"><button class="pri" data-hacer="${c.id}">${linea("lapiz")} Hacer la nota</button></div><div class="acc centro"><button data-desmarcar="${c.id}">Desmarcar todo</button><button data-nuevo="1">Borrar datos del paciente</button></div>${c.sig.length ? `<h2>Herramientas relacionadas</h2>${lista(c.sig.map(id => CALCS.find(x => x.id === id)))}` : ""}
   <h2>Limitaciones</h2><p>${c.lim}</p><h2>Fuentes</h2><ul>${c.refs.map(([t, u]) => `<li><a href="${u}" target="_blank" rel="noopener">${t}</a></li>`).join("")}</ul>`;
   for (const k of c.campos) $("#p-" + k).value = pac[k] || ""; pintarProc(c);
 }
@@ -106,15 +118,14 @@ function pintarProc(c) {
   $("#proc-res").innerHTML = mal.length ? `<div class="res error"><p>${coma(mal.join(" "))}</p></div>` : f.length ? coma(`<div class="res info">${f.map(x => `<div class="dato"><b>${x[0]}</b><b>${x[1]}</b><span class="mut">${x[2]}</span></div>`).join("")}</div>`) : `<p class="mut">${c.pide}</p>`;
 }
 
+const mezclaDe = c => (dilu[c.id] ?? [c.goteo.masa, c.goteo.vol]).map(x => String(x).replace(".", ","));
 function calculadora(c) {
   titulo(c.n);
-  sel[c.id] ??= {}; ext[c.id] ??= c.conc ? Object.fromEntries(c.conc.map(d => [d.id, d.conc ?? ""])) : c.extra ? {} : { droga: 0 };
+  sel[c.id] ??= {}; ext[c.id] ??= c.conc ? Object.fromEntries(c.conc.map(d => [d.id, d.conc ?? ""])) : {}; if (c.goteo && ext[c.id].masa === undefined) [ext[c.id].masa, ext[c.id].vol] = mezclaDe(c);
   let extra = "";
-  if (c.tipo === "infusion") extra = `<label>Medicamento<select id="x-droga">${INFUSIONES.map((d, i) => `<option value="${i}">${d.n}</option>`).join("")}</select></label>
-    <div class="campos"><label><span id="u-dosis"></span><input id="x-dosis" inputmode="decimal" autocomplete="off"></label><label><span id="u-masa"></span><input id="x-masa" inputmode="decimal" autocomplete="off"></label><label>Volumen total (mL)<input id="x-vol" inputmode="decimal" autocomplete="off"></label></div>`;
   const cajaExtra = e => `<label>${e.n}${e.u ? ` (${e.u})` : ""}${e.ops ? `<select id="x-${e.id}"><option value="">Elegir</option>${e.ops.map(o => `<option>${o}</option>`).join("")}</select>` : `<input id="x-${e.id}" inputmode="decimal" autocomplete="off">`}</label>`;
   if (c.extra && !c.grupos) extra = `<div class="campos">${c.extra.map(cajaExtra).join("")}</div>`;
-  const cajas = c.grupos ? c.grupos.map(([t, ks]) => `<h3 class="grupo">${t}</h3><div class="campos">${ks.map(k => { const e = c.extra.find(x => x.id === k); return e ? cajaExtra(e) : campo(k); }).join("")}</div>`).join("") : "";
+  const cajas = c.grupos ? c.grupos.map(([t, ks]) => `<h3 class="grupo">${t}</h3><div class="campos">${ks.map(k => { const e = c.extra.find(x => x.id === k); return e ? cajaExtra(e) : campo(k); }).join("")}</div>`).join("") + (c.goteo ? `<div class="acc" id="g-mezcla"></div>` : "") : "";
   if (c.conc) extra = `<h2>Concentraciones (mg/mL)</h2><div class="campos">${c.conc.map(d => `<label>${d.n}<input id="x-${d.id}" inputmode="decimal" autocomplete="off"></label>`).join("")}</div><label class="check"><input type="checkbox" id="x-ok">Las comparé con las ampollas que tengo</label>`;
   V.innerHTML = `<p class="mut">${c.sub}</p>
   ${c.lector ? `<label>Pega aquí el resultado, o llena los datos<textarea id="g-txt"></textarea></label><p class="mut" id="g-leido" aria-live="polite"></p>` : ""}
@@ -131,19 +142,48 @@ function calculadora(c) {
   V.querySelectorAll("[id^=x-]").forEach(e => { const v = ext[c.id][e.id.slice(2)]; if (e.type === "checkbox") e.checked = !!v; else e.value = v ?? ""; });
   pintar(c);
 }
-const datosExtra = c => { if (c.extra) return { ...ext[c.id], ...c.hereda?.(ext[c.id], ext, pac) }; const o = { ...ext[c.id] }; for (const k in o) if (k !== "droga" && k !== "ok") { const n = leer(o[k], 1e-6, 1e6); o[k] = n ?? undefined; } o.droga = +(o.droga ?? 0); return o; };
+const datosExtra = c => { if (c.goteo) { const { dosis, ml, de, ...x } = ext[c.id] ?? {}; return de === "ml" ? { ...x, ml } : { ...x, dosis }; } if (c.extra) return { ...ext[c.id], ...c.hereda?.(ext[c.id], ext, pac) }; const o = { ...ext[c.id] }; for (const k in o) if (k !== "ok") { const n = leer(o[k], 1e-6, 1e6); o[k] = n ?? undefined; } return o; };
 const resumen = (c, e) => coma([`${c.n}: ${e.res.valor}${e.res.unidad.startsWith("/") ? "" : " "}${e.res.unidad}`.trim() + ".", e.res.titulo + ".",
-  ...c.items.map(i => `- ${i.txt}: ${i.ops[e.idx[i.id]][1]}`), ...(e.res.filas ?? []).map(f => f.length < 2 ? `\n${f[0]}` : `- ${f[0]}: ${f[1]}${c.tipo ? ` (${f[2]})` : ""}`)].join("\n"));
+  ...c.items.map(i => `- ${i.txt}: ${i.ops[e.idx[i.id]][1]}`), ...(c.goteo ? e.res.filas.slice(0, 2) : e.res.filas ?? []).map(f => f.length < 2 ? `\n${f[0]}` : `- ${f[0]}: ${f[1]}${c.tipo ? ` (${f[2]})` : ""}`)].join("\n"));
 
 function pintar(c) {
   const bf = V.querySelector("[data-txt]"), es = fav.includes(c.id); bf.classList.toggle("es-fav", es); bf.innerHTML = linea("estrella") + (es ? " En favoritos" : " Agregar a favoritos");
   if (c.tipo === "algoritmo") return algoritmo(c);
-  if (c.tipo === "infusion") { const d = INFUSIONES[+ext[c.id].droga || 0]; $("#u-dosis").textContent = `Dosis (${d.u})`; $("#u-masa").textContent = `Cantidad en la mezcla (${d.m})`; }
   const e = evaluar(c, sel[c.id], pac, datosExtra(c));
   for (const i of c.items) { V.querySelector(`[data-item="${i.id}"] small`).textContent = e.auto[i.id] ? "según los datos" : ""; V.querySelectorAll(`[data-i="${i.id}"]`).forEach(b => b.setAttribute("aria-pressed", e.idx[i.id] === +b.dataset.k)); }
+  if (c.goteo) pintarGoteo(c, e);
   $("#res").innerHTML = e.error.length ? `<div class="res error">${e.error.map(x => `<p>${x}</p>`).join("")}</div>`
     : !e.res ? `<div class="res"><p><b>Falta para calcular:</b> ${e.falta.join(", ")}.</p></div>`
     : coma(`<div class="res ${e.res.nivel}"><div class="n${/[a-z]{4}/i.test(e.res.valor) ? " txt" : ""}">${e.res.valor} <small>${e.res.unidad}</small></div><p class="t">${e.res.titulo}</p>${(e.res.filas ?? []).map(f => f.length < 2 ? `<h3 class="grupo">${f[0]}</h3>` : `<div class="dato${f[3] ? " mal" : ""}"><b>${f[0]}</b><b>${f[1]}</b><span class="mut">${f[2]}</span></div>`).join("")}<ul>${e.res.conducta.map(x => `<li>${x}</li>`).join("")}</ul><div class="acc"><button class="copia" data-copia="n">Copiar normal</button><button class="copia" data-copia="m">Copiar en MAYÚSCULAS</button></div></div>`);
+}
+/* Goteo: la casilla que no se escribió muestra el resultado, para leer dosis y velocidad a la vez. */
+function pintarGoteo(c, e) {
+  const x = ext[c.id], otro = x.de === "ml" ? "dosis" : "ml"; x[otro] = e.res ? String(e.res.valor).replace(".", ",") : ""; $("#x-" + otro).value = x[otro];
+  const std = [c.goteo.masa, c.goteo.vol], hoy = [leer(x.masa, 0.01, 1e6), leer(x.vol, 1, 5000)], mia = dilu[c.id], igual = (a, b) => !!b && a[0] === b[0] && a[1] === b[1];
+  $("#g-mezcla").innerHTML = (hoy.every(Boolean) && !igual(hoy, mia ?? std) ? `<button data-mezcla="guardar">Guardar como mi mezcla</button>` : "") + (mia || !igual(hoy, std) ? `<button data-mezcla="estandar">Volver a la estándar</button>` : "") + `<span class="mut">${igual(hoy, mia) ? "Es tu mezcla guardada." : igual(hoy, std) ? "Concentración estándar de ASHP: compárala con la de tu servicio." : ""}</span>`;
+}
+function mezclar(c, que) {
+  const x = ext[c.id]; dilu = { ...dilu }; if (que === "guardar") dilu[c.id] = [leer(x.masa, 0.01, 1e6), leer(x.vol, 1, 5000)]; else { delete dilu[c.id]; [x.masa, x.vol] = mezclaDe(c); $("#x-masa").value = x.masa; $("#x-vol").value = x.vol; }
+  persistir("diluciones", dilu); pintar(c); aviso(que === "guardar" ? "Mezcla guardada en este dispositivo" : "Mezcla estándar");
+}
+/* Pestaña Farmacología */
+function farmacologia() {
+  titulo("Farmacología", false, "farma"); const gs = CALCS.filter(c => c.goteo);
+  V.innerHTML = `<div class="para">${rejilla([{ h: "antidotos", ic: "escudo", n: "Reversión y antídotos", k: Farmacos.ANTIDOTOS.length, d: true }])}</div>` + Farmacos.GRUPOS.map(g => `<h2>${g}</h2>${rejilla(gs.filter(c => c.goteo.g === g).sort((a, b) => porNombre(a.n, b.n)).map(c => ({ h: "calc-" + c.id, ic: "farma", n: c.n })))}`).join("");
+}
+function antidotos(id) {
+  titulo("Reversión y antídotos", true, "escudo"); if (id) { anti.q = ""; anti.ab = [id]; }
+  V.innerHTML = `<div class="campos">${campo("peso", true)}<label>INR, si toma warfarina<input id="ant-inr" inputmode="decimal" autocomplete="off"></label></div><label>Buscar<input id="ant-q" type="search" placeholder="Opioides, naloxona, warfarina…" autocomplete="off"></label><div id="ant-res"></div>
+  <h2>Limitaciones</h2><p>Dosis para adultos. La dosis ideal de la mayoría de los antídotos no se conoce: titula según la respuesta y llama a tu centro de toxicología. La disponibilidad en Colombia puede ser distinta.</p>`;
+  $("#p-peso").value = pac.peso ?? ""; $("#ant-inr").value = anti.inr; $("#ant-q").value = anti.q; pintarAntidotos();
+  if (id) V.querySelector(`[data-ant="${id}"]`)?.scrollIntoView({ block: "start" });
+}
+function pintarAntidotos() {
+  const kg = leer(pac.peso, CAMPOS.peso[2], CAMPOS.peso[3]), inr = leer(anti.inr, 0.5, 20), t = norm(anti.q).split(/\s+/).filter(Boolean);
+  const mal = [kg === null && `Peso: escribe un valor entre ${CAMPOS.peso[2]} y ${CAMPOS.peso[3]} kg.`, inr === null && "INR: escribe un valor entre 0,5 y 20."].filter(Boolean);
+  const hay = Farmacos.ANTIDOTOS.filter(c => { const s = norm([c.n, c.a, c.tags].join(" ")); return t.every(w => s.includes(w)); });
+  const ver = c => `<details class="plegable antidoto" data-ant="${c.id}"${anti.ab.includes(c.id) || hay.length === 1 ? " open" : ""}><summary><b>${c.n}</b><span>${c.a}</span></summary>${coma(c.d(kg ?? undefined, inr ?? undefined).map(x => `<div class="dato"><b>${x[0]}</b><b>${x[1]}</b><span class="mut">${x[2]}</span></div>`).join("") + `<ul>${c.notas.map(x => `<li>${x}</li>`).join("")}</ul>`)}${c.calc ? `<p><a href="#calc-${c.calc}">Abrir ${CALCS.find(x => x.id === c.calc).n}</a></p>` : ""}<p class="mut fuentes">Fuentes: ${c.refs.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join("; ")}</p></details>`;
+  $("#ant-res").innerHTML = (mal.length ? `<div class="res error">${mal.map(x => `<p>${x}</p>`).join("")}</div>` : `<p class="mut">${kg ? `Dosis para ${String(kg).replace(".", ",")} kg.` : "Sin peso verás la dosis por kilo."}</p>`) + (Farmacos.GRUPOS_ANT.map(g => { const xs = hay.filter(c => c.g === g); return xs.length ? `<h2>${g}</h2>${xs.map(ver).join("")}` : ""; }).join("") || `<p class="mut">Sin resultados.</p>`);
 }
 /* Un gas pegado reemplaza al anterior: lo que no traiga queda vacío para no mezclar muestras. */
 function leerPegado(c, t) {
@@ -164,19 +204,22 @@ function algoritmo(c) {
 }
 /* Toda nota va en una libreta (lib). Los sistemas son libretas fijas; las demás las crea la persona. */
 const porNombre = (a, b) => a.localeCompare(b, "es", { numeric: true });
-const FIJAS = SISTEMAS.map(([id, n]) => ({ id, n, fija: true }));
+const FIJAS = [{ id: "procs", n: "Notas de procedimientos", fija: true, destaca: true }, ...SISTEMAS.map(([id, n]) => ({ id, n, fija: true }))]; // "destaca" va arriba en Notas
 const letras = t => t.replace(/^[^\p{L}\d]+/u, "") || t; // un emoji o símbolo inicial no altera el orden alfabético
 const todasLib = () => [...FIJAS, ...libretas].sort((a, b) => porNombre(letras(a.n), letras(b.n)));
 /* Pasa datos anteriores (nota con sistema y libreta) a una sola libreta; si tenía ambas, queda la libreta propia. */
 function unificar() {
   const igual = new Map(libretas.map(l => [l.id, FIJAS.find(f => norm(f.n) === norm(l.n))?.id]));
   libretas = libretas.filter(l => !igual.get(l.id));
-  notas = notas.map(({ sis, ...n }) => { if (n.id === "sutura" && sis === undefined && n.lib === undefined) sis = "trauma";
+  notas = notas.map(({ sis, ...n }) => { if (n.id === "sutura" && sis === undefined && !n.lib) sis = "procs";
     const lib = igual.get(n.lib) ?? n.lib, hay = id => todasLib().some(l => l.id === id); return { ...n, lib: hay(lib) ? lib : hay(sis) ? sis : "general", ...(n.c === mayusculas(PLANTILLAS[0].c) && { c: PLANTILLAS[0].c }) }; });
   if (notas.some(n => n.lib === "general") && !libretas.some(l => l.id === "general")) { // notas que no tenían libreta
     const g = libretas.find(l => norm(l.n) === "general"); if (g) notas = notas.map(n => n.lib === "general" ? { ...n, lib: g.id } : n); else libretas = [...libretas, { id: "general", n: "General" }]; }
   notas = notas.map(n => ({ ...n, t: tituloCompleto(n.t) }));
 }
+/* Una sola vez en cada dispositivo: agrega las notas de procedimientos y la idea para el futuro a lo que ya había. */
+if (cargar("semilla", 0) < 1) { notas = [...notas.map(n => (n.id === "sutura" && (n.lib ?? n.sis) === "trauma" ? { ...n, lib: "procs" } : n)), ...NOTAS_PROC.filter(p => ![...notas, ...papelera].some(n => n.id === p.id))];
+  if (!ideas.some(x => x.id === IDEA_PARO.id)) ideas = [...ideas, { ...IDEA_PARO, f: Date.now() }]; if (guardar("notas", notas) && guardar("ideas", ideas)) guardar("semilla", 1); }
 { const previo = JSON.stringify([notas, libretas]); unificar(); if (JSON.stringify([notas, libretas]) !== previo) { guardar("notas", notas); guardar("libretas", libretas); } }
 const enLibreta = id => notas.filter(n => n.lib === id), nomLib = n => todasLib().find(l => l.id === n.lib)?.n;
 /* Papelera: las notas eliminadas esperan aquí 30 días (del = cuándo se eliminaron) y luego se borran solas. */
@@ -221,7 +264,7 @@ const filasNotas = (ns, conLib) => `<div class="lista">${[...ns].sort((a, b) => 
 const grupo = (t, ns, conLib) => ns.length ? `<h2>${t}</h2>${filasNotas(ns, conLib)}` : "";
 /* Libreta desplegable; se recuerda en el dispositivo cuáles quedaron abiertas. */
 let abiertos = cargar("notas-abiertas", []);
-const plegable = ({ id, n, fija }) => { const ns = enLibreta(id); return `<details class="plegable" data-grupo="${id}"${abiertos.includes(id) ? " open" : ""}><summary>${icono(id)}<b>${esc(n)}</b><span>${ns.length}</span></summary>${filasNotas(ns)}<div class="acc"><button data-crear="${id}">Nueva nota</button>${fija ? "" : `<button data-ir="libreta-${id}">Editar libreta</button>`}</div></details>`; };
+const plegable = ({ id, n, fija, destaca }) => { const ns = enLibreta(id); return `<details class="plegable${destaca ? " destacada" : ""}" data-grupo="${id}"${abiertos.includes(id) ? " open" : ""}><summary>${icono(id === "procs" ? "proc" : id)}<b>${esc(n)}</b><span>${ns.length}</span></summary>${filasNotas(ns)}<div class="acc"><button data-crear="${id}">Nueva nota</button>${fija ? "" : `<button data-ir="libreta-${id}">Editar libreta</button>`}</div></details>`; };
 function listaNotas() {
   titulo("Plantillas, planes y manejos", false, "libreta");
   V.innerHTML = `<div class="busca"><input id="buscar-nota" type="search" placeholder="Buscar nota: TEP, embolia…" aria-label="Buscar en mis notas"><button class="limpiar" data-limpiar>Limpiar</button></div>
@@ -231,7 +274,7 @@ function listaNotas() {
 function pintarNotas(q) {
   if (/[\p{L}\d]/u.test(q)) { const tit = notas.filter(n => coincide(n.t, q)), otras = notas.filter(n => !tit.includes(n) && coincide([n.t, n.c, nomLib(n)].join(" \n "), q));
     $("#notas-res").innerHTML = grupo("En el título", tit, true) + grupo("En el texto o la libreta", otras, true) || `<p class="mut">Sin resultados.</p>`; return; }
-  $("#notas-res").innerHTML = `<div class="cab"><h2>Libretas</h2><button id="crear-lib" aria-label="Crear libreta" title="Crear libreta">${linea("libretaMas")}</button></div>${todasLib().map(plegable).join("")}<a class="plegable papelera" href="#papelera">${icono("papelera")}<b>Papelera</b><span>${papelera.length}</span></a>`;
+  $("#notas-res").innerHTML = `<div class="cab"><h2>Libretas</h2><button id="crear-lib" aria-label="Crear libreta" title="Crear libreta">${linea("libretaMas")}</button></div>${todasLib().sort((a, b) => !!b.destaca - !!a.destaca).map(plegable).join("")}<a class="plegable papelera" href="#papelera">${icono("papelera")}<b>Papelera</b><span>${papelera.length}</span></a>`;
 }
 function libreta(l) {
   titulo("Editar libreta", true, "libreta");
@@ -250,14 +293,20 @@ function guardarNota() {
   if (!guardar("notas", notas)) { notas = previas; aviso("No hay espacio en este dispositivo: no se guardó"); return false; }
   persistir("notas", notas); dejarEdicion(); aviso("Nota guardada"); return true;
 }
+/* Espacios de una nota: lo escrito vive en memoria. Peso y edad se toman de las calculadoras si ya estaban. */
+const valores = n => ({ ...(pac.peso && { Peso: pac.peso }), ...(pac.edad && { Edad: pac.edad }), ...lleno[n.id] });
+const faltan = n => { const v = valores(n); return espacios(n.c).filter(h => !String(v[h.n] ?? "").trim()).length; };
+const copiaNota = (n, b, t) => { const k = borr?.id === n.id ? 0 : faltan(n); copiar(t, b, k ? `. ${k > 1 ? `Quedan ${k} espacios` : "Queda 1 espacio"} por llenar` : ""); };
+const guiaSir = n => { if (n.id !== "np-sir") return ""; const c = PROCS.find(x => x.id === "sir"), p = { sexo: pac.sexo }; for (const k of ["peso", "talla"]) p[k] = leer(pac[k], CAMPOS[k][2], CAMPOS[k][3]) ?? undefined; const f = c.calc(p);
+  return f.length ? `<p class="mut">Dosis calculadas, solo como guía: ${coma(f.slice(0, RSI.length).map(x => `${x[0].toLowerCase()} ${x[1]}`).join(", "))}. Escribe la que administraste.</p>` : ""; };
 const altoNota = () => { const c = $("#n-c"); c.style.height = "auto"; c.style.height = c.scrollHeight + 2 + "px"; };
 function nota(n) {
-  const ed = borr?.id === n.id, x = ed ? borr : n;
+  const ed = borr?.id === n.id, x = ed ? borr : n, huecos = ed ? [] : espacios(n.c), v = valores(n);
   titulo("Nota", true, "libreta");
   V.innerHTML = `<div class="acc pares"><button class="copia" id="n-copiar">Copiar normal</button><button class="copia" id="n-may">Copiar en MAYÚSCULAS</button></div><div class="acc pares">${ed ? `<button class="pri" id="n-guardar">Guardar</button><button id="n-cancelar">Cancelar</button>` : `<button id="n-editar">Habilitar edición</button>`}</div>
-  <p class="mut">${ed ? "Edición habilitada: toca Guardar para conservar los cambios." : "Solo lectura."}</p><label>Título<input id="n-t"></label><label>Libreta<select id="n-lib">${todasLib().map(l => `<option value="${l.id}">${esc(l.n)}</option>`).join("")}</select></label>
-  <label>Texto<textarea id="n-c"></textarea></label>${ed ? `<div class="acc">${enMayuscula(x.c) ? `<button id="n-min">Pasar a minúscula</button>` : ""}<button id="n-borrar">Eliminar nota</button></div>` : ""}`;
-  $("#n-t").value = x.t; $("#n-c").value = x.c; $("#n-lib").value = x.lib;
+  <p class="mut">${ed ? "Edición habilitada: toca Guardar para conservar los cambios." : huecos.length ? "Llena los espacios y copia: el texto de abajo cambia solo. Lo que escribas no se guarda." : "Solo lectura."}</p>${huecos.length ? `<div class="campos" id="huecos">${huecos.map(h => `<label>${esc(h.n)}${h.ops ? `<select data-hueco="${esc(h.n)}"><option value="">Elegir</option>${h.ops.map(o => `<option>${esc(o)}</option>`).join("")}</select>` : `<input data-hueco="${esc(h.n)}" autocomplete="off">`}</label>`).join("")}</div>${guiaSir(n)}<div class="acc"><button data-vaciar="1">Vaciar espacios</button></div>` : ""}<label>Título<input id="n-t"></label><label>Libreta<select id="n-lib">${todasLib().map(l => `<option value="${l.id}">${esc(l.n)}</option>`).join("")}</select></label>
+  <label>Texto<textarea id="n-c"></textarea></label>${huecos.length ? `<p class="mut">Revisa que describa lo que realmente hiciste.</p>` : ""}${ed ? `<p class="mut">Para dejar un espacio por llenar escribe {Peso}; para elegir entre opciones, {Lado: derecho/izquierdo}.</p><div class="acc">${enMayuscula(x.c) ? `<button id="n-min">Pasar a minúscula</button>` : ""}<button id="n-borrar">Eliminar nota</button></div>` : ""}`;
+  $("#n-t").value = x.t; $("#n-c").value = huecos.length ? llenar(x.c, v) : x.c; V.querySelectorAll("[data-hueco]").forEach(e => { e.value = v[e.dataset.hueco] ?? ""; }); $("#n-lib").value = x.lib;
   $("#n-t").readOnly = $("#n-c").readOnly = $("#n-lib").disabled = !ed; altoNota();
 }
 /* Lo pegado son datos de un paciente: vive solo en memoria, nunca en el dispositivo. */
@@ -289,7 +338,7 @@ const cargarDocs = () => almacen("readonly", s => s.getAll()).then(x => { docs =
 function pintarIdeas() {
   if (!$("#ideas-res")) return;
   $("#idea-acc").innerHTML = `<button class="pri" id="idea-ok">${idea.id ? "Guardar cambios" : "Guardar"}</button>${idea.id ? `<button id="idea-no">Cancelar</button>` : ""}`;
-  $("#ideas-res").innerHTML = [...ideas].sort((a, b) => b.f - a.f).map(x => `<article class="idea"><p class="texto">${esc(x.t)}</p><div><span class="mut">${cuando(x.f)}</span>${[["copiar", "copia", "Copiar"], ["editar", "lapiz", "Editar"], ["borrar", "papelera", "Eliminar"]].map(([k, i, n]) => `<button class="estrella" data-idea="${k}" data-id="${x.id}" aria-label="${n}" title="${n}">${linea(i)}</button>`).join("")}</div></article>`).join("");
+  $("#ideas-res").innerHTML = [...ideas].sort((a, b) => !!b.dest - !!a.dest || b.f - a.f).map(x => `<article class="idea${x.dest ? " destacada" : ""}">${x.dest ? `<p class="futuro">${linea("estrella")} Para el futuro</p>` : ""}<p class="texto">${esc(x.t)}</p><div><span class="mut">${cuando(x.f)}</span>${[["copiar", "copia", "Copiar"], ["editar", "lapiz", "Editar"], ["borrar", "papelera", "Eliminar"]].map(([k, i, n]) => `<button class="estrella" data-idea="${k}" data-id="${x.id}" aria-label="${n}" title="${n}">${linea(i)}</button>`).join("")}</div></article>`).join("");
 }
 function pintarDocs(error) {
   const e = $("#docs-res"); if (!e) return;
@@ -347,25 +396,27 @@ function ajustes() {
   titulo("Ajustes", true, "controles");
   V.innerHTML = `${cuentaHtml()}<h2>Pantalla</h2><div class="ops">${TEMAS.map(([k, n]) => `<button data-asp="tema" data-v="${k}" aria-pressed="${apar.tema === k}">${n}</button>`).join("")}</div>
   <h2>Color</h2><div class="ops">${COLORES.map(([k, n, i]) => `<button data-asp="color" data-v="${k}" aria-pressed="${apar.color === k}">${linea(i)} ${n}</button>`).join("")}</div>
-  <h2>Copia de seguridad</h2><p class="mut">Incluye libretas, notas, ideas, anotaciones y favoritos. Los documentos no van aquí: compártelos desde su apartado. Cópiala y guárdala en otro lugar; para restaurar, pégala aquí.</p><textarea id="copia" aria-label="Copia de seguridad"></textarea><div class="acc"><button id="exportar">Copiar respaldo</button><button id="importar">Restaurar lo pegado</button></div>
+  <h2>Copia de seguridad</h2><p class="mut">Incluye libretas, notas, ideas, anotaciones, favoritos y tus mezclas. Los documentos no van aquí: compártelos desde su apartado. Cópiala y guárdala en otro lugar; para restaurar, pégala aquí.</p><textarea id="copia" aria-label="Copia de seguridad"></textarea><div class="acc"><button id="exportar">Copiar respaldo</button><button id="importar">Restaurar lo pegado</button></div>
   <h2>Acerca de</h2>${PIE()}`;
 }
 const calcActual = () => CALCS.find(c => location.hash === "#calc-" + c.id), notaActual = () => notas.find(n => location.hash === "#nota-" + n.id), libActual = () => libretas.find(l => location.hash === "#libreta-" + l.id);
 const procActual = () => PROCS.find(c => location.hash === "#proc-" + c.id);
-const trasNota = () => /^sis-/.test(antes) ? antes : "notas";
+const trasNota = () => /^(sis|proc)-/.test(antes) ? antes : "notas";
 function pagina() {
   const fuera = !!cuentas && !cuentas.sesion(); document.body.classList.toggle("fuera", fuera); if (fuera) return entrada();
   const h = location.hash.slice(1), c = calcActual(), n = notaActual(), l = libActual(), s = SISTEMAS.find(x => h === "sis-" + x[0]); borrar = null;
   if (c) calculadora(c); else if (n) nota(n); else if (l) libreta(l); else if (h === "notas") listaNotas(); else if (h === "papelera") verPapelera(); else if (procActual()) procedimiento(procActual());
-  else if (h === "procedimientos") { titulo("Procedimientos", false, "proc"); V.innerHTML = listaProc(PROCS); }
+  else if (h === "procedimientos") { titulo("Procedimientos", false, "proc"); V.innerHTML = `<div class="para">${rejilla([...PROCS].sort((a, b) => !!b.destaca - !!a.destaca || porNombre(a.n, b.n)).map(c => ({ h: "proc-" + c.id, ic: c.ico, n: c.n, d: c.destaca })))}</div>`; }
+  else if (h === "farmacologia") farmacologia(); else if (/^antidotos(-|$)/.test(h)) antidotos(h.slice(10));
   else if (h === "ajustes") ajustes(); else if (h === "ideas") verIdeas(); else if (h === "reportador") reportador();
-  else if (h === "paraclinica") { titulo("Paraclínica", false, "onda"); V.innerHTML = `<div class="para">${lista(CALCS.filter(x => x.para).sort((a, b) => !!b.destaca - !!a.destaca || porNombre(a.n, b.n)), "para").replace(/<\/div>$/, "")}<div class="fila destacada">${icono(EN_PARA)}<a href="#sis-${EN_PARA}"><b>${SISTEMAS.find(x => x[0] === EN_PARA)[1]}</b><span class="mut">${CALCS.filter(x => x.sis.includes(EN_PARA)).length} herramientas</span></a></div></div></div>`; }
+  else if (h === "paraclinica") { titulo("Paraclínica", false, "onda"); V.innerHTML = `<div class="para">${rejilla([...CALCS.filter(x => x.para).sort((a, b) => !!b.destaca - !!a.destaca || porNombre(a.n, b.n)).map(c => ({ h: "calc-" + c.id, ic: c.para, n: c.n, k: c.cuenta, d: c.destaca, ancha: true })), { h: "sis-" + EN_PARA, ic: EN_PARA, n: SISTEMAS.find(x => x[0] === EN_PARA)[1], k: CALCS.filter(x => x.sis.includes(EN_PARA)).length, d: true, ancha: true }])}</div>`; }
   else if (s) { titulo(s[1], true, s[0]); const cs = CALCS.filter(x => x.sis.includes(s[0])).sort((a, b) => !!b.pri - !!a.pri || porNombre(a.n, b.n)); V.innerHTML = (cs.length ? lista(cs) : `<p>Todavía no hay herramientas en este sistema.</p>`) + grupo("Mis notas", enLibreta(s[0])); }
   else if (h === "favoritos") { titulo("Favoritos", true, "estrella"); V.innerHTML = favs().length ? lista(favs().sort((a, b) => porNombre(a.n, b.n))) : `<p>Toca la estrella ${linea("estrella")} de una herramienta para tenerla aquí.</p>`; }
   else inicio();
   V.querySelectorAll("h2:not(:has(*))").forEach(e => { e.innerHTML = fino(e.textContent); });
+  const vs = $("#vista-sis"); vs.hidden = !V.querySelector(".sis"); vs.innerHTML = linea(apar.vista === "b" ? "cuadros" : "renglones");
   for (const k of ["ajustes", "ideas"]) $("#" + k).toggleAttribute("aria-current", h === k);
-  const act = h === "ajustes" || h === "ideas" ? "" : /^proc/.test(h) ? "procedimientos" : h === "reportador" || h === "paraclinica" ? h : h === "sis-" + EN_PARA || c && antes === "sis-" + EN_PARA || c?.para && antes !== "inicio" && !/^sis-|^favoritos/.test(antes) ? "paraclinica" : /^(nota|libreta|papelera)/.test(h) ? "notas" : "inicio";
+  const act = h === "ajustes" || h === "ideas" ? "" : /^proc/.test(h) ? "procedimientos" : /^(farmacologia|antidotos)/.test(h) || c?.goteo && antes !== "inicio" && !/^sis-|^favoritos/.test(antes) ? "farmacologia" : h === "reportador" || h === "paraclinica" ? h : h === "sis-" + EN_PARA || c && antes === "sis-" + EN_PARA || c?.para && antes !== "inicio" && !/^sis-|^favoritos/.test(antes) ? "paraclinica" : /^(nota|libreta|papelera)/.test(h) ? "notas" : "inicio";
   document.querySelectorAll("nav a").forEach(a => a.hash === "#" + act ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   scrollTo(0, 0);
 }
@@ -376,6 +427,10 @@ document.addEventListener("click", ev => {
   else if (d.limpiar !== undefined) { const e = b.previousElementSibling; e.value = ""; e.dispatchEvent(new Event("input", { bubbles: true })); e.focus(); }
   else if (d.asp) { apar = { ...apar, [d.asp]: d.v }; persistir("aspecto", apar); vestir(); const y = scrollY; pagina(); scrollTo(0, y); }
   else if (d.i) { const o = sel[c.id]; if (o[d.i] === +d.k) delete o[d.i]; else o[d.i] = +d.k; pintar(c); }
+  else if (d.mezcla) mezclar(c, d.mezcla);
+  else if (b.id === "vista-sis") { apar = { ...apar, vista: apar.vista === "b" ? "a" : "b" }; persistir("aspecto", apar); const q = $("#buscar")?.value, y = scrollY; pagina(); if (q) { $("#buscar").value = q; buscar(q); } scrollTo(0, y); }
+  else if (d.hacer) { const id = "np-" + d.hacer; if (!notas.some(x => x.id === id)) { papelera = papelera.filter(x => x.id !== id); notas = [...notas, NOTAS_PROC.find(x => x.id === id)]; persistir("papelera", papelera); persistir("notas", notas); } location.hash = "nota-" + id; }
+  else if (d.vaciar) { lleno[n.id] = Object.fromEntries(espacios(n.c).map(h => [h.n, ""])); nota(n); }
   else if (d.copia) { const t = resumen(c, evaluar(c, sel[c.id], pac, datosExtra(c))); copiar(d.copia === "m" ? mayusculas(t) : t, b); }
   else if (d.paso) { ruta[c.id].push(+d.paso); pintar(c); }
   else if (d.atras) { ruta[c.id].splice(-d.atras); pintar(c); }
@@ -383,11 +438,11 @@ document.addEventListener("click", ev => {
   else if (b.id === "ideas") { if (location.hash !== "#ideas") location.hash = "ideas"; }
   else if (b.id === "volver" && /^#(ajustes|ideas)$/.test(location.hash)) location.hash = origen || "inicio";
   else if (d.idea || d.doc || /^(idea|doc)-/.test(b.id)) tocarIdeas(b, d);
-  else if (b.id === "volver") { const s = c && c.sis[0]; location.hash = location.hash === "#sis-" + EN_PARA ? "paraclinica" : procActual() ? (antes === "inicio" ? antes : "procedimientos") : n ? trasNota() : libActual() || location.hash === "#papelera" ? "notas" : s && antes === "sis-" + s ? antes : antes && antes !== location.hash.slice(1) && !/^(calc|nota)-/.test(antes) ? antes : "inicio"; }
+  else if (b.id === "volver") { const s = c && c.sis[0]; location.hash = location.hash === "#sis-" + EN_PARA ? "paraclinica" : /^#antidotos/.test(location.hash) ? (antes === "inicio" ? antes : "farmacologia") : procActual() ? (antes === "inicio" ? antes : "procedimientos") : n ? trasNota() : libActual() || location.hash === "#papelera" ? "notas" : s && antes === "sis-" + s ? antes : antes && antes !== location.hash.slice(1) && !/^(calc|nota)-/.test(antes) ? antes : c?.goteo ? "farmacologia" : "inicio"; }
   else if (d.desmarcar) { hecho[d.desmarcar] = {}; V.querySelectorAll("[data-hecho]").forEach(x => { x.checked = false; }); aviso("Lista sin marcas"); }
-  else if (d.nuevo) { hecho = {}; pac = {}; sel = {}; ext = {}; ruta = {}; rep = ""; gas = ""; pagina(); aviso("Datos del paciente borrados"); }
+  else if (d.nuevo) { hecho = {}; pac = {}; sel = {}; ext = {}; ruta = {}; rep = ""; gas = ""; lleno = {}; anti = { inr: "", q: "", ab: [] }; pagina(); aviso("Datos del paciente borrados"); }
   else if (d.crear !== undefined) { const id = "n" + Date.now().toString(36); notas = [{ id, t: "", c: "", lib: d.crear }, ...notas]; persistir("notas", notas); ponBorr({ id, t: "", c: "", lib: d.crear }); location.hash = "nota-" + id; }
-  else if (b.id === "n-copiar") copiar($("#n-c").value, b); else if (b.id === "n-may") copiar(mayusculas($("#n-c").value), b);
+  else if (b.id === "n-copiar") copiaNota(n, b, $("#n-c").value); else if (b.id === "n-may") copiaNota(n, b, mayusculas($("#n-c").value));
   else if (b.id === "n-min") { ponBorr({ ...borr, c: minusculas(borr.c) }); nota(n); aviso("Revisa siglas y nombres propios"); }
   else if (b.id === "n-editar") { ponBorr({ id: n.id, t: n.t, c: n.c, lib: n.lib }); nota(n); $("#n-c").focus({ preventScroll: true }); }
   else if (b.id === "n-guardar") { const cerrar = () => { dejarEdicion(); const y = notaActual(); y ? nota(y) : location.hash = "notas"; };
@@ -409,13 +464,14 @@ document.addEventListener("click", ev => {
   else if (b.id === "c-sinc") { b.disabled = true; cuentas.sincronizar().then(() => { b.disabled = false; }); }
   else if (b.id === "c-salir") { b.disabled = true; cuentas.salir(borrar === "salir").then(k => { if (!k) { location.hash = "inicio"; location.reload(); return; }
       borrar = "salir"; const x = $("#c-salir"); x.disabled = false; x.textContent = `Hay ${k} ${k > 1 ? "cambios" : "cambio"} sin subir. Toca otra vez para salir y perder${k > 1 ? "los" : "lo"}`; }); }
-  else if (b.id === "exportar") { const t = JSON.stringify({ fav, libretas, notas, anot, papelera, ideas }); $("#copia").value = t; copiar(t); }
+  else if (b.id === "exportar") { const t = JSON.stringify({ fav, libretas, notas, anot, papelera, ideas, diluciones: dilu }); $("#copia").value = t; copiar(t); }
   else if (b.id === "importar") { try { const o = JSON.parse($("#copia").value);
       if (!Array.isArray(o.notas) || !o.notas.every(x => /^[\w-]+$/.test(x.id) && typeof x.t === "string" && typeof x.c === "string")) throw 0;
       const ls = o.libretas ?? []; if (!Array.isArray(ls) || !ls.every(x => /^[\w-]+$/.test(x.id) && typeof x.n === "string")) throw 0;
       const ps = o.papelera ?? []; if (!Array.isArray(ps) || !ps.every(x => /^[\w-]+$/.test(x.id) && typeof x.t === "string" && typeof x.c === "string" && Number.isFinite(x.del))) throw 0;
       const is = o.ideas ?? []; if (!Array.isArray(is) || !is.every(x => /^[\w-]+$/.test(x.id) && typeof x.t === "string" && Number.isFinite(x.f))) throw 0;
       ideas = [...is, ...ideas.filter(x => !is.some(y => y.id === x.id))]; persistir("ideas", ideas);
+      for (const [k, x] of Object.entries(o.diluciones ?? {})) if (CALCS.some(y => y.id === k && y.goteo) && Array.isArray(x) && x.length === 2 && x.every(y => Number.isFinite(y) && y > 0)) dilu = { ...dilu, [k]: x }; persistir("diluciones", dilu);
       papelera = [...papelera, ...ps.filter(x => !papelera.some(y => y.id === x.id) && !notas.some(y => y.id === x.id))].filter(x => !o.notas.some(y => y.id === x.id));
       libretas = [...ls, ...libretas.filter(x => !ls.some(y => y.id === x.id))];
       notas = [...o.notas, ...notas.filter(x => !o.notas.some(y => y.id === x.id))]; fav = [...fav, ...(Array.isArray(o.fav) ? o.fav.map(id => id === "gasesav" ? "gases" : id) : [])].filter((id, i, l) => l.indexOf(id) === i && CALCS.some(k => k.id === id));
@@ -431,6 +487,9 @@ document.addEventListener("input", ev => {
   else if (e.id === "r-txt") { rep = e.value; pintarReporte(); }
   else if (e.id === "g-txt") leerPegado(c, e.value);
   else if (e.id === "buscar-nota") pintarNotas(e.value);
+  else if (e.id === "ant-q") { anti.q = e.value; pintarAntidotos(); } else if (e.id === "ant-inr") { anti.inr = e.value; pintarAntidotos(); }
+  else if (e.id === "p-peso" && $("#ant-res")) { pac.peso = e.value; pintarAntidotos(); }
+  else if (n && e.dataset.hueco) { (lleno[n.id] ??= {})[e.dataset.hueco] = e.value; $("#n-c").value = llenar(n.c, valores(n)); V.querySelectorAll(".copia").forEach(x => x.setAttribute("aria-pressed", "false")); altoNota(); }
   else if (e.id === "l-n") { const l = libActual(), t = e.value.trim(); if (l && t) { l.n = t; persistir("libretas", libretas); } }
   else if (n && e.id === "n-lib") ponBorr({ ...borr, lib: e.value });
   else if (e.id === "anot") { anot[c.id] = e.value; persistir("anot", anot); }
@@ -442,10 +501,10 @@ document.addEventListener("input", ev => {
   else if (c && e.id.startsWith("x-")) { const k = e.id.slice(2), x = ext[c.id];
     if (k === "ok") x.ok = e.checked;
     else { x[k] = e.value; if (c.conc) { x.ok = false; $("#x-ok").checked = false; }
-      if (k === "droga") for (const q of ["dosis", "masa", "vol"]) { x[q] = ""; $("#x-" + q).value = ""; } }
+      if (c.goteo && (k === "dosis" || k === "ml")) x.de = k; }
     pintar(c); }
 });
-document.addEventListener("toggle", ev => { const g = ev.target.dataset?.grupo; if (!g || ev.target.open === abiertos.includes(g)) return;
+document.addEventListener("toggle", ev => { const a = ev.target.dataset?.ant; if (a) { anti.ab = anti.ab.filter(x => x !== a); if (ev.target.open) anti.ab.push(a); } const g = ev.target.dataset?.grupo; if (!g || ev.target.open === abiertos.includes(g)) return;
   abiertos = ev.target.open ? [...abiertos, g] : abiertos.filter(x => x !== g); guardar("notas-abiertas", abiertos); }, true);
 /* Al terminar de escribir el título se completa con nombre y sigla. */
 const completarTitulos = () => { let hubo = false; notas = notas.map(n => { const t = tituloCompleto(n.t); if (t === n.t) return n; hubo = true; return { ...n, t }; }); if (hubo) persistir("notas", notas); };
@@ -472,7 +531,7 @@ addEventListener("storage", ev => { if (ev.key === "urg-ideas") { ideas = cargar
 cuentas = typeof Cuentas === "function" ? Cuentas({ guardar, cargar, alCambiar: refrescar,
   leer: () => { releer(); return { fav, notas, libretas, anot, papelera }; },
   poner: d => { ({ fav, notas, libretas, anot, papelera } = d); unificar(); return [["fav", fav], ["notas", notas], ["libretas", libretas], ["anot", anot], ["papelera", papelera]].every(([k, v]) => guardar(k, v)); },
-  defecto: () => { const p = PLANTILLAS[0]; return { ["nota:" + p.id]: JSON.stringify([tituloCompleto(p.t), p.c, p.sis]) }; } }) : null;
+  defecto: () => Object.fromEntries([...PLANTILLAS, ...NOTAS_PROC].map(p => ["nota:" + p.id, JSON.stringify([tituloCompleto(p.t), p.c, p.lib])])) }) : null;
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ pac, sel, ext, ruta, rep, gas }));
 const arrancar = d => { if (d?.pac) { ({ pac, sel, ext, ruta } = d); rep = typeof d.rep === "string" ? d.rep : ""; gas = typeof d.gas === "string" ? d.gas : ""; } depurar(); pagina(); };

@@ -47,18 +47,6 @@ const RSI = [
   { id: "rocuronio", n: "Rocuronio", min: 1.2, max: 1.2, peso: "ideal", conc: 10, grupo: "Relajante" },
   { id: "succinilcolina", n: "Succinilcolina", min: 1.5, max: 1.5, peso: "real", conc: null, grupo: "Relajante" },
 ];
-/* f convierte la dosis a masa por hora en la unidad de la mezcla (mg o U) */
-const INFUSIONES = [
-  { n: "Norepinefrina", u: "mcg/kg/min", m: "mg", min: 0.05, max: 1 },
-  { n: "Epinefrina", u: "mcg/kg/min", m: "mg", min: 0.01, max: 0.5 },
-  { n: "Dobutamina", u: "mcg/kg/min", m: "mg", min: 2, max: 20 },
-  { n: "Dopamina", u: "mcg/kg/min", m: "mg", min: 2, max: 20 },
-  { n: "Nitroglicerina", u: "mcg/min", m: "mg", min: 5, max: 200 },
-  { n: "Vasopresina", u: "U/min", m: "U", min: 0.01, max: 0.04 },
-];
-const porHora = (d, dosis, peso) => d.u === "mcg/kg/min" ? dosis * peso * 60 / 1000 : d.u === "mcg/min" ? dosis * 60 / 1000 : dosis * 60;
-const mlHora = (d, dosis, peso, masa, vol) => porHora(d, dosis, peso) / (masa / vol);
-
 const CALCS = [
   { id: "heart", n: "HEART", sub: "Dolor torácico sin elevación del ST", sis: ["cardio"], tags: "sca infarto troponina angina",
     campos: ["edad"],
@@ -175,15 +163,6 @@ const CALCS = [
     lim: "Dosis habituales de urgencias que debes contrastar con tu fuente. El peso para dosificar en obesidad está en discusión. La concentración cambia según la ampolla: verifícala siempre.",
     refs: [RSI23, ["Ketamina o etomidato. N Engl J Med 2026;394:1608", "https://doi.org/10.1056/NEJMoa2511420"]] },
 
-  { id: "infusion", n: "Infusiones", sub: "De dosis a mL/h para vasoactivos", sis: ["sepsis", "cardio"], tags: "norepinefrina noradrenalina vasopresor adrenalina dobutamina goteo bomba dosis", tipo: "infusion",
-    campos: ["peso"], items: [],
-    calc: v => { const d = INFUSIONES[v.x.droga], { dosis, masa, vol } = v.x, ml = mlHora(d, dosis, v.p.peso, masa, vol), fuera = dosis < d.min || dosis > d.max;
-      return { valor: r(ml, 1), unidad: "mL/h", nivel: fuera ? "alto" : "info", titulo: fuera ? `Fuera del rango habitual (${d.min} a ${d.max} ${d.u})` : `${d.n} a ${dosis} ${d.u}`,
-        filas: [["Concentración", r(masa / vol * (d.m === "mg" ? 1000 : 1), 2) + (d.m === "mg" ? " mcg/mL" : " U/mL"), `${masa} ${d.m} en ${vol} mL totales`]],
-        conducta: [...(fuera ? ["Revisa la dosis y la unidad antes de programar la bomba."] : []), "Doble chequeo de mezcla, peso y bomba con otra persona."] }; },
-    lim: "Escribe la mezcla exacta de tu servicio y el volumen final. Norepinefrina: confirma si la ampolla expresa base o bitartrato. Rangos habituales por contrastar con tu fuente.",
-    refs: [["Rangos pendientes de tu fuente", ""]] },
-
   { id: "qtc", n: "QTc", sub: "Bazett, Fridericia, Framingham y Hodges", sis: ["cardio", "tox"], tags: "qt largo prolongado torsades torsade de pointes ecg electrocardiograma",
     campos: ["fc", "sexo"], items: [],
     extra: [{ id: "qt", n: "QT medido", u: "ms", min: 200, max: 900 }, { id: "basal", n: "QTc previo, opcional", u: "ms", min: 200, max: 900, opc: true }],
@@ -214,7 +193,7 @@ const CALCS = [
     refs: [["Tu página: Torsades de pointes", "https://claude.ai/artifact/1QqBpSCzDubbysT6iQmRy3"], ["Manejo de torsades. Trends Cardiovasc Med 2020", "https://pmc.ncbi.nlm.nih.gov/articles/PMC7429078/table/tbl0005"], ["StatPearls: torsades de pointes", "https://www.ncbi.nlm.nih.gov/books/NBK459388/"]] },
 ];
 
-const PLANTILLAS = [{ id: "sutura", sis: "trauma", lib: "", t: "Sutura en sala de reanimación", c: `.::: NOTA SUTURA SALA DE REANIMACIÓN :::.
+const PLANTILLAS = [{ id: "sutura", lib: "procs", t: "Sutura en sala de reanimación", c: `.::: NOTA SUTURA SALA DE REANIMACIÓN :::.
 
 En sala de reanimación, con previa asepsia y antisepsia se infiltran bordes de la herida con lidocaína SIN epinefrina al 2%, luego con Prolene 3-0 se realizan puntos simples separados # 4, se verifica hemostasia, se culmina procedimiento sin complicaciones. Se indican cuidados básicos de herida, se dan recomendaciones y signos de alarma. Paciente refiere entender y aceptar.` }];
 
@@ -235,15 +214,14 @@ const evaluar = (c, sel, crudo, x) => {
   for (const i of c.items) { let k = sel[i.id]; if (k === undefined && i.auto) { k = i.auto(p); if (Number.isNaN(k)) k = undefined; auto[i.id] = k !== undefined; }
     if (k === undefined) falta.push(i.txt); else { idx[i.id] = k; s[i.id] = i.ops[k][0]; } }
   for (const k of c.items.length ? c.req ?? [] : c.campos.filter(k => !c.opc?.includes(k))) if (p[k] === undefined) {
-    if (c.id === "infusion" && INFUSIONES[x.droga ?? 0].u !== "mcg/kg/min") continue;
     falta.push(k === "sexo" ? "Sexo" : (CAMPOS[k] ?? LISTAS[k])[0]); }
-  if (c.id === "infusion") for (const [k, n] of [["dosis", "Dosis"], ["masa", "Cantidad de fármaco"], ["vol", "Volumen total"]]) if (!(x[k] > 0)) falta.push(n);
   if (c.extra) { const y = {};
     for (const e of c.extra) { const v = e.ops ? x[e.id] || undefined : leer(x[e.id], e.min, e.max);
       if (v === null) error.push(`${e.n.replace(", opcional", "")}: escribe un valor entre ${e.min} y ${e.max}${e.u ? " " + e.u : ""}.`); else if (v === undefined && !e.opc) falta.push(e.n); else y[e.id] = v; }
+    if (c.goteo && x.dosis === undefined && x.ml === undefined) falta.unshift("Dosis o velocidad");
     x = y; }
   const res = error.length || falta.length ? null : c.calc({ p, s, x });
   if (res?.error) return { idx, auto, falta, error: [res.error], res: null };
   return { idx, auto, falta, error, res };
 };
-if (typeof module !== "undefined") module.exports = { CALCS, SISTEMAS, CAMPOS, LISTAS, INFUSIONES, evaluar, mlHora, pesoIdeal, RSI };
+if (typeof module !== "undefined") module.exports = { CALCS, SISTEMAS, CAMPOS, LISTAS, PLANTILLAS, evaluar, pesoIdeal, RSI };
