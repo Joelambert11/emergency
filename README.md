@@ -5,7 +5,8 @@ Webapp para adultos: scores, dosis, infusiones, algoritmos y notas, por sistemas
 - `web/datos.js`: contenido clínico y fórmulas. Aquí se agregan calculadoras.
 - `web/scores.js`: 100 scores en formato compacto.
 - `web/gases.js`: intérprete de gases, que usa la herramienta Gases arteriales de `web/paraclinica.js`, y ventilación mecánica.
-- `web/reportes.js`: nombres de exámenes y reglas del reportador.
+- `web/reportes.js`: nombres de exámenes y reglas del reportador. Lee el formato de SAHI/LABCORE y sale con el formato de Joe; un examen fuera de la lista se reporta igual con su nombre.
+- Ideas y documentos (ícono junto a Ajustes): ideas en localStorage y en el respaldo; documentos en IndexedDB `urg-docs`, solo en el dispositivo.
 - `web/app.js`, `web/estilos.css`, `web/index.html`: interfaz.
 - `web/paraclinica.js`: pestaña Paraclínica: gases arteriales y venosos, y hemodinamia por ecocardiografía.
 - `web/procedimientos.js`: pestaña Procedimientos, listas de SIR, CVC, tubo de tórax, toracocentesis, paracentesis, punción lumbar y cardioversión.

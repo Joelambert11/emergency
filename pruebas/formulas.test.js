@@ -64,37 +64,63 @@ test("integridad del contenido", () => {
 });
 
 const { reporteDe, analizar, mayusculas, minusculas, enMayuscula } = require("../web/reportes.js"), rep = t => reporteDe(t, false).texto;
-test("reportador: tabla de laboratorio con rangos e identificación", () => {
-  const r = reporteDe(`Paciente: Persona Ficticia\nDocumento: 123\nFecha de toma: 29/12/2026 14:05\nExamen\tResultado\tUnidades\tValores de referencia
-HEMOGRAMA\nLeucocitos\t14.500\t/mm3\t4.500 - 11.000\tH\nHemoglobina (Hb)\t9,5\tg/dL\t12 - 16\tL\nPlaquetas 150 10^3/uL 150-450\nNeutrófilos % 82
-Creatinina en suero: 1.2 mg/dL (0.6 - 1.1)\nPotasio 5.9 mEq/L 3.5-5.1 *\nTroponina I ultrasensible 12 ng/L < 14\nTroponina I ultrasensible 48 ng/L < 14\nVIH 1 y 2: No reactivo`, false);
-  assert.equal(r.texto, `Paraclínicos (29/12/2026 14:05):\nHemograma: Leucocitos 14.500 /mm3 (alto), Hemoglobina 9,5 g/dL (bajo), Plaquetas 150 10^3/uL, Neutrófilos 82%.
-Función renal y electrolitos: Creatinina 1.2 mg/dL, Potasio 5.9 mEq/L*.\nCardíacos: Troponina I ultrasensible 12 ng/L, Troponina I ultrasensible 48 ng/L.\nInfección e inflamación: VIH No reactivo.`);
-  assert.deepEqual(r.omitidas.length, 3);
+const bloque = (n, v, u = "", ref = "") => `** ${n}\n>Resultado: ${v}\n>Unidades: ${u}\n>Valores de Ref.: ${ref}\n-----\n`, dia = "> 28/12/2026:\n", D28 = "Nota 1  Fecha: 28/12/2026\n";
+test("reportador: SAHI con el formato de Joe", () => {
+  const r = reporteDe(`Nota 1  Fecha: 19/11/2026\nPaciente: Persona Ficticia\nFecha Validacion: 2026-11-20\nEstudio: HEMATOLOGIA\n` + bloque("RECUENTO DE BLANCOS", "7.96", "10^3/uL", "4.5 - 11") + bloque("NEUTROFILOS", "4.3") + bloque("NEUTROFILOS %", "54.8", "%") + bloque("EOSINOFILOS", "0.0", "10^3/uL") + bloque("EOSINOFILOS %", "0.3", "%") + bloque("HEMOGLOBINA", "16.6", "g/dL") + bloque("MCHC", "34") + bloque("RECUENTO DE PLAQUETAS", "345", "10^3/uL") + bloque("PCT", "0.3", "%")
+    + "Estudio: QUIMICA\n" + bloque("CREATININA EN SUERO U OTROS FLUIDOS", "0.97", "mg/dL") + bloque("NITROGENO UREICO (BUN)", "14") + bloque("TROPONINA I", "<1.3") + bloque("TROPONINA I", "480") + bloque("POTASIO", "3.9") + bloque("SODIO", "143") + bloque("CLORO", "113") + bloque("ETANOL", "<10")
+    + "Estudio: COAGULACION\n" + bloque("TIEMPO DE PROTROMBINA", "14.4") + bloque("CONTROL DIA PT", "11.1") + bloque("INR", "1.3") + bloque("TIEMPO DE TROMBOPLASTINA", "31.6") + bloque("CONTROL DIA PTT", "30.6")
+    + "Estudio: GASES ARTERIALES\n" + bloque("PH ARTERIAL", "7.402") + bloque("PCO2 ARTERIAL", "32.2") + bloque("PO2 ARTERIAL", "68.3") + bloque("HCO3 STD", "21") + bloque("HCO3 (C)", "19.6") + bloque("BE(ECF) ARTERIAL", "-5") + bloque("%SO2C ARTERIAL", "72.7") + bloque("FIO2 ARTERIAL", "21") + bloque("LACTATO", "0.8")
+    + "Estudio: INMUNOLOGIA\n" + bloque("PRUEBA DE EMBARAZO", "NEGATIVO") + bloque("PRUEBA TREPONEMICA", "NO REACTIVO"), false);
+  assert.equal(r.texto, `> 19/11/2026:
+Hemograma: Leucocitos: 7.960, N 54.8% (4.300), E 0.3% (0), Hb 16.6, PLQ 345.000
+BUN: 14, Crt: 0.97
+Troponina: < 1.3
+Troponina: 480
+Ionograma: Sodio: 143, Cloro: 113, Potasio: 3.9
+Lactato: 0.8
+TP: 14.4 (control 11.1), INR: 1.3, TPT: 31.6 (control 30.6)
+Etanol: Menor a 10
+Prueba de embarazo: Negativa
+Gases: Arterial, pH: 7.402, PO2: 68.3, PCO2: 32.2, HCO3: 19.6, PaO2/FiO2: 325, SatO2/FiO2: 346 (FiO2 21%)
+Prueba treponémica: No reactivo`);
+  assert.ok(["MCHC: 34", "PCT: 0.3", "BE(ECF) ARTERIAL: -5"].every(x => r.omitidas.includes(x))); assert.equal(rep(r.texto), r.texto);
 });
-test("reportador: texto corrido, vertical, gases y orina", () => {
-  assert.equal(rep("Hb 9,5, Leu 14500, plt 150 mil, Cr 1.2, K 4.1"), "Paraclínicos:\nHemograma: Hemoglobina 9,5, Leucocitos 14500, Plaquetas 150 mil.\nFunción renal y electrolitos: Creatinina 1.2, Potasio 4.1.");
-  assert.equal(rep("Hemoglobina\n9.5\ng/dL\n12.0 - 16.0\nHematocrito\n30\n%"), "Paraclínicos:\nHemograma: Hemoglobina 9.5 g/dL, Hematocrito 30%.");
-  assert.equal(rep("Gases arteriales\npH 7.30\npCO2 50 mmHg\npO2 80 mmHg\nHCO3 20 mEq/L\nBE -5\nFiO2 40 %"), "Paraclínicos:\nGases arteriales: pH 7.30, pCO₂ 50 mmHg, pO₂ 80 mmHg, HCO₃ 20 mEq/L, Base exceso -5, FiO₂ 40%, PaFi calculada 200.");
-  assert.match(rep("Gases venosos\npH 7.30\npO2 40\nFiO2 0.4"), /^Paraclínicos:\nGases venosos: pH 7.30, pO₂ 40, FiO₂ 0.4\.$/);
-  assert.equal(rep("Uroanálisis\nColor: amarillo\nDensidad 1.015\npH 6.0\nGlucosa negativo\nNitritos POSITIVO Negativo\nLeucocitos 5-10 x campo\nGlucosa 110 mg/dL"),
-    "Paraclínicos:\nUroanálisis: Color amarillo, Densidad 1.015, pH 6.0, Glucosa negativo, Nitritos positivo, Leucocitos 5-10 por campo, Glucosa 110 mg/dL.");
+test("reportador: leucocitos y plaquetas en células, venga como venga", () => {
+  for (const v of ["Leucocitos 14.500 /mm3", "Leucocitos 14500", "Leucocitos 14.5 10^3/uL", "Leucocitos 14,5", "RECUENTO DE BLANCOS\t14.5\tx10^3/uL\t4.5-11\tH"]) assert.equal(rep(dia + v), dia + "Hemograma: Leucocitos: 14.500", v);
+  for (const v of ["Plaquetas 150 mil", "Plaquetas 150.000", "plt 150 10^3/uL", "Plaquetas 150000 /mm3"]) assert.equal(rep(dia + v), dia + "Hemograma: PLQ 150.000", v);
+  assert.equal(reporteDe(dia + "Leucocitos 150", false).avisos.length, 1);
+  assert.match(rep("Leucocitos 14.5\nN 88\nL 8"), /N 88%, L 8%/);
 });
-test("reportador: lo dudoso queda como venía, nunca se interpreta", () => {
-  for (const l of ["Hemoglobina 12-16 g/dL 9.5", "Creatinina en orina 80 mg/dL", "Potasio hemolizado 6.8", "Neutrófilos 80 % 8.5 10^3/uL", "Sodio 12/12/2026", "TP control 11.2", "Cáncer 5", "Hemoglobina 9.5 8.1"]) assert.equal(rep(l), l);
-  assert.equal(rep("Hb - 9.5"), "Paraclínicos:\nHemograma: Hemoglobina 9.5.");
+test("reportador: fechas, repetidos y adicionar", () => {
+  assert.equal(rep("29/12/2026 08:00\nHb 8\n28/12/2026 08:00\nHb 10"), dia + "Hemograma: Hb 10\n\n> 29/12/2026:\nHemograma: Hb 8");
+  assert.match(reporteDe("Fecha Validacion: 2026-12-28\nHb 10", false).avisos[0], /validación/);
+  assert.equal(rep(dia + "Hemograma: Leucocitos: 7.960, N 54.8% (4.300)\nIonograma: Potasio: 3.9\nPotasio 5.1 mEq/L"), dia + "Hemograma: Leucocitos: 7.960, N 54.8% (4.300)\nIonograma: Potasio: 3.9\nIonograma: Potasio: 5.1");
 });
-test("reportador: imágenes conservan el texto", () => {
-  const t = "RADIOGRAFÍA DE TÓRAX\nHistoria clínica: dolor torácico\nSilueta cardíaca normal.\nCa pulmonar conocido.\nCONCLUSIÓN: Consolidación basal derecha de 12 mm.";
-  assert.equal(rep(t), t.replace("RADIOGRAFÍA DE TÓRAX", "Radiografía de tórax"));
-  assert.equal(rep("TAC DE TÓRAX: NÓDULO DE 8 MM EN LID, 35 UH. FRACTURA DE L4.\nBI-RADS 2. SIN TEP."), "TAC de tórax: Nódulo de 8 mm en LID, 35 UH. Fractura de L4.\nBI-RADS 2. Sin TEP.");
-  assert.match(rep("VDRL NO REACTIVO"), /VDRL no reactivo/);
-  assert.equal(reporteDe("Nódulo de 5 mm", true).texto, "NÓDULO DE 5 MM");
-  assert.equal(mayusculas("5 µg/mL"), "5 µG/ML");
-  assert.equal(reporteDe("Dímero D 500 ng/mL FEU", true).texto, "PARACLÍNICOS:\nCOAGULACIÓN: DÍMERO D 500 ng/mL FEU.");
+test("reportador: líquidos y orina nunca se confunden con sangre", () => {
+  const t = rep(D28 + "Estudio: CITOQUIMICO DE LIQUIDO CEFALORRAQUIDEO\n" + bloque("GLUCOSA", "40") + bloque("LEUCOCITOS", "500", "/mm3") + "Estudio: ELECTROLITOS EN ORINA\n" + bloque("SODIO", "40") + "Estudio: ORINAS\n" + bloque("CREATININA", "80") + "Estudio: QUIMICA\n" + bloque("GLUCOSA", "110"));
+  assert.equal(t, dia + "Glicemia: 110\nCreatinina en orina: 80\nLCR: Glucosa: 40, Leucocitos: 500\nOrina aislada: Sodio: 40");
 });
-test("reportador: separa por fechas", () => {
-  assert.equal(rep("28/12/2026 08:00\nHb 10\n29/12/2026 08:00\nHb 8"), "Paraclínicos (28/12/2026 08:00):\nHemograma: Hemoglobina 10.\n\nParaclínicos (29/12/2026 08:00):\nHemograma: Hemoglobina 8.");
+test("reportador: cualquier examen, aunque no esté en la lista", () => {
+  assert.equal(rep(dia + "HLA B27 negativo\nFerritina 300 ng/mL 10-200\nAnti-Ro 12 U/mL\nCA 19-9 37 U/mL\nCreatinina en orina 80 mg/dL\nANA 1:160"), dia + "Perfil de hierro: Ferritina: 300\nHLA B27: Negativo\nAnti-Ro: 12\nCA 19-9: 37\nCreatinina en orina: 80\nANA: 1:160");
+  assert.equal(rep(D28 + bloque("FACTOR VIII", "85", "%") + bloque("17 OH PROGESTERONA", "1.2", "ng/mL")), dia + "Factor VIII: 85\n17 OH progesterona: 1.2");
+  assert.match(rep(D28 + "MICROBIOLOGIA\n** UROCULTIVO\n>Resultado:\nMicroorganismo   ESCHERICHIA COLI\nAMPICILINA   >=32   Resistente\n>Unidades:\n"), /Urocultivo: Microorganismo: Escherichia coli\. Antibiograma: Ampicilina >=32 resistente/);
+});
+test("reportador: gases sin inventar relaciones", () => {
+  assert.equal(rep(dia + "Gases venosos\npH 7.30\npO2 40\nFiO2 0.4"), dia + "Gases: Venoso, pH: 7.30, PO2: 40 (FiO2 40%)");
+  const r = reporteDe(dia + "pH 7.30\npO2 60\nFiO2 40", false); assert.doesNotMatch(r.texto, /PaO2/); assert.equal(r.avisos.length, 1);
+});
+test("reportador: imágenes en su sección, sin técnica ni firma", () => {
+  assert.equal(rep("TOMOGRAFIA DE CRANEO SIMPLE\nFecha: 19/12/2026\nInformación clínica: cefalea.\nTécnica: cortes axiales.\nHALLAZGOS:\nNo hay hemorragia.\nLínea media centrada\nCONCLUSIÓN: Estudio normal.\nJuan Perez\nMédico radiólogo\nRM 123456"), "IMAGEN\n> 19/12/2026:\nTomografía de cráneo simple: No hay hemorragia. Línea media centrada. Conclusión: Estudio normal.");
+  assert.equal(rep(dia + "RX DE TORAX: CONSOLIDACION BASAL.\nHb 8\nEKG: RITMO SINUSAL."), dia + "Hemograma: Hb 8\n\nOTROS ESTUDIOS\n" + dia + "EKG: Ritmo sinusal.\n\nIMAGEN\n" + dia + "RX de tórax: Consolidacion basal.");
+  assert.equal(rep("NÓDULO DE 8 MM EN LID, 35 UH. SIN TEP."), "Nódulo de 8 mm en LID, 35 UH. Sin TEP."); assert.equal(reporteDe("Nódulo de 5 mm", true).texto, "NÓDULO DE 5 MM");
+});
+test("reportador: lo que sigue a la firma no entra en la imagen", () => {
+  const r = reporteDe(dia + "TAC DE CRANEO: NORMAL.\nDr. Juan Perez\nMuestra hemolizada", false); assert.match(r.texto, /Normal\.$/); assert.deepEqual(r.dudas, ["Muestra hemolizada"]);
+});
+test("reportador: lo dudoso queda como venía o se avisa", () => {
+  assert.match(rep(dia + "Hb 9\nHemoglobina 12-16 g/dL 9.5"), /Hemoglobina 12-16 g\/dL 9\.5/);
+  assert.deepEqual(reporteDe(dia + "Hb 9\nMuestra hemolizada", false).dudas, ["Muestra hemolizada"]);
+  assert.match(reporteDe(dia + "Creatinina 100 µmol/L", false).avisos[0], /µmol/);
 });
 
 test("QTc: valores de la página de torsades y elección de fórmula", () => {

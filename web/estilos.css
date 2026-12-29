@@ -12,7 +12,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Atkinson,system-ui,sans-serif;overflow-x:clip}
 /* En el iPhone la app llega hasta el borde: esta franja deja la hora y la batería sobre el color del encabezado, también al bajar. */
 body::before{content:"";position:fixed;z-index:3;inset:0 0 auto;height:env(safe-area-inset-top);background:var(--hero)}
-header{--lado:max(16px,env(safe-area-inset-left),env(safe-area-inset-right),calc(50% - 364px));display:grid;grid-template-columns:46px 1fr 46px;align-items:center;gap:12px;padding:calc(12px + env(safe-area-inset-top)) var(--lado) 20px;background:var(--hero);color:#fff;border-radius:0 0 26px 26px}
+header{--lado:max(16px,env(safe-area-inset-left),env(safe-area-inset-right),calc(50% - 364px));display:grid;grid-template-columns:46px 1fr 46px 46px;align-items:center;gap:6px 8px;padding:calc(12px + env(safe-area-inset-top)) var(--lado) 20px;background:var(--hero);color:#fff;border-radius:0 0 26px 26px}
 main{max-width:760px;margin:0 auto;padding:14px max(16px,env(safe-area-inset-right)) calc(112px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 h1{font-size:28px;font-weight:800;line-height:1.1;letter-spacing:-.02em;margin:0;flex:1;text-wrap:balance}h2{font-size:21px;font-weight:800;letter-spacing:-.01em;margin:30px 0 12px}h3{font-size:16px;margin:0 0 8px}
 p{margin:6px 0}a{color:var(--ac)}.mut{color:var(--mut);font-size:14px}
@@ -21,7 +21,7 @@ button{cursor:pointer;font-weight:600}input,select,textarea{width:100%}textarea{
 input:focus,select:focus,textarea:focus{border-color:var(--ac);outline:3px solid color-mix(in srgb,var(--ac) 35%,transparent);outline-offset:0}
 :focus-visible{outline:3px solid var(--ac);outline-offset:2px}
 button.pri{background:var(--ac);color:var(--sac);border-color:var(--ac);font-weight:700}
-#volver,#ajustes{flex:none;width:46px;padding:0;display:grid;place-content:center;border:0;border-radius:50%;background:rgb(255 255 255/.14);color:#fff}#ajustes[aria-current]{background:#fff;color:#14272d}header :focus-visible{outline-color:#fff}
+#volver,#ajustes,#ideas{flex:none;width:46px;padding:0;display:grid;place-content:center;border:0;border-radius:50%;background:rgb(255 255 255/.14);color:#fff}#ajustes[aria-current],#ideas[aria-current]{background:#fff;color:#14272d}header :focus-visible{outline-color:#fff}
 /* El buscador se monta sobre la franja superior */
 #buscar,#buscar-nota{min-height:54px;border-radius:18px;border-color:transparent;box-shadow:var(--som);padding-inline:18px}[data-tema=noche] :is(#buscar,#buscar-nota){border-color:var(--bor)}
 body:has(#buscar,#buscar-nota) header{padding-bottom:46px}.busca{display:flex;gap:8px;align-items:center;position:relative;margin-top:-42px}.busca input{flex:1;min-width:0}
@@ -68,11 +68,10 @@ ul{padding-left:20px;margin:12px 0}li{margin:5px 0}
 .entrada{width:min(420px,100%);margin:auto;padding:28px 22px;border-radius:28px;background:var(--sup);box-shadow:0 18px 50px rgb(0 0 0/.22);display:grid;gap:14px}.entrada img{border-radius:18px;justify-self:center}.entrada h2{line-height:1.1;margin:4px 0 14px;text-align:center}.entrada .error:empty{display:none}.entrada .pri{margin-top:2px}
 /* Título de la app: centrado, con "and" fino para que resalten las dos palabras. El tamaño sigue al ancho para no tocar el botón de ajustes. */
 .marca{white-space:nowrap;font-size:min(30px,6.6vw);font-weight:800;letter-spacing:-.035em}:is(h1,h2) i{font-style:normal;font-weight:300;letter-spacing:-.01em;opacity:.8}h1>.lin,.marca .lin{width:1.05em;height:1.05em}.marca .lin{margin-right:.12em}
-header:has(.marca){grid-template-columns:1fr}header:has(.marca)>*{grid-area:1/1}header:has(.marca) #ajustes{grid-column:1;justify-self:end}
 .lin{width:1.2em;height:1.2em;vertical-align:-.22em;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .favs .lin,.estrella[aria-pressed=true] .lin,.es-fav .lin{fill:currentColor}.es-fav .lin{color:var(--oro)}.credito .lin{color:var(--ac)}.credito .lin:first-child{fill:currentColor}.estrella .lin{width:24px;height:24px;display:block;margin:auto}#volver .lin{width:24px;height:24px}
 /* Títulos centrados en todo el sitio */
-h1,h2{text-align:center;letter-spacing:-.03em;text-wrap:balance}h1{grid-column:2;font-size:clamp(21px,6.4vw,28px)}#volver{grid-column:1;grid-row:1}#ajustes{grid-column:3;grid-row:1}
+h1,h2{text-align:center;letter-spacing:-.03em;text-wrap:balance}h1{grid-column:1/-1;grid-row:2;font-size:clamp(21px,6.4vw,28px)}#volver{grid-column:1;grid-row:1}#ideas{grid-column:3;grid-row:1}#ajustes{grid-column:4;grid-row:1}#ideas .lin{width:24px;height:24px}
 /* Sin zoom con los dedos, igual que Rutinas */
 html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}button,a,summary{touch-action:manipulation}
 /* Herramienta destacada (campo destaca) */
@@ -88,3 +87,8 @@ dialog{width:min(360px,calc(100% - 32px));padding:24px 20px 20px;border:1px soli
 /* Encabezado de Libretas con su ícono para crear */
 .cab{position:relative}.cab h2{padding:0 56px}#crear-lib{position:absolute;right:0;top:50%;transform:translateY(-50%);width:46px;height:46px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--sup);border-color:transparent;box-shadow:var(--som);color:var(--ac);font-size:22px}
 dialog form{margin-top:14px}dialog form .error{margin:8px 0 0}
+/* Reportador: lo que hay que mirar antes de copiar */
+.revisa{margin:14px 0;padding:14px 18px;border-radius:18px;background:color-mix(in srgb,var(--medio,var(--alto)) 12%,var(--sup));font-size:15px}.revisa ul{margin:6px 0 0;padding-left:20px}.revisa li{overflow-wrap:anywhere}
+/* Ideas y documentos */
+.idea{margin:12px 0;padding:14px 8px 6px 18px;background:var(--sup);border-radius:18px;box-shadow:var(--som)}.idea .texto{margin:0 10px 0 0;overflow-wrap:anywhere}.idea>div{display:flex;align-items:center}.idea .mut{margin-right:auto}#docs-res{margin-top:12px}
+.fila .abre{flex:1;min-width:0;padding:14px 4px 14px 18px;border:0;background:none;text-align:left;font-weight:400}.abre b{overflow-wrap:anywhere}.visor{width:min(760px,calc(100% - 24px));padding:12px}.visor img{display:block;max-width:100%;max-height:70vh;margin:auto;border-radius:14px}
