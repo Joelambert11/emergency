@@ -15,7 +15,7 @@ const SISTEMAS = [
   ["cardio", "Cardiovascular"], ["resp", "Respiratorio"], ["trauma", "Trauma"], ["neuro", "Neurológico"],
   ["qx", "Digestivo y quirúrgico"], ["sepsis", "Sepsis y choque"], ["renal", "Renal y metabólico"],
   ["via", "Vía aérea y sedación"], ["tox", "Toxicología"], ["gine", "Gineco-obstetricia"], ["palia", "Paliativos"],
-];
+].sort((a, b) => a[1].localeCompare(b[1], "es")); // siempre en orden alfabético
 const sn = (id, txt, pts, auto) => ({ id, txt, ops: [[0, "No"], [pts, "Sí"]], auto });
 const si = (dato, cond) => (dato === undefined ? undefined : cond ? 1 : 0);
 const suma = s => Object.values(s).reduce((a, b) => a + b, 0);
