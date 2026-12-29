@@ -64,7 +64,7 @@ function inicio() {
   titulo("", false); $("#titulo").innerHTML = MARCA;
   V.innerHTML = `<div class="busca"><input id="buscar" type="search" placeholder="Buscar: dolor torácico, TEP, dosis…" aria-label="Buscar calculadora"><button class="limpiar" data-limpiar>Limpiar</button></div><div id="hallado"></div>
   <div id="portada"><a class="favs" href="#favoritos"><b>${linea("estrella")} Favoritos</b><span>${favs().length || "Ninguno"}</span></a><h2>Sistemas</h2><div class="sis">${SISTEMAS.filter(s => s[0] !== EN_PARA).map(([id, n]) => { const k = CALCS.filter(c => c.sis.includes(id)).length; return `<a href="#sis-${id}" class="${k ? "" : "vacio"}">${icono(id)}<b>${n}</b><span>${k ? k + (k > 1 ? " herramientas" : " herramienta") : "Por agregar"}</span></a>`; }).join("")}</div>
-  <p class="mut credito">Creado por Joe A. Lambert con ${linea("corazon", "amor")} y mucho ${linea("cafe", "café")}</p></div>`;
+  <p class="mut credito">Creado por Joe A. Lambert con ${linea("corazon", "amor")} y mucho ${linea("cafe", "café")} caliente</p></div>`;
 }
 function buscar(q) {
   const t = norm(q).split(/\s+/).filter(Boolean); $("#portada").hidden = !!t.length;
@@ -207,7 +207,7 @@ function ajustes() {
   V.innerHTML = `${cuentaHtml()}<h2>Pantalla</h2><div class="ops">${TEMAS.map(([k, n]) => `<button data-asp="tema" data-v="${k}" aria-pressed="${apar.tema === k}">${n}</button>`).join("")}</div>
   <h2>Color</h2><div class="ops">${COLORES.map(([k, n, i]) => `<button data-asp="color" data-v="${k}" aria-pressed="${apar.color === k}">${linea(i)} ${n}</button>`).join("")}</div>
   <h2>Copia de seguridad</h2><p class="mut">Incluye libretas, notas, anotaciones y favoritos. Cópiala y guárdala en otro lugar; para restaurar, pégala aquí.</p><textarea id="copia" aria-label="Copia de seguridad"></textarea><div class="acc"><button id="exportar">Copiar respaldo</button><button id="importar">Restaurar lo pegado</button></div>
-  <h2>Acerca de</h2><p class="mut credito">Creado por Joe A. Lambert con ${linea("corazon", "amor")} y mucho ${linea("cafe", "café")}</p>`;
+  <h2>Acerca de</h2><p class="mut credito">Creado por Joe A. Lambert con ${linea("corazon", "amor")} y mucho ${linea("cafe", "café")} caliente</p>`;
 }
 const calcActual = () => CALCS.find(c => location.hash === "#calc-" + c.id), notaActual = () => notas.find(n => location.hash === "#nota-" + n.id), libActual = () => libretas.find(l => location.hash === "#libreta-" + l.id);
 const trasNota = () => /^sis-/.test(antes) ? antes : "notas";
