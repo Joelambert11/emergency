@@ -30,7 +30,7 @@ function inicio() {
   V.innerHTML = `<input id="buscar" type="search" placeholder="Buscar: dolor torácico, TEP, dosis…" aria-label="Buscar calculadora"><div id="hallado"></div>
   <div id="portada"><h2>Favoritos</h2>${fav.length ? lista(favs()) : `<p class="mut">Toca la estrella de una calculadora para tenerla aquí.</p>`}
   <h2>Sistemas</h2><div class="sis">${SISTEMAS.map(([id, n]) => { const k = CALCS.filter(c => c.sis.includes(id)).length; return `<a href="#sis-${id}" class="${k ? "" : "vacio"}">${n}<span>${k ? k + (k > 1 ? " herramientas" : " herramienta") : "Por agregar"}</span></a>`; }).join("")}</div>
-  <p class="mut">Solo adultos. Apoya tu criterio clínico, no lo reemplaza.</p></div>`;
+  <p class="mut">Creado por Joe A. Lambert con ❤️ y mucho ☕️</p></div>`;
 }
 function buscar(q) {
   const t = norm(q).split(/\s+/).filter(Boolean); $("#portada").hidden = !!t.length;
@@ -125,7 +125,7 @@ function ajustes() {
   <h2>Datos del paciente</h2><p class="mut">Se comparten entre calculadoras y no se guardan al cerrar la app.</p><div class="acc"><button data-nuevo="1">Borrar datos del paciente</button></div>
   <h2>Revisión clínica</h2><p>${hechas} de ${CALCS.length} herramientas revisadas por ti.</p>${faltan.length ? `<details><summary>Ver pendientes</summary>${lista(faltan)}</details>` : ""}
   <h2>Copia de seguridad</h2><p class="mut">Incluye libretas, notas, anotaciones, favoritos y revisiones. Cópiala y guárdala en otro lugar; para restaurar, pégala aquí.</p><textarea id="copia" aria-label="Copia de seguridad"></textarea><div class="acc"><button id="exportar">Copiar respaldo</button><button id="importar">Restaurar lo pegado</button></div>
-  <h2>Acerca de</h2><p class="mut">Solo adultos. Apoya tu criterio clínico, no lo reemplaza.</p>`;
+  <h2>Acerca de</h2><p class="mut">Creado por Joe A. Lambert con ❤️ y mucho ☕️</p>`;
 }
 const calcActual = () => CALCS.find(c => location.hash === "#calc-" + c.id), notaActual = () => notas.find(n => location.hash === "#nota-" + n.id), libActual = () => libretas.find(l => location.hash === "#libreta-" + l.id);
 const trasNota = () => /^(libreta|sis)-/.test(antes) ? antes : "notas";
