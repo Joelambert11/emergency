@@ -18,7 +18,7 @@ const COLORES = [["clasico", "Clásico"], ["lila", "💜 Lila"], ["rosa", "🌸 
 let apar = { color: "clasico", tema: "auto", ...cargar("aspecto", {}) };
 const esNoche = () => { const h = new Date().getHours(); return h >= 19 || h < 6; };
 const vestir = () => { const e = document.documentElement; e.dataset.color = apar.color; e.dataset.tema = apar.tema === "noche" || (apar.tema === "auto" && esNoche()) ? "noche" : "dia";
-  $("[name=theme-color]").content = getComputedStyle(e).getPropertyValue("--bg").trim(); };
+  $("[name=theme-color]").content = getComputedStyle(e).getPropertyValue("--hero").trim(); };
 vestir(); setInterval(vestir, 60000); document.addEventListener("visibilitychange", vestir);
 const aviso = t => { $("#aviso").textContent = t; clearTimeout(reloj); reloj = setTimeout(() => $("#aviso").textContent = "", 2600); };
 const persistir = (k, v) => guardar(k, v) || aviso("No se pudo guardar en este dispositivo");
@@ -29,11 +29,29 @@ const lista = cs => `<div class="lista">${cs.map(c => `<div class="fila"><a href
 const favs = () => fav.map(id => CALCS.find(c => c.id === id)).filter(Boolean);
 const titulo = (t, volver = true) => { $("#titulo").textContent = t; $("#volver").hidden = !volver; };
 
+/* Íconos de línea por sistema; "libreta" es el de las libretas propias. */
+const ICONOS = {
+  anest: "m18 2 4 4M17 7l3-3M19 9 8.7 19.3c-1 1-2.5 1-3.4 0l-.6-.6c-1-1-1-2.5 0-3.4L15 5M9 11l4 4M5 19l-3 3M14 4l6 6",
+  cardio: "M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7ZM3.2 12h6.3l.5-1 2 4.5 2-7 1.5 3.5h5.3",
+  resp: "M9.5 8.5C9.5 6.5 8 6 6.8 7.2 4 10 2.5 14 2.5 17.5c0 3 2 3.5 4 2.5l2-1c.7-.4 1-1 1-1.8ZM14.5 8.5c0-2 1.5-2.5 2.7-1.3 2.8 2.8 4.3 6.8 4.3 10.3 0 3-2 3.5-4 2.5l-2-1c-.7-.4-1-1-1-1.8ZM12 3v8l-2.5 2M12 11l2.5 2",
+  trauma: "M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2ZM7 6v12M17 6v12M10.5 10.5h.01M13.5 10.5h.01M10.5 13.5h.01M13.5 13.5h.01",
+  neuro: "M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-5 .4 2.5 2.5 0 0 1-2.9-3 3 3 0 0 1-.4-5.6A2.5 2.5 0 0 1 5 7a2.5 2.5 0 0 1 2-3 2.5 2.5 0 0 1 2.5-2ZM14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 5 .4 2.5 2.5 0 0 0 2.9-3 3 3 0 0 0 .4-5.6A2.5 2.5 0 0 0 19 7a2.5 2.5 0 0 0-2-3 2.5 2.5 0 0 0-2.5-2Z",
+  qx: "M8.5 3v4.5C8.5 10 4 10.5 4 15.5 4 19 7 21 11 21c5.5 0 9-4 9-9 0-4-2-6.5-4.5-6.5S12 7.5 12 9.5M4 15.5c3-1.5 5 0 5.5 2",
+  sepsis: "M12 2.7 17.7 8.3a8 8 0 1 1-11.4 0ZM8 14a4 4 0 0 0 4 4",
+  renal: "M15 3c4 0 6 4 6 9s-2 9-6 9c-3 0-4-2-4-4 0-1.5 1-2.5 1-4s-1-3-1-5c0-3 1.5-5 4-5ZM12 13H7a3 3 0 0 0-3 3v5",
+  via: "M17.7 7.7A2.5 2.5 0 1 1 19.5 12H2M9.6 4.6A2 2 0 1 1 11 8H2M12.6 19.4A2 2 0 1 0 14 16H2",
+  tox: "M10 2v7.5L4.7 19a2 2 0 0 0 1.8 3h11a2 2 0 0 0 1.8-3L14 9.5V2M8.5 2h7M7 16h10",
+  gine: "M9 12h.01M15 12h.01M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5M19 6.3a9 9 0 0 1 1.8 3.9 2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5s-.9 2.5-2 2.5c-.8 0-1.5-.4-1.5-1",
+  palia: "M12 11.5 8.5 8A2.3 2.3 0 0 1 12 5a2.3 2.3 0 0 1 3.5 3ZM3 15l3-1.7c2-1 3.5 0 5 .7h2.5a1.5 1.5 0 0 1 0 3H10M14.7 16l4.3-2.5c1.5-.8 3 1 1.5 2.2L14 21H7l-4-1.5",
+  vent: "M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM5.5 13c2 0 1.5-6 3.5-6s1.5 6 3.5 6 1.5-6 3.5-6 1 6 2.5 6M8 21h8M12 17v4",
+  libreta: "M20 17H6a2 2 0 0 0 0 4h14V3H6a2 2 0 0 0-2 2v14M9 7.5h7",
+};
+const icono = id => `<i class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONOS[id] ?? ICONOS.libreta}"/></svg></i>`;
 const DESTACADO = "vent"; // sistema resaltado con color en el inicio
 function inicio() {
   titulo("Scores and tools ⚒️", false);
   V.innerHTML = `<input id="buscar" type="search" placeholder="Buscar: dolor torácico, TEP, dosis…" aria-label="Buscar calculadora"><div id="hallado"></div>
-  <div id="portada"><a class="favs" href="#favoritos"><b><span aria-hidden="true">⭐</span> Favoritos</b><span>${favs().length || "Ninguno"}</span></a><h2>Sistemas</h2><div class="sis">${SISTEMAS.map(([id, n]) => { const k = CALCS.filter(c => c.sis.includes(id)).length; return `<a href="#sis-${id}" class="${id === DESTACADO ? "destacado" : k ? "" : "vacio"}">${n}<span>${k ? k + (k > 1 ? " herramientas" : " herramienta") : "Por agregar"}</span></a>`; }).join("")}</div>
+  <div id="portada"><a class="favs" href="#favoritos"><b><span aria-hidden="true">⭐</span> Favoritos</b><span>${favs().length || "Ninguno"}</span></a><h2>Sistemas</h2><div class="sis">${SISTEMAS.map(([id, n]) => { const k = CALCS.filter(c => c.sis.includes(id)).length; return `<a href="#sis-${id}" class="${id === DESTACADO ? "destacado" : k ? "" : "vacio"}">${icono(id)}<b>${n}</b><span>${k ? k + (k > 1 ? " herramientas" : " herramienta") : "Por agregar"}</span></a>`; }).join("")}</div>
   <p class="mut credito">Creado por Joe A. Lambert con ❤️ y mucho ☕️</p></div>`;
 }
 function buscar(q) {
@@ -117,10 +135,10 @@ const filasNotas = (ns, conLib) => `<div class="lista">${[...ns].sort((a, b) => 
 const grupo = (t, ns, conLib) => ns.length ? `<h2>${t}</h2>${filasNotas(ns, conLib)}` : "";
 /* Libreta desplegable; se recuerda en el dispositivo cuáles quedaron abiertas. */
 let abiertos = cargar("notas-abiertas", []);
-const plegable = ({ id, n, fija }) => { const ns = enLibreta(id); return `<details class="plegable" data-grupo="${id}"${abiertos.includes(id) ? " open" : ""}><summary>${esc(n)}<span>${ns.length}</span></summary>${filasNotas(ns)}<div class="acc"><button data-crear="${id}">Nueva nota</button>${fija ? "" : `<button data-ir="libreta-${id}">Editar libreta</button>`}</div></details>`; };
+const plegable = ({ id, n, fija }) => { const ns = enLibreta(id); return `<details class="plegable" data-grupo="${id}"${abiertos.includes(id) ? " open" : ""}><summary>${icono(id)}<b>${esc(n)}</b><span>${ns.length}</span></summary>${filasNotas(ns)}<div class="acc"><button data-crear="${id}">Nueva nota</button>${fija ? "" : `<button data-ir="libreta-${id}">Editar libreta</button>`}</div></details>`; };
 function listaNotas() {
   titulo("Plantillas, planes y manejos", false);
-  V.innerHTML = `<input id="buscar-nota" type="search" placeholder="Buscar nota: TEP, tromboembolismo…" aria-label="Buscar en mis notas">
+  V.innerHTML = `<input id="buscar-nota" type="search" placeholder="Buscar nota: TEP, embolia…" aria-label="Buscar en mis notas">
   <div class="nueva"><input id="l-nueva" maxlength="60" placeholder="Nombre de la libreta" aria-label="Nombre de la nueva libreta"><button id="crear-lib">Crear libreta</button></div>
   <div id="notas-res"></div><p class="mut">Se guardan en este dispositivo; el respaldo está en Ajustes. No escribas datos de pacientes.</p>`;
   pintarNotas("");
