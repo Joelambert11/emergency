@@ -31,7 +31,7 @@ const titulo = (t, volver = true) => { $("#titulo").textContent = t; $("#volver"
 
 const DESTACADO = "vent"; // sistema resaltado con color en el inicio
 function inicio() {
-  titulo("Urgencias y emergencias 🚑", false);
+  titulo("Scores and tools ⚒️", false);
   V.innerHTML = `<input id="buscar" type="search" placeholder="Buscar: dolor torácico, TEP, dosis…" aria-label="Buscar calculadora"><div id="hallado"></div>
   <div id="portada"><a class="favs" href="#favoritos"><b><span aria-hidden="true">⭐</span> Favoritos</b><span>${favs().length || "Ninguno"}</span></a><h2>Sistemas</h2><div class="sis">${SISTEMAS.map(([id, n]) => { const k = CALCS.filter(c => c.sis.includes(id)).length; return `<a href="#sis-${id}" class="${id === DESTACADO ? "destacado" : k ? "" : "vacio"}">${n}<span>${k ? k + (k > 1 ? " herramientas" : " herramienta") : "Por agregar"}</span></a>`; }).join("")}</div>
   <p class="mut credito">Creado por Joe A. Lambert con ❤️ y mucho ☕️</p></div>`;
