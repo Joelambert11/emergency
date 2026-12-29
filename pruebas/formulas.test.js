@@ -63,7 +63,7 @@ test("integridad del contenido", () => {
     for (const n of Object.values(c.nodos ?? {})) for (const o of n[2]) assert.ok(c.nodos[o[1]]); }
 });
 
-const { reporteDe, analizar, mayusculas } = require("../web/reportes.js"), rep = t => reporteDe(t, false).texto;
+const { reporteDe, analizar, mayusculas, minusculas, enMayuscula } = require("../web/reportes.js"), rep = t => reporteDe(t, false).texto;
 test("reportador: tabla de laboratorio con rangos e identificación", () => {
   const r = reporteDe(`Paciente: Persona Ficticia\nDocumento: 123\nFecha de toma: 29/12/2026 14:05\nExamen\tResultado\tUnidades\tValores de referencia
 HEMOGRAMA\nLeucocitos\t14.500\t/mm3\t4.500 - 11.000\tH\nHemoglobina (Hb)\t9,5\tg/dL\t12 - 16\tL\nPlaquetas 150 10^3/uL 150-450\nNeutrófilos % 82
@@ -110,4 +110,10 @@ test("magnesio en torsades", () => {
   assert.equal(m({ inf: "1,5", g: "10", ml: "500" }).res.filas[2][1], "75 mL/h"); assert.match(m({ inf: "1,5" }).res.filas[2][2], /25 mg\/min/);
   assert.equal(m({ inf: "5" }).res.nivel, "alto"); assert.equal(m({ mg: "3" }).res, null);
   assert.equal(m({ mg: "3", um: "mg/dL" }).res.valor, "2 g"); assert.equal(m({ mg: "3", um: "mmol/L" }).res.valor, "Suspender"); assert.equal(m({ mg: "8,6", um: "mg/dL" }).res.valor, "Suspender");
+});
+
+test("notas: pasar a minúscula conserva encabezados, siglas y unidades", () => {
+  assert.equal(minusculas("EXAMEN FÍSICO\nPACIENTE CON TA 120/80 MMHG, SPO2 92%, DOLOR EN L4. GLASGOW 15/15. SE ADMINISTRA DIPIRONA 2 G IV. TAC DE CRÁNEO NORMAL."),
+    "EXAMEN FÍSICO\nPaciente con TA 120/80 mmHg, SpO2 92%, dolor en L4. Glasgow 15/15. Se administra dipirona 2 g IV. TAC de cráneo normal.");
+  const mixto = "NOTA:\nPaciente estable, SIN dolor."; assert.equal(minusculas(mixto), mixto); assert.equal(enMayuscula(mixto), false);
 });

@@ -100,7 +100,7 @@ function unificar() {
   const igual = new Map(libretas.map(l => [l.id, FIJAS.find(f => norm(f.n) === norm(l.n))?.id]));
   libretas = libretas.filter(l => !igual.get(l.id));
   notas = notas.map(({ sis, ...n }) => { if (n.id === "sutura" && sis === undefined && n.lib === undefined) sis = "trauma";
-    const lib = igual.get(n.lib) ?? n.lib, hay = id => todasLib().some(l => l.id === id); return { ...n, lib: hay(lib) ? lib : hay(sis) ? sis : "" }; });
+    const lib = igual.get(n.lib) ?? n.lib, hay = id => todasLib().some(l => l.id === id); return { ...n, lib: hay(lib) ? lib : hay(sis) ? sis : "", ...(n.c === mayusculas(PLANTILLAS[0].c) && { c: PLANTILLAS[0].c }) }; });
 }
 { const previo = JSON.stringify([notas, libretas]); unificar(); if (JSON.stringify([notas, libretas]) !== previo) { guardar("notas", notas); guardar("libretas", libretas); } }
 const enLibreta = id => notas.filter(n => n.lib === id), nomLib = n => todasLib().find(l => l.id === n.lib)?.n;
@@ -133,9 +133,9 @@ const altoNota = () => { const c = $("#n-c"); c.style.height = "auto"; c.style.h
 function nota(n) {
   const ed = editando === n.id;
   titulo("Nota");
-  V.innerHTML = `<div class="acc"><button class="pri" id="n-copiar">Copiar nota</button><button id="n-may">Copiar en MAYÚSCULAS</button><button id="n-editar">${ed ? "Deshabilitar edición" : "Habilitar edición"}</button></div>
+  V.innerHTML = `<div class="acc"><button class="pri" id="n-copiar">Copiar</button><button id="n-may">Copiar en MAYÚSCULAS</button><button id="n-editar">${ed ? "Deshabilitar edición" : "Habilitar edición"}</button></div>
   <p class="mut">${ed ? "Edición habilitada: los cambios se guardan solos." : "Solo lectura."}</p><label>Título<input id="n-t"></label><label>Libreta<select id="n-lib"><option value="">Sin libreta</option>${todasLib().map(l => `<option value="${l.id}">${esc(l.n)}</option>`).join("")}</select></label>
-  <label>Texto<textarea id="n-c"></textarea></label>${ed ? `<div class="acc"><button id="n-borrar">Eliminar nota</button></div>` : ""}`;
+  <label>Texto<textarea id="n-c"></textarea></label>${ed ? `<div class="acc">${enMayuscula(n.c) ? `<button id="n-min">Pasar a minúscula</button>` : ""}<button id="n-borrar">Eliminar nota</button></div>` : ""}`;
   $("#n-t").value = n.t; $("#n-c").value = n.c; $("#n-lib").value = nomLib(n) ? n.lib : "";
   $("#n-t").readOnly = $("#n-c").readOnly = $("#n-lib").disabled = !ed; altoNota();
 }
@@ -190,6 +190,7 @@ document.addEventListener("click", ev => {
   else if (b.id === "revisar") { if (rev[c.id]) delete rev[c.id]; else rev[c.id] = new Date().toLocaleDateString("es-CO"); persistir("rev", rev); pintar(c); }
   else if (d.crear !== undefined) { const id = "n" + Date.now().toString(36); notas = [{ id, t: "", c: "", lib: d.crear }, ...notas]; persistir("notas", notas); editando = id; location.hash = "nota-" + id; }
   else if (b.id === "n-copiar") copiar(n.c); else if (b.id === "n-may") copiar(mayusculas(n.c));
+  else if (b.id === "n-min") { n.c = minusculas(n.c); persistir("notas", notas); nota(n); aviso("Revisa siglas y nombres propios"); }
   else if (b.id === "n-editar") { editando = editando === n.id ? null : n.id; borrar = null; nota(n); $("#n-editar").focus(); }
   else if (b.id === "n-borrar") { if (borrar !== n.id) { borrar = n.id; b.textContent = "Tocar otra vez para eliminar"; } else { notas = notas.filter(x => x !== n); persistir("notas", notas); location.hash = trasNota(); } }
   else if (d.rep) copiar(reporteDe(rep, repMay).texto);

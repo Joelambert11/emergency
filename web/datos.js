@@ -236,7 +236,7 @@ const CALCS = [
 
 const PLANTILLAS = [{ id: "sutura", sis: "trauma", lib: "", t: "Sutura en sala de reanimación", c: `.::: NOTA SUTURA SALA DE REANIMACIÓN :::.
 
-EN SALA DE REANIMACIÓN, CON PREVIA ASEPSIA Y ANTISEPSIA SE INFILTRAN BORDES DE LA HERIDA CON LIDOCAÍNA SIN EPINEFRINA AL 2%, LUEGO CON PROLENE 3-0 SE REALIZAN PUNTOS SIMPLES SEPARADOS # 4, SE VERIFICA HEMOSTASIA, SE CULMINA PROCEDIMIENTO SIN COMPLICACIONES. SE INDICAN CUIDADOS BÁSICOS DE HERIDA, SE DAN RECOMENDACIONES Y SIGNOS DE ALARMA. PACIENTE REFIERE ENTENDER Y ACEPTAR.` }];
+En sala de reanimación, con previa asepsia y antisepsia se infiltran bordes de la herida con lidocaína SIN epinefrina al 2%, luego con Prolene 3-0 se realizan puntos simples separados # 4, se verifica hemostasia, se culmina procedimiento sin complicaciones. Se indican cuidados básicos de herida, se dan recomendaciones y signos de alarma. Paciente refiere entender y aceptar.` }];
 
 /* Lee un número con coma o punto; undefined si está vacío, null si está fuera de rango. */
 const leer = (txt, min, max) => {

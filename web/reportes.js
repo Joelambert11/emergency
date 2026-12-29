@@ -120,4 +120,13 @@ function reporteDe(texto, may) {
   }).join("\n\n");
   return { texto: t, omitidas: a.omitidas, n: a.n };
 }
-if (typeof module !== "undefined") module.exports = { analizar, reporteDe, mayusculas, leerLinea };
+/* Pasa a minúscula un texto escrito todo en mayúscula. Conserva encabezados, siglas y códigos como L4 o SpO2. */
+const SIGLAS = new Set("ABCDE ACV AINES ALT AST AVDI BUN DAI DM ECG EKG EPOC ETCO EV FC FR FV GCS HTA IAM IM INR IOT IV LCR PAD PAM PAS PCR PTT RCP RM RX SC SDRA SNC SNG SV TA TAC TAD TAM TAS TCE TEP TP TV TVP UCI VIH VMI VMNI VO".split(" "));
+const FORMAS = { mmhg: "mmHg", cmh2o: "cmH2O", meq: "mEq", ml: "mL", dl: "dL", kcal: "kcal", spo2: "SpO2", fio2: "FiO2", pao2: "PaO2", paco2: "PaCO2", ph: "pH", glasgow: "Glasgow", prolene: "Prolene", vicryl: "Vicryl" };
+const enMayuscula = t => { const l = t.match(/\p{L}/gu) ?? []; return l.length > 20 && l.filter(c => c !== c.toLowerCase()).length / l.length > .8; };
+const minusculas = t => t.split("\n").map(l => {
+  if (!enMayuscula(l) || /^\W*[.:=*#-]{3}/.test(l) || l.trim().length <= 60 && !/[.,;]/.test(l)) return l;
+  return l.replace(/[\p{L}\d]+/gu, w => FORMAS[w.toLowerCase()] ?? (SIGLAS.has(w) || /^\p{Lu}+\d/u.test(w) ? w : w.toLowerCase()))
+    .replace(/(^[^\p{L}\d]*|[.!?:]\s+)(\p{Ll})(?!H\b)/gu, (_, a, b) => a + b.toUpperCase());
+}).join("\n");
+if (typeof module !== "undefined") module.exports = { analizar, reporteDe, mayusculas, minusculas, enMayuscula, leerLinea };
