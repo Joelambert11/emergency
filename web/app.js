@@ -8,6 +8,8 @@ const cargar = (k, d) => { try { return JSON.parse(localStorage.getItem("urg-" +
 let fav = cargar("fav", []), notas = cargar("notas", PLANTILLAS), anot = cargar("anot", {}), rev = cargar("rev", {});
 let libretas = cargar("libretas", []), vistaNotas = cargar("vista-notas", "sis");
 for (const n of notas) if (n.id === "sutura" && n.sis === undefined) n.sis = "trauma";
+const repVacio = () => ({ tab: "lab", est: "rxt", lab: {}, fecha: "", img: {} });
+let rep = repVacio();
 let pac = {}, sel = {}, ext = {}, ruta = {}, borrar = null, reloj;
 /* Mismos temas que la app Rutinas; "auto" es noche de 19:00 a 6:00. */
 const COLORES = [["clasico", "Clásico"], ["lila", "💜 Lila"], ["rosa", "🌸 Rosa"], ["atardecer", "🌅 Atardecer"]], TEMAS = [["auto", "Automática"], ["dia", "Día"], ["noche", "Noche"]];
@@ -117,12 +119,31 @@ function nota(n) {
   <label>Texto<textarea id="n-c"></textarea></label><div class="acc"><button class="pri" id="n-copiar">Copiar</button><button id="n-may">Copiar en MAYÚSCULAS</button><button id="n-borrar">Eliminar</button></div>`;
   $("#n-t").value = n.t; $("#n-c").value = n.c; $("#n-sis").value = nomSis(n) ? n.sis : ""; $("#n-lib").value = nomLib(n) ? n.lib : "";
 }
+/* Los resultados son datos de un paciente: viven solo en memoria, nunca en el dispositivo. */
+const estudio = () => ESTUDIOS.find(e => e[0] === rep.est), datosEst = () => rep.img[rep.est] ??= { c: {} };
+function reportador() {
+  titulo("Reportador de paraclínicos e imágenes", false);
+  const tabs = `<div class="ops"><button data-tab="lab" aria-pressed="${rep.tab === "lab"}">Paraclínicos</button><button data-tab="img" aria-pressed="${rep.tab === "img"}">Imágenes y ECG</button></div>`;
+  const cuerpo = rep.tab === "lab"
+    ? `<div class="campos"><label>Fecha y hora<input type="datetime-local" id="r-fecha"></label></div>${LABS.map(([t, xs], i) => `<details class="grupo" ${i === 0 || xs.some(x => rep.lab[x[0]]) ? "open" : ""}><summary>${t}</summary><div class="campos">${xs.map(([id, n, u]) => `<label>${n}${u ? ` (${u})` : ""}<input id="r-lab-${id}" autocomplete="off"></label>`).join("")}</div></details>`).join("")}`
+    : `<div class="campos"><label>Estudio<select id="r-est">${ESTUDIOS.map(e => `<option value="${e[0]}">${e[1]}</option>`).join("")}</select></label><label>Fecha y hora<input type="datetime-local" id="r-f"></label>
+      <label>Tipo de lectura<select id="r-l"><option value="">Sin especificar</option><option>lectura preliminar de urgencias</option><option>reporte oficial</option></select></label></div>
+      ${estudio()[2].map(([n, normal], i) => `<div class="hallazgo"><label>${n}<textarea id="r-c-${i}"></textarea></label>${normal ? `<button data-normal="${i}">Poner normal</button>` : ""}</div>`).join("")}<label>Conclusión<textarea id="r-dx"></textarea></label>`;
+  V.innerHTML = `${tabs}${cuerpo}<h2>Reporte</h2><div id="rep-res" aria-live="polite"></div><p class="mut">Solo incluye lo que escribes. Los datos no se guardan al cerrar la app. Compara con el resultado original antes de copiar.</p>`;
+  const pon = (id, v) => { const e = $("#" + id); if (e) e.value = v ?? ""; };
+  if (rep.tab === "lab") { pon("r-fecha", rep.fecha); for (const g of LABS) for (const x of g[1]) pon("r-lab-" + x[0], rep.lab[x[0]]); }
+  else { const d = datosEst(); pon("r-est", rep.est); pon("r-f", d.f); pon("r-l", d.l); pon("r-dx", d.dx); estudio()[2].forEach((_, i) => pon("r-c-" + i, d.c[i])); }
+  pintarReporte();
+}
+function pintarReporte() {
+  const t = reporteCompleto(rep);
+  $("#rep-res").innerHTML = t ? `<div class="res"><p class="texto">${esc(t)}</p><div class="acc"><button class="pri" data-rep="m">Copiar en MAYÚSCULAS</button><button data-rep="n">Copiar</button><button data-rep="x">Limpiar reporte</button></div></div>` : `<div class="res"><p>Escribe un resultado y el reporte aparece aquí.</p></div>`;
+}
 /* Cada ajuste nuevo es una sección más de esta pantalla. */
 function ajustes() {
   titulo("Ajustes"); const hechas = CALCS.filter(c => rev[c.id]).length, faltan = CALCS.filter(c => !rev[c.id]);
   V.innerHTML = `<h2>Pantalla</h2><div class="ops">${TEMAS.map(([k, n]) => `<button data-asp="tema" data-v="${k}" aria-pressed="${apar.tema === k}">${n}</button>`).join("")}</div>
   <h2>Color</h2><div class="ops">${COLORES.map(([k, n]) => `<button data-asp="color" data-v="${k}" aria-pressed="${apar.color === k}">${n}</button>`).join("")}</div>
-  <h2>Datos del paciente</h2><p class="mut">Se comparten entre calculadoras y no se guardan al cerrar la app.</p><div class="acc"><button data-nuevo="1">Borrar datos del paciente</button></div>
   <h2>Revisión clínica</h2><p>${hechas} de ${CALCS.length} herramientas revisadas por ti.</p>${faltan.length ? `<details><summary>Ver pendientes</summary>${lista(faltan)}</details>` : ""}
   <h2>Copia de seguridad</h2><p class="mut">Incluye libretas, notas, anotaciones, favoritos y revisiones. Cópiala y guárdala en otro lugar; para restaurar, pégala aquí.</p><textarea id="copia" aria-label="Copia de seguridad"></textarea><div class="acc"><button id="exportar">Copiar respaldo</button><button id="importar">Restaurar lo pegado</button></div>
   <h2>Acerca de</h2><p class="mut credito">Creado por Joe A. Lambert con ❤️ y mucho ☕️</p>`;
@@ -131,12 +152,12 @@ const calcActual = () => CALCS.find(c => location.hash === "#calc-" + c.id), not
 const trasNota = () => /^(libreta|sis)-/.test(antes) ? antes : "notas";
 function pagina() {
   const h = location.hash.slice(1), c = calcActual(), n = notaActual(), l = libActual(), s = SISTEMAS.find(x => h === "sis-" + x[0]); borrar = null;
-  if (c) calculadora(c); else if (n) nota(n); else if (l) libreta(l); else if (h === "notas") listaNotas(); else if (h === "ajustes") ajustes();
+  if (c) calculadora(c); else if (n) nota(n); else if (l) libreta(l); else if (h === "notas") listaNotas(); else if (h === "ajustes") ajustes(); else if (h === "reportador") reportador();
   else if (s) { titulo(s[1]); const cs = CALCS.filter(x => x.sis.includes(s[0])); V.innerHTML = (cs.length ? lista(cs) : `<p>Todavía no hay herramientas en este sistema.</p>`) + grupo("Mis notas", enSistema(s[0])); }
   else if (h === "favoritos") { titulo("Favoritos", false); V.innerHTML = fav.length ? lista(favs()) : `<p>Toca la estrella de una calculadora para tenerla aquí.</p>`; }
   else inicio();
   $("#ajustes").toggleAttribute("aria-current", h === "ajustes");
-  const act = h === "ajustes" ? "" : h === "favoritos" ? h : /^(nota|libreta)/.test(h) ? "notas" : "inicio";
+  const act = h === "ajustes" ? "" : h === "favoritos" || h === "reportador" ? h : /^(nota|libreta)/.test(h) ? "notas" : "inicio";
   document.querySelectorAll("nav a").forEach(a => a.hash === "#" + act ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   scrollTo(0, 0);
 }
@@ -152,11 +173,15 @@ document.addEventListener("click", ev => {
   else if (b.id === "ajustes") { if (location.hash !== "#ajustes") location.hash = "ajustes"; }
   else if (b.id === "volver" && location.hash === "#ajustes") location.hash = antes && antes !== "ajustes" ? antes : "inicio";
   else if (b.id === "volver") { const s = c && c.sis[0]; location.hash = n ? trasNota() : libActual() ? "notas" : s && antes === "sis-" + s ? antes : antes && antes !== location.hash.slice(1) && !/^(calc|nota)-/.test(antes) ? antes : "inicio"; }
-  else if (d.nuevo) { pac = {}; sel = {}; ext = {}; ruta = {}; pagina(); aviso("Datos del paciente borrados"); }
+  else if (d.nuevo) { pac = {}; sel = {}; ext = {}; ruta = {}; rep = repVacio(); pagina(); aviso("Datos del paciente borrados"); }
   else if (b.id === "revisar") { if (rev[c.id]) delete rev[c.id]; else rev[c.id] = new Date().toLocaleDateString("es-CO"); persistir("rev", rev); pintar(c); }
   else if (b.id === "crear") { const id = "n" + Date.now().toString(36); notas = [{ id, t: "", c: "", sis: "", lib: libActual()?.id ?? "" }, ...notas]; persistir("notas", notas); location.hash = "nota-" + id; }
   else if (b.id === "n-copiar") copiar(n.c); else if (b.id === "n-may") copiar(n.c.toUpperCase());
   else if (b.id === "n-borrar") { if (borrar !== n.id) { borrar = n.id; b.textContent = "Tocar otra vez para eliminar"; } else { notas = notas.filter(x => x !== n); persistir("notas", notas); location.hash = trasNota(); } }
+  else if (d.tab) { rep.tab = d.tab; reportador(); }
+  else if (d.normal) { const i = +d.normal, x = $("#r-c-" + i); x.value = datosEst().c[i] = estudio()[2][i][1]; pintarReporte(); }
+  else if (d.rep === "x") { if (borrar !== "rep") { borrar = "rep"; b.textContent = "Tocar otra vez para limpiar"; } else { borrar = null; rep = { ...repVacio(), tab: rep.tab, est: rep.est }; reportador(); aviso("Reporte limpio"); } }
+  else if (d.rep) { const t = reporteCompleto(rep); copiar(d.rep === "m" ? t.toUpperCase() : t); }
   else if (d.vista) { vistaNotas = d.vista; guardar("vista-notas", vistaNotas); pagina(); }
   else if (b.id === "crear-lib") { const t = $("#l-nueva").value.trim();
     if (!t) aviso("Escribe el nombre de la libreta"); else if (libretas.some(l => norm(l.n) === norm(t))) aviso("Ya existe una libreta con ese nombre");
@@ -175,6 +200,10 @@ document.addEventListener("click", ev => {
 document.addEventListener("input", ev => {
   const e = ev.target, c = calcActual(), n = notaActual();
   if (e.id === "buscar") buscar(e.value);
+  else if (e.id.startsWith("r-")) { const k = e.id.slice(2), v = e.value; borrar = null;
+    if (k === "est") { rep.est = v; reportador(); return; }
+    if (k === "fecha") rep.fecha = v; else if (k.startsWith("lab-")) rep.lab[k.slice(4)] = v; else if (k.startsWith("c-")) datosEst().c[k.slice(2)] = v; else datosEst()[k] = v;
+    pintarReporte(); }
   else if (e.id === "buscar-nota") pintarNotas(e.value);
   else if (e.id === "l-n") { const l = libActual(), t = e.value.trim(); if (l && t) { l.n = t; $("#titulo").textContent = t; persistir("libretas", libretas); } }
   else if (n && (e.id === "n-sis" || e.id === "n-lib")) { n[e.id.slice(2)] = e.value; persistir("notas", notas); }
@@ -191,8 +220,8 @@ document.addEventListener("input", ev => {
 let antes = "", actual = location.hash.slice(1);
 addEventListener("hashchange", () => { antes = actual; actual = location.hash.slice(1); pagina(); });
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => ({ pac, sel, ext, ruta }));
-const arrancar = d => { if (d?.pac) ({ pac, sel, ext, ruta } = d); pagina(); };
+hot?.snapshot?.(() => ({ pac, sel, ext, ruta, rep }));
+const arrancar = d => { if (d?.pac) ({ pac, sel, ext, ruta, rep = repVacio() } = d); pagina(); };
 hot?.ready ? hot.ready(arrancar) : arrancar(hot?.data);
 if ("serviceWorker" in navigator && !window.claude) navigator.serviceWorker.register("sw.js").catch(() => {});
 }

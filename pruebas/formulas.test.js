@@ -62,3 +62,14 @@ test("integridad del contenido", () => {
   for (const c of CALCS) { assert.ok(c.lim && c.refs.length && c.sis.every(s => SISTEMAS.some(x => x[0] === s)), c.id);
     for (const n of Object.values(c.nodos ?? {})) for (const o of n[2]) assert.ok(c.nodos[o[1]]); }
 });
+
+test("reportador: solo reporta lo escrito", () => {
+  const { reporteLabs, reporteImagen, reporteCompleto, ESTUDIOS, LABS } = require("../web/reportes.js"), rx = ESTUDIOS[0];
+  assert.equal(reporteCompleto({ lab: { hb: " " }, img: { rxt: { c: {} } } }), "");
+  assert.equal(reporteLabs({ hb: "13,2", plq: "150.000", hto: "40", vih: "no reactivo", dd: "500 ng/mL" }, "2026-12-29T14:05"),
+    "Paraclínicos (29/12/2026 14:05):\nHemograma: Hemoglobina 13,2 g/dL, Hematocrito 40%, Plaquetas 150.000 /mm³.\nCoagulación: Dímero D 500 ng/mL.\nInfección e inflamación: VIH no reactivo.");
+  assert.match(reporteLabs({ po2: "80", fio2: "40" }), /PaFi 200/);
+  assert.doesNotMatch(reporteLabs({ po2: "80", fio2: "0,4" }), /PaFi/);
+  assert.equal(reporteImagen(rx, { c: { 3: "Derrame derecho." }, l: "reporte oficial", dx: "Derrame pleural" }), "Radiografía de tórax, reporte oficial:\nPleura: Derrame derecho.\nConclusión: Derrame pleural.");
+  const ids = LABS.flatMap(g => g[1].map(x => x[0])); assert.equal(new Set(ids).size, ids.length);
+});
