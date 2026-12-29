@@ -10,7 +10,7 @@ let fav = cargar("fav", []), notas = cargar("notas", PLANTILLAS), anot = cargar(
    rev guarda lo que se marca en el dispositivo: una fecha, o "" si se quitó la revisión. */
 const REVISION = "29/12/2026", SIN_REVISAR = [];
 const revisada = c => rev[c.id] ?? (SIN_REVISAR.includes(c.id) ? "" : REVISION);
-let libretas = cargar("libretas", []);
+let libretas = cargar("libretas", []), cuentas = null;
 let gas = "", rep = "", repMay = cargar("rep-may", true);
 let pac = {}, sel = {}, ext = {}, ruta = {}, borrar = null, reloj;
 /* Mismos temas que la app Rutinas; "auto" es noche de 19:00 a 6:00. */
@@ -21,7 +21,7 @@ const vestir = () => { const e = document.documentElement; e.dataset.color = apa
   $("[name=theme-color]").content = getComputedStyle(e).getPropertyValue("--hero").trim(); };
 vestir(); setInterval(vestir, 60000); document.addEventListener("visibilitychange", vestir);
 const aviso = t => { $("#aviso").textContent = t; clearTimeout(reloj); reloj = setTimeout(() => $("#aviso").textContent = "", 2600); };
-const persistir = (k, v) => guardar(k, v) || aviso("No se pudo guardar en este dispositivo");
+const persistir = (k, v) => { const bien = guardar(k, v); if (!bien) aviso("No se pudo guardar en este dispositivo"); else if (["fav", "notas", "libretas", "anot", "rev"].includes(k)) cuentas?.hubo(); };
 const copiar = async t => { try { await navigator.clipboard.writeText(t); aviso("Copiado"); } catch { aviso("No se pudo copiar"); } };
 const norm = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const estrella = id => `<button class="estrella" data-fav="${id}" aria-pressed="${fav.includes(id)}" aria-label="Favorito">${fav.includes(id) ? "★" : "☆"}</button>`;
@@ -140,7 +140,7 @@ function listaNotas() {
   titulo("Plantillas, planes y manejos", false);
   V.innerHTML = `<input id="buscar-nota" type="search" placeholder="Buscar nota: TEP, embolia…" aria-label="Buscar en mis notas">
   <div class="nueva"><input id="l-nueva" maxlength="60" placeholder="Nombre de la libreta" aria-label="Nombre de la nueva libreta"><button id="crear-lib">Crear libreta</button></div>
-  <div id="notas-res"></div><p class="mut">Se guardan en este dispositivo; el respaldo está en Ajustes. No escribas datos de pacientes.</p>`;
+  <div id="notas-res"></div><p class="mut">${cuentas?.sesion() ? "Se guardan en este dispositivo y en tu cuenta." : "Se guardan en este dispositivo; el respaldo está en Ajustes."} No escribas datos de pacientes.</p>`;
   pintarNotas("");
 }
 function pintarNotas(q) {
@@ -177,9 +177,17 @@ function pintarReporte() {
   <p class="mut">Compara con el original antes de copiar. Lo que no se reconoce queda como lo pegaste.</p>${r.omitidas.length ? `<details><summary>Líneas omitidas: ${r.omitidas.length}</summary><p class="mut texto">${esc(r.omitidas.join("\n"))}</p></details>` : ""}`;
 }
 /* Cada ajuste nuevo es una sección más de esta pantalla. */
+/* Cuenta: ver cuentas.js. Sin configurar en config.js, esta sección no aparece. */
+let errorCuenta = "";
+const cuentaHtml = () => { if (!cuentas) return ""; const s = cuentas.sesion();
+  return `<h2>Cuenta</h2>` + (!s || s.vencida ? `<form id="f-entrar"><p class="mut">${s ? esc(cuentas.estado() || "La sesión venció. Entra de nuevo.") : "Entra para tener tus notas, libretas y favoritos en todos tus dispositivos. Sin cuenta, la app funciona igual."}</p>
+    <label>Correo<input id="c-correo" type="email" autocomplete="username" required value="${esc(s?.correo ?? "")}"></label><label>Contraseña<input id="c-clave" type="password" autocomplete="current-password" required></label>
+    <p class="error" role="alert">${esc(errorCuenta)}</p><div class="acc"><button class="pri">Entrar</button>${s ? `<button type="button" id="c-salir">Cerrar sesión</button>` : ""}</div></form>`
+  : `<p>Entraste como <b>${esc(s.correo)}</b></p><p class="mut" id="c-estado" role="status">${esc(cuentas.estado() || "Sincronizando…")}</p><div class="acc"><button id="c-sinc">Sincronizar ahora</button><button id="c-salir">Cerrar sesión</button></div>
+    <details><summary>Cambiar contraseña</summary><form id="f-clave"><input type="text" autocomplete="username" value="${esc(s.correo)}" hidden><label>Nueva contraseña, mínimo 8 caracteres<input id="c-nueva" type="password" autocomplete="new-password" minlength="8" required></label><label>Repítela<input id="c-repite" type="password" autocomplete="new-password" minlength="8" required></label><p class="error" role="alert"></p><div class="acc"><button>Cambiar contraseña</button></div></form></details>`); };
 function ajustes() {
   titulo("Ajustes"); const hechas = CALCS.filter(revisada).length, faltan = CALCS.filter(c => !revisada(c));
-  V.innerHTML = `<h2>Pantalla</h2><div class="ops">${TEMAS.map(([k, n]) => `<button data-asp="tema" data-v="${k}" aria-pressed="${apar.tema === k}">${n}</button>`).join("")}</div>
+  V.innerHTML = `${cuentaHtml()}<h2>Pantalla</h2><div class="ops">${TEMAS.map(([k, n]) => `<button data-asp="tema" data-v="${k}" aria-pressed="${apar.tema === k}">${n}</button>`).join("")}</div>
   <h2>Color</h2><div class="ops">${COLORES.map(([k, n]) => `<button data-asp="color" data-v="${k}" aria-pressed="${apar.color === k}">${n}</button>`).join("")}</div>
   <h2>Texto del reportador</h2><div class="ops"><button data-may="si" aria-pressed="${repMay}">MAYÚSCULAS</button><button data-may="no" aria-pressed="${!repMay}">Normal</button></div>
   <h2>Revisión clínica</h2><p>${hechas} de ${CALCS.length} herramientas revisadas por Joe.</p>${faltan.length ? `<details><summary>Ver pendientes</summary>${lista(faltan)}</details>` : ""}
@@ -227,6 +235,9 @@ document.addEventListener("click", ev => {
     else { const id = "l" + Date.now().toString(36); libretas = [...libretas, { id, n: t }]; persistir("libretas", libretas); pintarNotas(""); $("#l-nueva").value = ""; aviso("Libreta creada"); } }
   else if (b.id === "l-borrar") { const l = libActual(); if (enLibreta(l.id).length) aviso("Primero mueve o elimina sus notas"); else if (borrar !== l.id) { borrar = l.id; b.textContent = "Tocar otra vez para eliminar"; }
     else { libretas = libretas.filter(x => x !== l); persistir("libretas", libretas); location.hash = "notas"; } }
+  else if (b.id === "c-sinc") { b.disabled = true; cuentas.sincronizar().then(() => { b.disabled = false; }); }
+  else if (b.id === "c-salir") { b.disabled = true; cuentas.salir(borrar === "salir").then(k => { if (!k) { location.hash = "inicio"; location.reload(); return; }
+      borrar = "salir"; const x = $("#c-salir"); x.disabled = false; x.textContent = `Hay ${k} ${k > 1 ? "cambios" : "cambio"} sin subir. Toca otra vez para salir y perder${k > 1 ? "los" : "lo"}`; }); }
   else if (b.id === "exportar") { const t = JSON.stringify({ fav, libretas, notas, anot, rev }); $("#copia").value = t; copiar(t); }
   else if (b.id === "importar") { try { const o = JSON.parse($("#copia").value);
       if (!Array.isArray(o.notas) || !o.notas.every(x => /^[\w-]+$/.test(x.id) && typeof x.t === "string" && typeof x.c === "string")) throw 0;
@@ -261,6 +272,24 @@ const completarTitulos = () => { let hubo = false; notas = notas.map(n => { cons
 document.addEventListener("change", ev => { if (ev.target.id === "n-t") { completarTitulos(); ev.target.value = notaActual()?.t ?? ""; } });
 let antes = "", actual = location.hash.slice(1);
 addEventListener("hashchange", () => { antes = actual; actual = location.hash.slice(1); completarTitulos(); pagina(); });
+document.addEventListener("submit", async ev => { ev.preventDefault(); const f = ev.target, b = f.querySelector("button:not([type])"), e = f.querySelector(".error"); e.textContent = "";
+  if (f.id === "f-entrar") { b.disabled = true; errorCuenta = await cuentas.entrar($("#c-correo").value, $("#c-clave").value); b.disabled = false; e.textContent = errorCuenta; const mal = errorCuenta; errorCuenta = ""; if (!mal) { pagina(); aviso("Entraste a tu cuenta"); } }
+  else if (f.id === "f-clave") { if ($("#c-nueva").value !== $("#c-repite").value) { e.textContent = "Las contraseñas no coinciden."; return; }
+    b.disabled = true; const mal = await cuentas.cambiarClave($("#c-nueva").value); b.disabled = false; e.textContent = mal; if (!mal) { f.reset(); aviso("Contraseña cambiada"); } } });
+/* Lo que cambió otra pestaña u otro dispositivo se vuelve a leer del almacenamiento. */
+const releer = () => { fav = cargar("fav", fav); notas = cargar("notas", notas); libretas = cargar("libretas", libretas); anot = cargar("anot", anot); rev = cargar("rev", rev); };
+/* Repinta sin quitarle el teclado a quien está escribiendo. */
+function refrescar(claves) {
+  const h = location.hash.slice(1), e = document.activeElement, escribe = e && /^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName), y = scrollY;
+  if (h === "ajustes") { const x = $("#c-estado"); if (x) x.textContent = cuentas.estado(); if (!!x !== !!(cuentas.sesion() && !cuentas.sesion().vencida) && !escribe) pagina(); return; }
+  if (!claves.length || h === "reportador") return;
+  if (h.startsWith("nota-") ? claves.includes("nota:" + h.slice(5)) : !escribe) { pagina(); scrollTo(0, y); }
+}
+addEventListener("storage", ev => { if (/^urg-(fav|notas|libretas|anot|rev)$/.test(ev.key ?? "")) { releer(); refrescar(["nota:" + (notaActual()?.id ?? "")]); } });
+cuentas = typeof Cuentas === "function" ? Cuentas({ guardar, cargar, alCambiar: refrescar,
+  leer: () => { releer(); return { fav, notas, libretas, anot, rev }; },
+  poner: d => { ({ fav, notas, libretas, anot, rev } = d); unificar(); return [["fav", fav], ["notas", notas], ["libretas", libretas], ["anot", anot], ["rev", rev]].every(([k, v]) => guardar(k, v)); },
+  defecto: () => { const p = PLANTILLAS[0]; return { ["nota:" + p.id]: JSON.stringify([tituloCompleto(p.t), p.c, p.sis]) }; } }) : null;
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ pac, sel, ext, ruta, rep, gas }));
 const arrancar = d => { if (d?.pac) { ({ pac, sel, ext, ruta } = d); rep = typeof d.rep === "string" ? d.rep : ""; gas = typeof d.gas === "string" ? d.gas : ""; } pagina(); };
