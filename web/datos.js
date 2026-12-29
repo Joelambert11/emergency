@@ -268,4 +268,4 @@ const evaluar = (c, sel, crudo, x) => {
   if (res?.error) return { idx, auto, falta, error: [res.error], res: null };
   return { idx, auto, falta, error, res };
 };
-if (typeof module !== "undefined") module.exports = { CALCS, SISTEMAS, CAMPOS, LISTAS, INFUSIONES, evaluar, mlHora, pesoIdeal };
+if (typeof module !== "undefined") module.exports = { CALCS, SISTEMAS, CAMPOS, LISTAS, INFUSIONES, evaluar, mlHora, pesoIdeal, RSI };

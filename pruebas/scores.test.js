@@ -126,3 +126,12 @@ test("gases arteriales y venosos: caso de la hoja de referencia", () => {
   // Hereda el gasto del eco solo si no se escribió
   const c = C("gasesav"), e = { ecohemo: { dtsvi: "20", itv: "18" } }; assert.deepEqual(c.hereda({}, e, { fc: "80" }), { gc: "4.52", eco: "si" }); assert.deepEqual(c.hereda({ gc: "6" }, e, { fc: "80" }), {}); assert.deepEqual(c.hereda({}, {}, {}), {});
 });
+
+test("procedimientos: catálogo y cálculos", () => {
+  const { PROCS } = require("../web/procedimientos.js"), v = (id, p, n) => PROCS.find(c => c.id === id).calc(p).find(f => f[0] === n)[1];
+  for (const c of PROCS) { assert.ok(c.lim && c.refs.length && c.pide, c.id); for (const s of c.sig) assert.ok(C(s), s); for (const [t, k, xs] of c.sec) assert.ok(t && ["lista", "pasos", "texto"].includes(k) && xs.length, t); assert.deepEqual(c.calc({}), []); }
+  const h = { sexo: "M", peso: 90, talla: 175 }; // ideal 70,6 kg
+  assert.equal(v("sir", h, "Etomidato"), "27 mg"); assert.equal(v("sir", h, "Rocuronio"), "85 mg"); assert.equal(v("sir", h, "Succinilcolina"), "135 mg"); assert.equal(v("sir", h, "Ketamina"), "71 a 141 mg"); assert.equal(v("sir", h, "Volumen corriente"), "423 a 565 mL"); assert.equal(v("sir", h, "Profundidad inicial"), "23 cm");
+  const bajo = { sexo: "F", peso: 40, talla: 165 }; assert.equal(v("sir", bajo, "Rocuronio"), "48 mg"); assert.equal(v("sir", bajo, "Volumen corriente"), "342 a 456 mL"); // dosis con peso real si es menor; volumen con peso predicho
+  assert.equal(v("cvc", { talla: 170 }, "Subclavia derecha"), "15 cm"); assert.equal(v("cvc", { talla: 170 }, "Yugular derecha"), "17 cm"); assert.equal(v("cvc", { talla: 170 }, "Yugular izquierda"), "21 cm");
+});

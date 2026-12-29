@@ -25,6 +25,7 @@ const ICONOS = {
   flor: "M9.5 12a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M12 9.5a3.7 3.7 0 1 1 2.5 2.5a3.7 3.7 0 1 1-2.5 2.5a3.7 3.7 0 1 1-2.5-2.5a3.7 3.7 0 1 1 2.5-2.5",
   atardecer: "M12 9V3M15 6l-3 3-3-3M16 17a4 4 0 0 0-8 0M19.07 9.93l-1.41 1.41M2 17h2M20 17h2M22 21H2M4.93 9.93l1.41 1.41",
   cafe: "M10 2v2M14 2v2M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1M6 2v2",
+  proc: "M9 3h6v4H9ZM15 5h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h3M9 14l2 2 4-4",
   papelera: "M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 11v6M14 11v6",
   onda: "M2 12h4l3-8 6 16 3-8h4",
   tubo: "M14.5 2v17.5a2.5 2.5 0 0 1-5 0V2M8 2h8M9.5 14h5",
@@ -70,10 +71,28 @@ function inicio() {
 function buscar(q) {
   const t = norm(q).split(/\s+/).filter(Boolean); $("#portada").hidden = !!t.length;
   const h = CALCS.filter(c => { const s = norm([c.n, c.sub, c.tags, ...c.sis.map(i => SISTEMAS.find(x => x[0] === i)[1])].join(" ")); return t.every(w => s.includes(w)); });
-  $("#hallado").innerHTML = !t.length ? "" : `<h2>Resultados</h2>` + (h.length ? lista(h) : `<p class="mut">Sin resultados.</p>`);
+  const ps = PROCS.filter(c => { const s = norm([c.n, c.sub, c.tags, "procedimiento"].join(" ")); return t.every(w => s.includes(w)); });
+  $("#hallado").innerHTML = !t.length ? "" : `<h2>Resultados</h2>` + (h.length || ps.length ? (ps.length ? listaProc(ps) : "") + (h.length ? lista(h) : "") : `<p class="mut">Sin resultados.</p>`);
 }
 const campo = (k, opc) => LISTAS[k] ? `<label>${LISTAS[k][0]}${opc ? ", opcional" : ""}<select id="p-${k}">${LISTAS[k][2] ? "" : `<option value="">Elegir</option>`}${LISTAS[k][1].map(o => `<option>${o}</option>`).join("")}</select></label>` : k === "sexo" ? `<label>Sexo<select id="p-sexo"><option value="">Elegir</option><option value="F">Femenino</option><option value="M">Masculino</option></select></label>`
   : `<label>${CAMPOS[k][0]}${opc ? ", opcional" : ""}${CAMPOS[k][1] ? ` (${CAMPOS[k][1]})` : ""}<input id="p-${k}" inputmode="decimal" autocomplete="off"></label>`;
+
+/* Procedimientos: ver procedimientos.js. "hecho" guarda en memoria los renglones marcados. */
+let hecho = {};
+const listaProc = ps => `<div class="lista para">${ps.map(c => `<div class="fila">${icono(c.ico)}<a href="#proc-${c.id}"><b>${c.n}</b><span class="mut">${c.sub}</span></a></div>`).join("")}</div>`;
+function procedimiento(c) {
+  titulo(c.n); const m = hecho[c.id] ??= {};
+  V.innerHTML = `<p class="mut">${c.sub}</p><div class="campos">${c.campos.map(k => campo(k)).join("")}</div><div id="proc-res" aria-live="polite"></div>` + coma(c.sec.map(([t, tipo, xs, niv], i) => `<section class="proc ${niv ?? ""}"><h2>${t}</h2>${tipo === "texto" ? `<ul>${xs.map(x => `<li>${x}</li>`).join("")}</ul>`
+    : xs.map((x, k) => `<label class="marca-paso"><input type="checkbox" data-hecho="${i}-${k}"${m[`${i}-${k}`] ? " checked" : ""}>${tipo === "pasos" ? `<b>${k + 1}</b>` : ""}<span>${x}</span></label>`).join("")}</section>`).join("")) +
+    `<div class="acc centro"><button data-desmarcar="${c.id}">Desmarcar todo</button><button data-nuevo="1">Borrar datos del paciente</button></div><h2>Herramientas relacionadas</h2>${lista(c.sig.map(id => CALCS.find(x => x.id === id)))}
+  <h2>Limitaciones</h2><p>${c.lim}</p><h2>Fuentes</h2><ul>${c.refs.map(([t, u]) => `<li><a href="${u}" target="_blank" rel="noopener">${t}</a></li>`).join("")}</ul>`;
+  for (const k of c.campos) $("#p-" + k).value = pac[k] || ""; pintarProc(c);
+}
+function pintarProc(c) {
+  const p = {}, mal = []; for (const k of c.campos) if (k === "sexo") p.sexo = pac.sexo || undefined; else { const [n, u, a, b] = CAMPOS[k], v = leer(pac[k], a, b); if (v === null) mal.push(`${n}: escribe un valor entre ${a} y ${b} ${u}.`); else p[k] = v; }
+  const f = mal.length ? [] : c.calc(p);
+  $("#proc-res").innerHTML = mal.length ? `<div class="res error"><p>${mal.join(" ")}</p></div>` : f.length ? coma(`<div class="res info">${f.map(x => `<div class="dato"><b>${x[0]}</b><b>${x[1]}</b><span class="mut">${x[2]}</span></div>`).join("")}</div>`) : `<p class="mut">${c.pide}</p>`;
+}
 
 function calculadora(c) {
   titulo(c.n);
@@ -237,19 +256,22 @@ function ajustes() {
   <h2>Acerca de</h2><p class="mut credito">Creado por Joe A. Lambert con ${linea("corazon", "amor")} y mucho ${linea("cafe", "café")} caliente</p>`;
 }
 const calcActual = () => CALCS.find(c => location.hash === "#calc-" + c.id), notaActual = () => notas.find(n => location.hash === "#nota-" + n.id), libActual = () => libretas.find(l => location.hash === "#libreta-" + l.id);
+const procActual = () => PROCS.find(c => location.hash === "#proc-" + c.id);
 const trasNota = () => /^sis-/.test(antes) ? antes : "notas";
 function pagina() {
   const fuera = !!cuentas && !cuentas.sesion(); document.body.classList.toggle("fuera", fuera); if (fuera) return entrada();
   const h = location.hash.slice(1), c = calcActual(), n = notaActual(), l = libActual(), s = SISTEMAS.find(x => h === "sis-" + x[0]); borrar = null;
   if (n?.id !== editando) editando = null;
-  if (c) calculadora(c); else if (n) nota(n); else if (l) libreta(l); else if (h === "notas") listaNotas(); else if (h === "papelera") verPapelera(); else if (h === "ajustes") ajustes(); else if (h === "reportador") reportador();
+  if (c) calculadora(c); else if (n) nota(n); else if (l) libreta(l); else if (h === "notas") listaNotas(); else if (h === "papelera") verPapelera(); else if (procActual()) procedimiento(procActual());
+  else if (h === "procedimientos") { titulo("Procedimientos", false, "proc"); V.innerHTML = listaProc([...PROCS].sort((a, b) => porNombre(a.n, b.n))); }
+  else if (h === "ajustes") ajustes(); else if (h === "reportador") reportador();
   else if (h === "paraclinica") { titulo("Paraclínica", false, "onda"); V.innerHTML = `<div class="para">${lista(CALCS.filter(x => x.para).sort((a, b) => !!b.destaca - !!a.destaca || porNombre(a.n, b.n)), "para").replace(/<\/div>$/, "")}<div class="fila destacada">${icono(EN_PARA)}<a href="#sis-${EN_PARA}"><b>${SISTEMAS.find(x => x[0] === EN_PARA)[1]}</b><span class="mut">${CALCS.filter(x => x.sis.includes(EN_PARA)).length} herramientas</span></a></div></div></div>`; }
   else if (s) { titulo(s[1], true, s[0]); const cs = CALCS.filter(x => x.sis.includes(s[0])).sort((a, b) => !!b.pri - !!a.pri || porNombre(a.n, b.n)); V.innerHTML = (cs.length ? lista(cs) : `<p>Todavía no hay herramientas en este sistema.</p>`) + grupo("Mis notas", enLibreta(s[0])); }
   else if (h === "favoritos") { titulo("Favoritos", true, "estrella"); V.innerHTML = favs().length ? lista(favs().sort((a, b) => porNombre(a.n, b.n))) : `<p>Toca la estrella ${linea("estrella")} de una herramienta para tenerla aquí.</p>`; }
   else inicio();
   V.querySelectorAll("h2:not(:has(*))").forEach(e => { e.innerHTML = fino(e.textContent); });
   $("#ajustes").toggleAttribute("aria-current", h === "ajustes");
-  const act = h === "ajustes" ? "" : h === "reportador" || h === "paraclinica" ? h : h === "sis-" + EN_PARA || c && antes === "sis-" + EN_PARA || c?.para && antes !== "inicio" && !/^sis-|^favoritos/.test(antes) ? "paraclinica" : /^(nota|libreta|papelera)/.test(h) ? "notas" : "inicio";
+  const act = h === "ajustes" ? "" : /^proc/.test(h) ? "procedimientos" : h === "reportador" || h === "paraclinica" ? h : h === "sis-" + EN_PARA || c && antes === "sis-" + EN_PARA || c?.para && antes !== "inicio" && !/^sis-|^favoritos/.test(antes) ? "paraclinica" : /^(nota|libreta|papelera)/.test(h) ? "notas" : "inicio";
   document.querySelectorAll("nav a").forEach(a => a.hash === "#" + act ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   scrollTo(0, 0);
 }
@@ -265,8 +287,9 @@ document.addEventListener("click", ev => {
   else if (d.atras) { ruta[c.id].splice(-d.atras); pintar(c); }
   else if (b.id === "ajustes") { if (location.hash !== "#ajustes") location.hash = "ajustes"; }
   else if (b.id === "volver" && location.hash === "#ajustes") location.hash = antes && antes !== "ajustes" ? antes : "inicio";
-  else if (b.id === "volver") { const s = c && c.sis[0]; location.hash = location.hash === "#sis-" + EN_PARA ? "paraclinica" : n ? trasNota() : libActual() || location.hash === "#papelera" ? "notas" : s && antes === "sis-" + s ? antes : antes && antes !== location.hash.slice(1) && !/^(calc|nota)-/.test(antes) ? antes : "inicio"; }
-  else if (d.nuevo) { pac = {}; sel = {}; ext = {}; ruta = {}; rep = ""; gas = ""; pagina(); aviso("Datos del paciente borrados"); }
+  else if (b.id === "volver") { const s = c && c.sis[0]; location.hash = location.hash === "#sis-" + EN_PARA ? "paraclinica" : procActual() ? (antes === "inicio" ? antes : "procedimientos") : n ? trasNota() : libActual() || location.hash === "#papelera" ? "notas" : s && antes === "sis-" + s ? antes : antes && antes !== location.hash.slice(1) && !/^(calc|nota)-/.test(antes) ? antes : "inicio"; }
+  else if (d.desmarcar) { hecho[d.desmarcar] = {}; V.querySelectorAll("[data-hecho]").forEach(x => { x.checked = false; }); aviso("Lista sin marcas"); }
+  else if (d.nuevo) { hecho = {}; pac = {}; sel = {}; ext = {}; ruta = {}; rep = ""; gas = ""; pagina(); aviso("Datos del paciente borrados"); }
   else if (d.crear !== undefined) { const id = "n" + Date.now().toString(36); notas = [{ id, t: "", c: "", lib: d.crear }, ...notas]; persistir("notas", notas); editando = id; location.hash = "nota-" + id; }
   else if (b.id === "n-copiar") copiar(n.c); else if (b.id === "n-may") copiar(mayusculas(n.c));
   else if (b.id === "n-min") { n.c = minusculas(n.c); persistir("notas", notas); nota(n); aviso("Revisa siglas y nombres propios"); }
@@ -309,6 +332,8 @@ document.addEventListener("input", ev => {
   else if (e.id === "anot") { anot[c.id] = e.value; persistir("anot", anot); }
   else if (n && e.id === "n-t") { n.t = e.value; persistir("notas", notas); }
   else if (n && e.id === "n-c") { n.c = e.value; altoNota(); persistir("notas", notas); }
+  else if (e.dataset.hecho) { const o = hecho[procActual().id]; if (e.checked) o[e.dataset.hecho] = true; else delete o[e.dataset.hecho]; }
+  else if (procActual() && e.id.startsWith("p-")) { pac[e.id.slice(2)] = e.value; pintarProc(procActual()); }
   else if (c && e.id.startsWith("p-")) { pac[e.id.slice(2)] = e.value; pintar(c); }
   else if (c && e.id.startsWith("x-")) { const k = e.id.slice(2), x = ext[c.id];
     if (k === "ok") x.ok = e.checked;
