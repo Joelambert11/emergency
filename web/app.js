@@ -6,6 +6,10 @@ const guardar = (k, v) => { try { localStorage.setItem("urg-" + k, JSON.stringif
 const cargar = (k, d) => { try { return JSON.parse(localStorage.getItem("urg-" + k)) ?? d; } catch { return d; } };
 /* Se conserva en el dispositivo: favoritos, notas, anotaciones, revisiones. Los datos del paciente viven solo en memoria. */
 let fav = cargar("fav", []), notas = cargar("notas", PLANTILLAS), anot = cargar("anot", {}), rev = cargar("rev", {});
+/* Joe dio por revisadas el 29/12/2026 las herramientas que existían ese día. Toda herramienta nueva, o que cambie su cálculo, va en SIN_REVISAR hasta que la revise.
+   rev guarda lo que se marca en el dispositivo: una fecha, o "" si se quitó la revisión. */
+const REVISION = "29/12/2026", SIN_REVISAR = [];
+const revisada = c => rev[c.id] ?? (SIN_REVISAR.includes(c.id) ? "" : REVISION);
 let libretas = cargar("libretas", []);
 let gas = "", rep = "", repMay = cargar("rep-may", true);
 let pac = {}, sel = {}, ext = {}, ruta = {}, borrar = null, reloj;
@@ -67,8 +71,9 @@ const resumen = (c, e) => coma([`${c.n}: ${e.res.valor}${e.res.unidad.startsWith
   ...c.items.map(i => `- ${i.txt}: ${i.ops[e.idx[i.id]][1]}`), ...(e.res.filas ?? []).map(f => `- ${f[0]}: ${f[1]}${c.tipo ? ` (${f[2]})` : ""}`)].join("\n"));
 
 function pintar(c) {
-  $("#estado").textContent = rev[c.id] ? "Revisada por ti el " + rev[c.id] : "Borrador: pendiente de tu revisión clínica";
-  $("#revisar").textContent = rev[c.id] ? "Quitar revisión" : "Marcar como revisada";
+  $("#estado").classList.toggle("hecha", !!revisada(c));
+  $("#estado").textContent = revisada(c) ? "Revisada por Joe el " + revisada(c) : "Borrador: pendiente de revisión clínica";
+  $("#revisar").textContent = revisada(c) ? "Quitar revisión" : "Marcar como revisada";
   V.querySelector("[data-txt]").textContent = fav.includes(c.id) ? "★ En favoritos" : "☆ Agregar a favoritos";
   if (c.tipo === "algoritmo") return algoritmo(c);
   if (c.tipo === "infusion") { const d = INFUSIONES[+ext[c.id].droga || 0]; $("#u-dosis").textContent = `Dosis (${d.u})`; $("#u-masa").textContent = `Cantidad en la mezcla (${d.m})`; }
@@ -153,11 +158,11 @@ function pintarReporte() {
 }
 /* Cada ajuste nuevo es una sección más de esta pantalla. */
 function ajustes() {
-  titulo("Ajustes"); const hechas = CALCS.filter(c => rev[c.id]).length, faltan = CALCS.filter(c => !rev[c.id]);
+  titulo("Ajustes"); const hechas = CALCS.filter(revisada).length, faltan = CALCS.filter(c => !revisada(c));
   V.innerHTML = `<h2>Pantalla</h2><div class="ops">${TEMAS.map(([k, n]) => `<button data-asp="tema" data-v="${k}" aria-pressed="${apar.tema === k}">${n}</button>`).join("")}</div>
   <h2>Color</h2><div class="ops">${COLORES.map(([k, n]) => `<button data-asp="color" data-v="${k}" aria-pressed="${apar.color === k}">${n}</button>`).join("")}</div>
   <h2>Texto del reportador</h2><div class="ops"><button data-may="si" aria-pressed="${repMay}">MAYÚSCULAS</button><button data-may="no" aria-pressed="${!repMay}">Normal</button></div>
-  <h2>Revisión clínica</h2><p>${hechas} de ${CALCS.length} herramientas revisadas por ti.</p>${faltan.length ? `<details><summary>Ver pendientes</summary>${lista(faltan)}</details>` : ""}
+  <h2>Revisión clínica</h2><p>${hechas} de ${CALCS.length} herramientas revisadas por Joe.</p>${faltan.length ? `<details><summary>Ver pendientes</summary>${lista(faltan)}</details>` : ""}
   <h2>Copia de seguridad</h2><p class="mut">Incluye libretas, notas, anotaciones, favoritos y revisiones. Cópiala y guárdala en otro lugar; para restaurar, pégala aquí.</p><textarea id="copia" aria-label="Copia de seguridad"></textarea><div class="acc"><button id="exportar">Copiar respaldo</button><button id="importar">Restaurar lo pegado</button></div>
   <h2>Acerca de</h2><p class="mut credito">Creado por Joe A. Lambert con ❤️ y mucho ☕️</p>`;
 }
@@ -188,7 +193,7 @@ document.addEventListener("click", ev => {
   else if (b.id === "volver" && location.hash === "#ajustes") location.hash = antes && antes !== "ajustes" ? antes : "inicio";
   else if (b.id === "volver") { const s = c && c.sis[0]; location.hash = n ? trasNota() : libActual() ? "notas" : s && antes === "sis-" + s ? antes : antes && antes !== location.hash.slice(1) && !/^(calc|nota)-/.test(antes) ? antes : "inicio"; }
   else if (d.nuevo) { pac = {}; sel = {}; ext = {}; ruta = {}; rep = ""; gas = ""; pagina(); aviso("Datos del paciente borrados"); }
-  else if (b.id === "revisar") { if (rev[c.id]) delete rev[c.id]; else rev[c.id] = new Date().toLocaleDateString("es-CO"); persistir("rev", rev); pintar(c); }
+  else if (b.id === "revisar") { rev[c.id] = revisada(c) ? "" : new Date().toLocaleDateString("es-CO"); persistir("rev", rev); pintar(c); }
   else if (d.crear !== undefined) { const id = "n" + Date.now().toString(36); notas = [{ id, t: "", c: "", lib: d.crear }, ...notas]; persistir("notas", notas); editando = id; location.hash = "nota-" + id; }
   else if (b.id === "n-copiar") copiar(n.c); else if (b.id === "n-may") copiar(mayusculas(n.c));
   else if (b.id === "n-min") { n.c = minusculas(n.c); persistir("notas", notas); nota(n); aviso("Revisa siglas y nombres propios"); }

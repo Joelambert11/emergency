@@ -12,4 +12,4 @@ Webapp para adultos: scores, dosis, infusiones, algoritmos y notas, por sistemas
 - Pruebas: `node --test pruebas/formulas.test.js pruebas/scores.test.js`
 
 Los datos del paciente no se guardan. Notas y favoritos quedan solo en el dispositivo.
-Todo el contenido es borrador hasta su revisión clínica. No subas datos de pacientes ni material con derechos de autor.
+Las herramientas existentes el 29/12/2026 figuran como revisadas por Joe. Las nuevas, o las que cambien su cálculo, se agregan a `SIN_REVISAR` en `web/app.js` y quedan como borrador hasta su revisión clínica. No subas datos de pacientes ni material con derechos de autor.

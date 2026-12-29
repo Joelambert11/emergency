@@ -34,7 +34,7 @@ fieldset{border:0;padding:0;margin:18px 0}legend{font-weight:700;padding:0;margi
 .res .n.txt{font-size:28px}
 .res .t{font-size:18px;font-weight:700}.ok .t{color:var(--ok)}.medio .t{color:var(--medio)}.info .t{color:var(--ac)}.alto .t{color:var(--alto)}.error{color:var(--alto)}
 .dato{display:grid;grid-template-columns:1fr auto;gap:0 12px;padding:10px 0;border-top:1px solid var(--lin)}.dato span{grid-column:1/-1}
-ul{padding-left:20px;margin:10px 0}.borrador{color:var(--medio);font-size:14px}
+ul{padding-left:20px;margin:10px 0}.borrador{color:var(--medio);font-size:14px}.borrador.hecha{color:var(--ok)}
 .acc{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.check{display:flex;gap:10px;align-items:center;font-size:16px;color:var(--ink);margin:12px 0}.check input{width:24px;min-height:24px;margin:0;accent-color:var(--ac)}
 .paso{color:var(--mut);padding:6px 0;border-bottom:1px solid var(--lin)}
 #aviso{position:fixed;z-index:3;bottom:calc(72px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 16px;font-weight:600}#aviso:empty{display:none}
