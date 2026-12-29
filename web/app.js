@@ -94,7 +94,8 @@ function algoritmo(c) {
 /* Cada nota va en una libreta (lib) o en ninguna. Los sistemas son libretas fijas; las demás las crea la persona. */
 const porNombre = (a, b) => a.localeCompare(b, "es", { numeric: true });
 const FIJAS = SISTEMAS.map(([id, n]) => ({ id, n, fija: true }));
-const todasLib = () => [...FIJAS, ...libretas].sort((a, b) => porNombre(a.n, b.n));
+const letras = t => t.replace(/^[^\p{L}\d]+/u, "") || t; // un emoji o símbolo inicial no altera el orden alfabético
+const todasLib = () => [...FIJAS, ...libretas].sort((a, b) => porNombre(letras(a.n), letras(b.n)));
 /* Pasa datos anteriores (nota con sistema y libreta) a una sola libreta; si tenía ambas, queda la libreta propia. */
 function unificar() {
   const igual = new Map(libretas.map(l => [l.id, FIJAS.find(f => norm(f.n) === norm(l.n))?.id]));
@@ -110,8 +111,9 @@ const grupo = (t, ns, conLib) => ns.length ? `<h2>${t}</h2>${filasNotas(ns, conL
 let abiertos = cargar("notas-abiertas", []);
 const plegable = ({ id, n, fija }) => { const ns = enLibreta(id), g = id || "sin-lib"; return fija && !ns.length ? "" : `<details class="plegable" data-grupo="${g}"${abiertos.includes(g) ? " open" : ""}><summary>${esc(n)}<span>${ns.length}</span></summary>${filasNotas(ns)}<div class="acc"><button data-crear="${id}">Nueva nota aquí</button>${fija ? "" : `<button data-ir="libreta-${id}">Editar libreta</button>`}</div></details>`; };
 function listaNotas() {
-  titulo("Notas", false);
+  titulo("Plantillas, planes y manejos", false);
   V.innerHTML = `<input id="buscar-nota" type="search" placeholder="Buscar en mis notas" aria-label="Buscar en mis notas"><div class="acc"><button class="pri" data-crear="">Nueva nota</button></div>
+  <div class="nueva"><input id="l-nueva" maxlength="60" placeholder="Nombre de la libreta" aria-label="Nombre de la nueva libreta"><button id="crear-lib">Crear libreta</button></div>
   <div id="notas-res"></div><p class="mut">Se guardan en este dispositivo; el respaldo está en Ajustes. No escribas datos de pacientes.</p>`;
   pintarNotas("");
 }
@@ -119,8 +121,7 @@ function pintarNotas(q) {
   const t = norm(q).split(/\s+/).filter(Boolean);
   if (t.length) { const h = notas.filter(n => { const s = norm([n.t, n.c, nomLib(n)].join(" ")); return t.every(w => s.includes(w)); });
     $("#notas-res").innerHTML = grupo("Resultados", h, true) || `<p class="mut">Sin resultados.</p>`; return; }
-  $("#notas-res").innerHTML = `<h2>Libretas</h2>${todasLib().map(plegable).join("")}${plegable({ id: "", n: "Sin libreta", fija: true })}
-  <div class="nueva"><input id="l-nueva" maxlength="60" placeholder="Nombre de la libreta" aria-label="Nombre de la nueva libreta"><button id="crear-lib">Crear libreta</button></div>`;
+  $("#notas-res").innerHTML = `<h2>Libretas</h2>${todasLib().map(plegable).join("")}${plegable({ id: "", n: "Sin libreta", fija: true })}`;
 }
 function libreta(l) {
   titulo("Editar libreta");
@@ -198,7 +199,7 @@ document.addEventListener("click", ev => {
   else if (d.ir) location.hash = d.ir;
   else if (b.id === "crear-lib") { const t = $("#l-nueva").value.trim();
     if (!t) aviso("Escribe el nombre de la libreta"); else if (todasLib().some(l => norm(l.n) === norm(t))) aviso("Ya existe una libreta con ese nombre");
-    else { const id = "l" + Date.now().toString(36); libretas = [...libretas, { id, n: t }]; persistir("libretas", libretas); pintarNotas(""); aviso("Libreta creada"); } }
+    else { const id = "l" + Date.now().toString(36); libretas = [...libretas, { id, n: t }]; persistir("libretas", libretas); pintarNotas(""); $("#l-nueva").value = ""; aviso("Libreta creada"); } }
   else if (b.id === "l-borrar") { const l = libActual(); if (borrar !== l.id) { borrar = l.id; b.textContent = "Tocar otra vez para eliminar"; }
     else { notas = notas.map(x => x.lib === l.id ? { ...x, lib: "" } : x); libretas = libretas.filter(x => x !== l); persistir("notas", notas); persistir("libretas", libretas); location.hash = "notas"; } }
   else if (b.id === "exportar") { const t = JSON.stringify({ fav, libretas, notas, anot, rev }); $("#copia").value = t; copiar(t); }
