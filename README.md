@@ -4,11 +4,11 @@ Webapp para adultos: scores, dosis, infusiones, algoritmos y notas, por sistemas
 
 - `web/datos.js`: contenido clínico y fórmulas. Aquí se agregan calculadoras.
 - `web/scores.js`: 100 scores en formato compacto.
-- `web/gases.js`: lector e intérprete de gases, y ventilación mecánica.
+- `web/gases.js`: intérprete de gases, que usa la herramienta Gases arteriales de `web/paraclinica.js`, y ventilación mecánica.
 - `web/reportes.js`: nombres de exámenes y reglas del reportador.
 - `web/app.js`, `web/estilos.css`, `web/index.html`: interfaz.
 - `web/paraclinica.js`: pestaña Paraclínica: gases arteriales y venosos, y hemodinamia por ecocardiografía.
-- `web/procedimientos.js`: pestaña Procedimientos, listas de SIR y CVC.
+- `web/procedimientos.js`: pestaña Procedimientos, listas de SIR, CVC, tubo de tórax, toracocentesis, paracentesis, punción lumbar y cardioversión.
 - `web/config.js`: proyecto de Supabase para las cuentas. Solo la clave pública.
 - `web/cuentas.js`: entrada con usuario y contraseña, y sincronización. Crear una cuenta: en Supabase, Authentication, Users, Add user, con el correo `usuario@emergency.jlamber29.workers.dev` y "Auto Confirm User". `supabase/tablas.sql` crea la tabla.
 - `web/sw.js`: uso sin conexión. Sube `VERSION` en cada publicación.

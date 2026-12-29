@@ -47,7 +47,7 @@ test("fórmulas con valores conocidos", () => {
   assert.equal(ev("meld", {}, { sexo: "M", creat: "1", na: "137", alb: "3,5" }, { bili: "1", inr: "1", dial: "No" }).res.valor, 6); assert.equal(ev("cad", {}, { ph: "6,9", hco3: "12" }, { men: "Alerta" }).res.valor, "Grave");
 });
 test("gases: Bogotá por defecto y nivel del mar", () => {
-  assert.equal(gas({ ph: 7.43, pco2: 33, po2: 66, fio2: 21 }).nivel, "ok"); assert.match(gas({ ph: 7.43, pco2: 33 }).filas[0][1], /Bogotá/);
+  assert.equal(gas({ ph: 7.43, pco2: 33, po2: 66, fio2: 21 }).nivel, "ok"); assert.match(gas({ ph: 7.43, pco2: 33 }).filas.find(f => f[0] === "Referencia")[1], /Bogotá/);
   assert.equal(gas({ lugar: NM, ph: 7.40, pco2: 40, hco3: 24, po2: 95, fio2: 21, edad: 30 }).nivel, "ok");
   assert.equal(gas({ ph: 7.40, pco2: 42 }).valor, "Acidosis respiratoria"); assert.equal(gas({ lugar: NM, ph: 7.40, pco2: 42 }).valor, "Sin trastorno evidente");
   assert.equal(gas({ lugar: NM, ph: 7.45, pco2: 33 }).valor, "Alcalosis respiratoria");
@@ -65,7 +65,7 @@ test("gases: trastornos y compensación", () => {
 test("Berlín clasifica con la PaFi ajustada en Bogotá", () => {
   const q = (po2, lugar) => ev("berlin", {}, { po2: String(po2), fio2: "50", peep: "8", ...(lugar ? { lugar } : {}) }).res;
   assert.match(q(120).titulo, /moderado/); assert.equal(q(120).valor, 177); assert.equal(q(120).filas[0][1], "240"); assert.match(q(120, NM).titulo, /leve/); assert.deepEqual(q(120, NM).filas, []);
-  const g = l => gas({ lugar: l, ph: 7.4, pco2: 35, po2: 65, fio2: 50 }).filas.find(x => /Berlín|^PaFi$/.test(x[0])); assert.match(g("Bogotá")[2], /grave/); assert.match(g(NM)[2], /moderado/);
+  const g = l => gas({ lugar: l, ph: 7.4, pco2: 35, po2: 65, fio2: 50 }).filas.find(x => /Berlín/.test(x[2])); assert.match(g("Bogotá")[2], /grave/); assert.match(g(NM)[2], /moderado/);
 });
 test("lector de gases", () => {
   const d = t => leerGases(t).datos;
@@ -111,8 +111,8 @@ test("hemodinamia por eco: mismo caso que Appcardio", () => {
   assert.ok(ev("ecohemo").error.length); assert.ok(ev("ecohemo", {}, { tas: "60", tad: "80" }).error.length); assert.ok(ev("ecohemo", {}, {}, { cesp: "10", cins: "15" }).error.length); assert.ok(ev("ecohemo", {}, {}, { e: "0.8", elat: "10" }).error.length);
 });
 
-test("gases arteriales y venosos: caso de la hoja de referencia", () => {
-  const q = (p, x = {}) => ev("gasesav", {}, p, x), fila = (o, n) => o.res.filas.find(f => f[0] === n), num = (o, n) => parseFloat(fila(o, n)[1]);
+test("gases arteriales: caso de la hoja de referencia", () => {
+  const q = (p, x = {}) => ev("gases", {}, p, x), fila = (o, n) => o.res.filas.find(f => f[0] === n), num = (o, n) => parseFloat(fila(o, n)[1]);
   const p = { fio2: "50", po2: "40", pco2: "22", hco3: "5.5", na: "141", cl: "116", fr: "16" }, x = { sao2: "90", svo2: "80", pvo2: "42", pvco2: "44", hb: "12" }, o = q(p, x);
   for (const [n, v, t] of [["SaO₂/FiO₂", 180], ["PaO₂/FiO₂", 80], ["PaO₂/FiO₂ ajustada", 59], ["PAO₂ alveolar", 232], ["Gradiente alvéolo-arterial", 192], ["Contenido arterial (CaO₂)", 14.6], ["Contenido venoso (CvO₂)", 13], ["Diferencia arteriovenosa de O₂", 1.6], ["Extracción de O₂", 11], ["Diferencia venoarterial de CO₂", 22], ["ΔPCO₂ / diferencia a-v de O₂", 13.7, 0.1], ["Anión gap", 19.5], ["Delta-delta", 0.45], ["Winter a nivel del mar", 14], ["FR estimada", 27]]) cerca(num(o, n), v, t);
   assert.match(fila(o, "Coherencia de la muestra")[1], /7\d/); assert.match(fila(o, "PaCO₂ esperada")[1], /^11 a 15/);
@@ -124,14 +124,26 @@ test("gases arteriales y venosos: caso de la hoja de referencia", () => {
   assert.match(q({ pco2: "35" }, { pvco2: "40", sao2: "95", svo2: "80", hb: "10" }).res.conducta[0], /microcirculatoria/);
   assert.ok(q({}).error.length); assert.ok(q({}, { sao2: "80", svo2: "90" }).error.length); assert.ok(q({ po2: "200", fio2: "21", pco2: "33" }).error.length);
   // Hereda el gasto del eco solo si no se escribió
-  const c = C("gasesav"), e = { ecohemo: { dtsvi: "20", itv: "18" } }; assert.deepEqual(c.hereda({}, e, { fc: "80" }), { gc: "4.52", eco: "si" }); assert.deepEqual(c.hereda({ gc: "6" }, e, { fc: "80" }), {}); assert.deepEqual(c.hereda({}, {}, {}), {});
+  const c = C("gases"), e = { ecohemo: { dtsvi: "20", itv: "18" } }; assert.deepEqual(c.hereda({}, e, { fc: "80" }), { gc: "4.52", eco: "si" }); assert.deepEqual(c.hereda({ gc: "6" }, e, { fc: "80" }), {}); assert.deepEqual(c.hereda({}, {}, {}), {});
 });
 
 test("procedimientos: catálogo y cálculos", () => {
   const { PROCS } = require("../web/procedimientos.js"), v = (id, p, n) => PROCS.find(c => c.id === id).calc(p).find(f => f[0] === n)[1];
-  for (const c of PROCS) { assert.ok(c.lim && c.refs.length && c.pide, c.id); for (const s of c.sig) assert.ok(C(s), s); for (const [t, k, xs] of c.sec) assert.ok(t && ["lista", "pasos", "texto"].includes(k) && xs.length, t); assert.deepEqual(c.calc({}), []); }
+  for (const c of PROCS) { assert.ok(c.lim && c.refs.length, c.id); for (const k of c.campos) assert.ok(k === "sexo" || D.CAMPOS[k], k); for (const s of c.sig) assert.ok(C(s), s); for (const [t, k, xs] of c.sec) assert.ok(t && ["lista", "pasos", "texto"].includes(k) && xs.length, t); if (c.pide) assert.deepEqual(c.calc({}), []); else assert.ok(c.calc({}).length); }
   const h = { sexo: "M", peso: 90, talla: 175 }; // ideal 70,6 kg
   assert.equal(v("sir", h, "Etomidato"), "27 mg"); assert.equal(v("sir", h, "Rocuronio"), "85 mg"); assert.equal(v("sir", h, "Succinilcolina"), "135 mg"); assert.equal(v("sir", h, "Ketamina"), "71 a 141 mg"); assert.equal(v("sir", h, "Volumen corriente"), "423 a 565 mL"); assert.equal(v("sir", h, "Profundidad inicial"), "23 cm");
   const bajo = { sexo: "F", peso: 40, talla: 165 }; assert.equal(v("sir", bajo, "Rocuronio"), "48 mg"); assert.equal(v("sir", bajo, "Volumen corriente"), "342 a 456 mL"); // dosis con peso real si es menor; volumen con peso predicho
   assert.equal(v("cvc", { talla: 170 }, "Subclavia derecha"), "15 cm"); assert.equal(v("cvc", { talla: 170 }, "Yugular derecha"), "17 cm"); assert.equal(v("cvc", { talla: 170 }, "Yugular izquierda"), "21 cm");
+  const L = p => v("toraco", p, "Criterios de Light"), base = { protp: 2, prots: 7, ldhp: 80, ldhs: 200, ldhn: 220 };
+  assert.equal(L(base), "Trasudado"); assert.equal(L({ ...base, protp: 4 }), "Exudado"); assert.equal(L({ ...base, ldhp: 160 }), "Exudado"); assert.equal(L({ protp: 2, prots: 7 }), "Incompleto");
+  assert.equal(v("para", { litros: 8 }, "Albúmina IV"), "48 a 64 g"); assert.equal(v("para", { litros: 5 }, "Albúmina IV"), "No de rutina"); assert.equal(v("para", { alb: 3, albasc: 1.9 }, "Gradiente (GASA)"), "1.1 g/dL");
+  const det = (id, p, n) => PROCS.find(c => c.id === id).calc(p).find(f => f[0] === n)[2]; assert.match(det("para", { alb: 3, albasc: 1.9 }, "Gradiente (GASA)"), /portal/); assert.match(det("para", { pmnasc: 250 }, "Neutrófilos"), /trata/); assert.match(det("para", { pmnasc: 249 }, "Neutrófilos"), /no cumple/);
+  assert.match(det("pl", { glulcr: 40, glus: 100 }, "Glucosa LCR/suero"), /LR 18/); assert.equal(v("pl", { leulcr: 20, hemlcr: 5000 }, "Leucocitos corregidos"), "10 a 15/µL"); assert.equal(v("pl", { leulcr: 2, hemlcr: 5000 }, "Leucocitos corregidos"), "0/µL");
+  assert.equal(v("cardiov", {}, "Fibrilación auricular"), "200 J"); assert.equal(v("cardiov", { peso: 80 }, "Propofol"), "40 a 80 mg"); assert.equal(v("cardiov", { peso: 80 }, "Etomidato"), "8 a 12 mg");
+});
+
+test("gases: lee saturación, hemoglobina y tipo de muestra", () => {
+  const a = leerGases("GASES ARTERIALES pH 7.38 pCO2 32 pO2 60 HCO3 19 SaO2 91.5 FiO2 21 % Hb 13.2 COHb 1.1"); assert.equal(a.so2, "91,5"); assert.equal(a.hb, "13,2"); assert.equal(a.datos.po2, "60"); assert.equal(a.datos.fio2, "21"); assert.ok(a.arterial && !a.venosa);
+  const v = leerGases("Gases venosos pCO2 44 pO2 38 SvO2 68"); assert.equal(v.so2, "68"); assert.ok(v.venosa && !v.arterial); assert.equal(leerGases("pH 7.4 pCO2 35 SpO2 90").so2, undefined);
+  const h = evaluar(C("gases"), {}, { ph: "7,42", pco2: "33", po2: "45", fio2: "21" }, {}).res; assert.equal(h.conducta.filter(x => /hipoxemia y busca/.test(x)).length, 1); assert.equal(h.filas.filter(x => x[0] === "PaO₂").length, 1);
 });

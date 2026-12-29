@@ -20,7 +20,9 @@ const leerGases = txt => {
   const t = String(txt).toLowerCase().replace(/₂/g, "2").replace(/₃/g, "3").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\ba?\s*37([.,]0)?\s*°?\s*c\b/g, " "), o = {};
   for (const k in LEE) { const m = new RegExp(`(?:${LEE[k]})${NUM}\\s*(kpa|%)?`).exec(t); if (!m) continue;
     let n = Number(m[1].replace(",", ".")); if (m[2] === "kpa") n = r(n * 7.50062); if (k === "fio2" && n <= 1) n = r(n * 100, 0); o[k] = String(n).replace(".", ","); }
-  return { datos: o, venosa: /venos/.test(t) };
+  /* Saturación y hemoglobina: van en campos distintos si la muestra es arterial o venosa. */
+  const uno = q => { const m = new RegExp(`(?:${q})${NUM}`).exec(t); return m ? m[1].replace(".", ",") : undefined; };
+  return { datos: o, so2: uno("(?<![a-z\\d])(?:s[av]?\\s?o2|saturacion(?: de (?:o2|oxigeno))?)(?![a-z])(?!\\s*\\/)"), hb: uno("(?<![a-z\\d])(?:t?hb|hemoglobina)(?![a-z\\d])"), venosa: /venos/.test(t), arterial: /arterial/.test(t) };
 };
 
 /* ---------- Interpretación ---------- */
@@ -86,10 +88,9 @@ const presiones = p => p.pplat !== undefined && p.peep !== undefined && p.pplat 
 const T = (id, n, sub, tags, campos, opc, extra, calc, lim, refs, x = {}) => CALCS.push({ id, n, sub, sis: ["vent", OTRO[id]].filter(Boolean), tags: "ventilador ventilacion mecanica " + tags, campos, opc, items: [], ...(extra.length ? { extra } : {}), calc: v => { const e = presiones(Object.fromEntries(campos.map(k => [k, v.p[k]]))); return e ? { error: e } : calc(v.p, v.x ?? {}); }, lim, refs, ...x });
 const PASIVO = "Solo es válido con el paciente pasivo, sin esfuerzo respiratorio, y con pausa inspiratoria. Si hay auto-PEEP, usa la PEEP total.";
 
-CALCS.push({ id: "gases", destaca: "gota", para: "gota", n: "Lector e intérprete de gases arteriales", sub: "Ácido-base, anión gap, compensación y oxigenación", sis: ["resp", "renal", "vent", "sepsis"], tags: "gasometria gasimetria agv ga acidosis alcalosis winter delta pafi bicarbonato ph pco2 po2 lactato bogota",
-  campos: ["lugar", "ph", "pco2", "po2", "fio2", "hco3", "na", "cl", "alb", "lact", "edad"], opc: ["po2", "fio2", "hco3", "na", "cl", "alb", "lact", "edad"], items: [], lector: true, pri: true, calc: v => interpretar(v.p), sig: ["vmpanel", "vmajuste", "berlin", "osm", "cad"],
-  lim: "Para sangre arterial. Bogotá usa pH 7,36 a 7,47, PaCO₂ 28 a 38, HCO₃ 18 a 25,6 y presión de 560 mmHg. Las reglas de compensación se derivaron a nivel del mar: en Bogotá se aplican sobre los valores locales, y eso es una extrapolación. No reemplaza la correlación clínica.",
-  refs: [BER, BOG, BOGT, ["Gases en adultos jóvenes a 1.605 m, con valores de Bogotá. Rev Colomb Anestesiol 2018;46:222", "https://www.redalyc.org/journal/1951/195159729007/"], BERLIN] });
+/* La herramienta "Gases arteriales" está en paraclinica.js y usa este intérprete. */
+const TEXTOS = { lim: "Bogotá usa pH 7,36 a 7,47, PaCO₂ 28 a 38, HCO₃ 18 a 25,6 y presión de 560 mmHg. Las reglas de compensación se derivaron a nivel del mar: en Bogotá se aplican sobre los valores locales, y eso es una extrapolación.",
+  refs: [BER, BOG, BOGT, ["Gases en adultos jóvenes a 1.605 m, con valores de Bogotá. Rev Colomb Anestesiol 2018;46:222", "https://www.redalyc.org/journal/1951/195159729007/"], BERLIN] };
 
 T("vmpanel", "Panel de ventilación mecánica", "Driving pressure, poder mecánico, distensibilidad y gases en un solo lugar", "todo mecanica pulmonar compliance elastancia resistencia proteccion", ["talla", "sexo", "modo", "vt", "fr", "peep", "pplat", "ppico", "flujo", "pco2", "po2", "fio2", "lugar"], ["modo", "ppico", "flujo", "pco2", "po2", "fio2"], [], p => {
   const w = pbw(p), k = p.vt / w, dp = p.pplat - p.peep, cst = p.vt / dp, mal = [], filas = [], F = (n, v, d, m) => { filas.push([n, v, d]); if (m) mal.push(m); };
@@ -154,6 +155,6 @@ CALCS.push({ id: "vmpresion", n: "Algoritmo: alarma de presión alta", sub: "Pic
   ntx: ["Sospecha neumotórax a tensión o intubación selectiva", "Verifica la profundidad del tubo. Si hay choque, descomprime sin esperar la imagen.", [], "alto"] },
   sig: ["vmtiempo", "vmdp", "gases"], lim: "Síntesis de práctica habitual, sin fuente individual: contrástala con el protocolo de tu servicio.", refs: [["Práctica habitual (regla DOPE); pendiente de tu fuente", ""]] });
 
-if (typeof module !== "undefined") module.exports = { interpretar, leerGases, REFGAS, bicarbonato };
-else { window.leerGases = leerGases; window.GASES = { interpretar, REFGAS, bicarbonato }; }
+if (typeof module !== "undefined") module.exports = { interpretar, leerGases, REFGAS, bicarbonato, TEXTOS };
+else { window.leerGases = leerGases; window.GASES = { interpretar, REFGAS, bicarbonato, TEXTOS }; }
 })(typeof module !== "undefined" ? require("./datos.js") : { CALCS });

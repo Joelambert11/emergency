@@ -25,6 +25,7 @@ const ICONOS = {
   flor: "M9.5 12a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M12 9.5a3.7 3.7 0 1 1 2.5 2.5a3.7 3.7 0 1 1-2.5 2.5a3.7 3.7 0 1 1-2.5-2.5a3.7 3.7 0 1 1 2.5-2.5",
   atardecer: "M12 9V3M15 6l-3 3-3-3M16 17a4 4 0 0 0-8 0M19.07 9.93l-1.41 1.41M2 17h2M20 17h2M22 21H2M4.93 9.93l1.41 1.41",
   cafe: "M10 2v2M14 2v2M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1M6 2v2",
+  libretaMas: "M12 7v6M9 10h6M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20",
   proc: "M9 3h6v4H9ZM15 5h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h3M9 14l2 2 4-4",
   papelera: "M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 11v6M14 11v6",
   onda: "M2 12h4l3-8 6 16 3-8h4",
@@ -54,6 +55,9 @@ const copiar = async t => { try { await navigator.clipboard.writeText(t); aviso(
 const norm = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const estrella = id => `<button class="estrella" data-fav="${id}" aria-pressed="${fav.includes(id)}" aria-label="Favorito">${linea("estrella")}</button>`;
 const lista = (cs, ico) => `<div class="lista">${cs.map(c => `<div class="fila${c.destaca ? " destacada" : ""}">${c.destaca || ico ? icono(c.destaca || c[ico]) : ""}<a href="#calc-${c.id}"><b>${c.n}</b><span class="mut">${c.sub}</span></a>${estrella(c.id)}</div>`).join("")}</div>`;
+/* "gasesav" se unió con "gases": conserva su estrella y sus anotaciones. */
+const unirGases = () => { fav = [...new Set(fav.map(id => id === "gasesav" ? "gases" : id))]; if (anot.gasesav) { const { gasesav, ...o } = anot; anot = { ...o, gases: o.gases && o.gases !== gasesav ? `${o.gases}\n\n${gasesav}` : gasesav }; } };
+if (fav.includes("gasesav") || anot.gasesav) { unirGases(); guardar("fav", fav); guardar("anot", anot); }
 const favs = () => fav.map(id => CALCS.find(c => c.id === id)).filter(Boolean);
 /* Títulos: las palabras de enlace van finas para que resalten las importantes. */
 const fino = t => esc(t).replace(/(?<= )(y|e|de|del|la|los|las|en|con|and) /g, "<i>$1</i>&nbsp;");
@@ -66,7 +70,7 @@ function inicio() {
   titulo("", false); $("#titulo").innerHTML = MARCA;
   V.innerHTML = `<div class="busca"><input id="buscar" type="search" placeholder="Buscar: dolor torácico, TEP, dosis…" aria-label="Buscar calculadora"><button class="limpiar" data-limpiar>Limpiar</button></div><div id="hallado"></div>
   <div id="portada"><a class="favs" href="#favoritos"><b>${linea("estrella")} Favoritos</b><span>${favs().length || "Ninguno"}</span></a><h2>Sistemas</h2><div class="sis">${SISTEMAS.filter(s => s[0] !== EN_PARA).map(([id, n]) => { const k = CALCS.filter(c => c.sis.includes(id)).length; return `<a href="#sis-${id}" class="${k ? "" : "vacio"}">${icono(id)}<b>${n}</b><span>${k ? k + (k > 1 ? " herramientas" : " herramienta") : "Por agregar"}</span></a>`; }).join("")}</div>
-  <p class="mut credito">Creado por Joe A. Lambert con ${linea("corazon", "amor")} y mucho ${linea("cafe", "café")} caliente</p></div>`;
+  <p class="mut credito">Creado por Joe A. Lambert con ${linea("corazon", "amor")} y mucho ${linea("cafe", "café")}</p></div>`;
 }
 function buscar(q) {
   const t = norm(q).split(/\s+/).filter(Boolean); $("#portada").hidden = !!t.length;
@@ -79,19 +83,19 @@ const campo = (k, opc) => LISTAS[k] ? `<label>${LISTAS[k][0]}${opc ? ", opcional
 
 /* Procedimientos: ver procedimientos.js. "hecho" guarda en memoria los renglones marcados. */
 let hecho = {};
-const listaProc = ps => `<div class="lista para">${ps.map(c => `<div class="fila">${icono(c.ico)}<a href="#proc-${c.id}"><b>${c.n}</b><span class="mut">${c.sub}</span></a></div>`).join("")}</div>`;
+const listaProc = ps => `<div class="lista para">${[...ps].sort((a, b) => !!b.destaca - !!a.destaca || porNombre(a.n, b.n)).map(c => `<div class="fila${c.destaca ? " destacada" : ""}">${icono(c.ico)}<a href="#proc-${c.id}"><b>${c.n}</b><span class="mut">${c.sub}</span></a></div>`).join("")}</div>`;
 function procedimiento(c) {
   titulo(c.n); const m = hecho[c.id] ??= {};
   V.innerHTML = `<p class="mut">${c.sub}</p><div class="campos">${c.campos.map(k => campo(k)).join("")}</div><div id="proc-res" aria-live="polite"></div>` + coma(c.sec.map(([t, tipo, xs, niv], i) => `<section class="proc ${niv ?? ""}"><h2>${t}</h2>${tipo === "texto" ? `<ul>${xs.map(x => `<li>${x}</li>`).join("")}</ul>`
     : xs.map((x, k) => `<label class="marca-paso"><input type="checkbox" data-hecho="${i}-${k}"${m[`${i}-${k}`] ? " checked" : ""}>${tipo === "pasos" ? `<b>${k + 1}</b>` : ""}<span>${x}</span></label>`).join("")}</section>`).join("")) +
-    `<div class="acc centro"><button data-desmarcar="${c.id}">Desmarcar todo</button><button data-nuevo="1">Borrar datos del paciente</button></div><h2>Herramientas relacionadas</h2>${lista(c.sig.map(id => CALCS.find(x => x.id === id)))}
+    `<div class="acc centro"><button data-desmarcar="${c.id}">Desmarcar todo</button><button data-nuevo="1">Borrar datos del paciente</button></div>${c.sig.length ? `<h2>Herramientas relacionadas</h2>${lista(c.sig.map(id => CALCS.find(x => x.id === id)))}` : ""}
   <h2>Limitaciones</h2><p>${c.lim}</p><h2>Fuentes</h2><ul>${c.refs.map(([t, u]) => `<li><a href="${u}" target="_blank" rel="noopener">${t}</a></li>`).join("")}</ul>`;
   for (const k of c.campos) $("#p-" + k).value = pac[k] || ""; pintarProc(c);
 }
 function pintarProc(c) {
   const p = {}, mal = []; for (const k of c.campos) if (k === "sexo") p.sexo = pac.sexo || undefined; else { const [n, u, a, b] = CAMPOS[k], v = leer(pac[k], a, b); if (v === null) mal.push(`${n}: escribe un valor entre ${a} y ${b} ${u}.`); else p[k] = v; }
   const f = mal.length ? [] : c.calc(p);
-  $("#proc-res").innerHTML = mal.length ? `<div class="res error"><p>${mal.join(" ")}</p></div>` : f.length ? coma(`<div class="res info">${f.map(x => `<div class="dato"><b>${x[0]}</b><b>${x[1]}</b><span class="mut">${x[2]}</span></div>`).join("")}</div>`) : `<p class="mut">${c.pide}</p>`;
+  $("#proc-res").innerHTML = mal.length ? `<div class="res error"><p>${coma(mal.join(" "))}</p></div>` : f.length ? coma(`<div class="res info">${f.map(x => `<div class="dato"><b>${x[0]}</b><b>${x[1]}</b><span class="mut">${x[2]}</span></div>`).join("")}</div>`) : `<p class="mut">${c.pide}</p>`;
 }
 
 function calculadora(c) {
@@ -135,10 +139,14 @@ function pintar(c) {
 }
 /* Un gas pegado reemplaza al anterior: lo que no traiga queda vacío para no mezclar muestras. */
 function leerPegado(c, t) {
-  gas = t; const { datos, venosa } = leerGases(t), ks = Object.keys(datos); if (!ks.length) { $("#g-leido").textContent = t.trim() ? "No reconocí ningún valor. Escríbelos abajo." : ""; return; }
+  gas = t; const { datos, so2, hb, venosa, arterial } = leerGases(t), x = ext[c.id], poner = (id, v) => { if (v === undefined) delete x[id]; else x[id] = v; const e = $("#x-" + id); if (e) e.value = v ?? ""; };
+  /* Muestra solo venosa: va a los campos venosos y no toca los arteriales. */
+  if (venosa && !arterial && (datos.pco2 || datos.po2 || so2)) { poner("pvco2", datos.pco2); poner("pvo2", datos.po2); poner("svo2", so2); if (hb) poner("hb", hb);
+    $("#g-leido").textContent = `Muestra venosa. Leí ${[["PvCO₂", datos.pco2], ["PvO₂", datos.po2], ["saturación venosa", so2], ["hemoglobina", hb]].filter(q => q[1]).map(q => q.join(" ")).join(", ")}. Debe ser central o mixta. Compara con el original.`; pintar(c); return; }
+  const ks = Object.keys(datos); if (!ks.length) { $("#g-leido").textContent = t.trim() ? "No reconocí ningún valor. Escríbelos abajo." : ""; return; }
   for (const k of ["ph", "pco2", "po2", "hco3", "na", "cl", "lact"]) delete pac[k];
-  Object.assign(pac, datos); for (const k of c.campos) if (!LISTAS[k]) $("#p-" + k).value = pac[k] ?? "";
-  $("#g-leido").textContent = `${venosa ? "Parece una muestra venosa: esta herramienta es para sangre arterial. " : ""}Leí ${ks.map(k => `${CAMPOS[k][0]} ${datos[k]}`).join(", ")}. Compara con el original.`; pintar(c);
+  Object.assign(pac, datos); poner("sao2", so2); if (hb) poner("hb", hb); for (const k of c.campos) if (!LISTAS[k]) $("#p-" + k).value = pac[k] ?? "";
+  $("#g-leido").textContent = `${venosa ? "El texto menciona sangre venosa: revisa que los datos sean arteriales. " : ""}Leí ${[...ks.map(k => `${CAMPOS[k][0]} ${datos[k]}`), ...(so2 ? [`SaO₂ ${so2}`] : []), ...(hb ? [`hemoglobina ${hb}`] : [])].join(", ")}. Compara con el original.`; pintar(c);
 }
 function algoritmo(c) {
   const pasos = ruta[c.id] ??= []; let id = "ini", h = "";
@@ -189,6 +197,17 @@ function confirmar(pregunta, detalle, boton, hacer) {
   d.addEventListener("click", ev => { const b = ev.target.closest("button"); if (b) d.close(b.value); else if (ev.target === d) d.close("no"); });
   d.addEventListener("close", () => { d.remove(); if (d.returnValue === "si") hacer(); }); document.body.append(d); d.showModal();
 }
+/* Ventana flotante para ponerle nombre a una libreta nueva. */
+function crearLibreta() {
+  const d = document.createElement("dialog"); d.setAttribute("aria-labelledby", "conf-t");
+  d.innerHTML = `${icono("libretaMas")}<h2 id="conf-t">Nueva libreta</h2><form><input id="l-nueva" maxlength="60" placeholder="Nombre de la libreta" aria-label="Nombre de la libreta" autocomplete="off" autofocus><p class="error" role="alert"></p><div class="acc"><button type="button">Cancelar</button><button class="pri">Crear</button></div></form>`;
+  d.addEventListener("click", ev => { if (ev.target === d || ev.target.closest("button[type=button]")) d.close(); });
+  d.addEventListener("close", () => d.remove());
+  d.addEventListener("submit", ev => { ev.preventDefault(); ev.stopPropagation(); const t = d.querySelector("input").value.trim(), mal = !t ? "Escribe el nombre de la libreta." : todasLib().some(l => norm(l.n) === norm(t)) ? "Ya existe una libreta con ese nombre." : "";
+    if (mal) { d.querySelector(".error").textContent = mal; d.querySelector("input").focus(); return; }
+    const id = "l" + Date.now().toString(36); libretas = [...libretas, { id, n: t }]; persistir("libretas", libretas); d.close(); pintarNotas(""); V.querySelector(`[data-grupo="${id}"]`)?.scrollIntoView({ block: "center" }); aviso("Libreta creada"); });
+  document.body.append(d); d.showModal();
+}
 const filasNotas = (ns, conLib) => `<div class="lista">${[...ns].sort((a, b) => !a.t.trim() - !b.t.trim() || porNombre(letras(a.t), letras(b.t))).map(n => `<div class="fila"><a href="#nota-${n.id}"><b>${esc(n.t || "Sin título")}</b>${conLib ? `<span class="mut">${esc(nomLib(n) ?? "")}</span>` : ""}</a><button class="estrella" data-eliminar="${n.id}" aria-label="Eliminar ${esc(n.t || "nota sin título")}">${linea("papelera")}</button></div>`).join("")}</div>`;
 const grupo = (t, ns, conLib) => ns.length ? `<h2>${t}</h2>${filasNotas(ns, conLib)}` : "";
 /* Libreta desplegable; se recuerda en el dispositivo cuáles quedaron abiertas. */
@@ -197,14 +216,13 @@ const plegable = ({ id, n, fija }) => { const ns = enLibreta(id); return `<detai
 function listaNotas() {
   titulo("Plantillas, planes y manejos", false, "libreta");
   V.innerHTML = `<div class="busca"><input id="buscar-nota" type="search" placeholder="Buscar nota: TEP, embolia…" aria-label="Buscar en mis notas"><button class="limpiar" data-limpiar>Limpiar</button></div>
-  <div class="nueva"><input id="l-nueva" maxlength="60" placeholder="Nombre de la libreta" aria-label="Nombre de la nueva libreta"><button id="crear-lib">Crear libreta</button></div>
   <div id="notas-res"></div><p class="mut">${cuentas?.sesion() ? "Se guardan en este dispositivo y en tu cuenta." : "Se guardan en este dispositivo; el respaldo está en Ajustes."} No escribas datos de pacientes.</p>`;
   pintarNotas("");
 }
 function pintarNotas(q) {
   if (/[\p{L}\d]/u.test(q)) { const tit = notas.filter(n => coincide(n.t, q)), otras = notas.filter(n => !tit.includes(n) && coincide([n.t, n.c, nomLib(n)].join(" \n "), q));
     $("#notas-res").innerHTML = grupo("En el título", tit, true) + grupo("En el texto o la libreta", otras, true) || `<p class="mut">Sin resultados.</p>`; return; }
-  $("#notas-res").innerHTML = `<h2>Libretas</h2>${todasLib().map(plegable).join("")}<a class="plegable papelera" href="#papelera">${icono("papelera")}<b>Papelera</b><span>${papelera.length}</span></a>`;
+  $("#notas-res").innerHTML = `<div class="cab"><h2>Libretas</h2><button id="crear-lib" aria-label="Crear libreta" title="Crear libreta">${linea("libretaMas")}</button></div>${todasLib().map(plegable).join("")}<a class="plegable papelera" href="#papelera">${icono("papelera")}<b>Papelera</b><span>${papelera.length}</span></a>`;
 }
 function libreta(l) {
   titulo("Editar libreta", true, "libreta");
@@ -253,7 +271,7 @@ function ajustes() {
   V.innerHTML = `${cuentaHtml()}<h2>Pantalla</h2><div class="ops">${TEMAS.map(([k, n]) => `<button data-asp="tema" data-v="${k}" aria-pressed="${apar.tema === k}">${n}</button>`).join("")}</div>
   <h2>Color</h2><div class="ops">${COLORES.map(([k, n, i]) => `<button data-asp="color" data-v="${k}" aria-pressed="${apar.color === k}">${linea(i)} ${n}</button>`).join("")}</div>
   <h2>Copia de seguridad</h2><p class="mut">Incluye libretas, notas, anotaciones y favoritos. Cópiala y guárdala en otro lugar; para restaurar, pégala aquí.</p><textarea id="copia" aria-label="Copia de seguridad"></textarea><div class="acc"><button id="exportar">Copiar respaldo</button><button id="importar">Restaurar lo pegado</button></div>
-  <h2>Acerca de</h2><p class="mut credito">Creado por Joe A. Lambert con ${linea("corazon", "amor")} y mucho ${linea("cafe", "café")} caliente</p>`;
+  <h2>Acerca de</h2><p class="mut credito">Creado por Joe A. Lambert con ${linea("corazon", "amor")} y mucho ${linea("cafe", "café")}</p>`;
 }
 const calcActual = () => CALCS.find(c => location.hash === "#calc-" + c.id), notaActual = () => notas.find(n => location.hash === "#nota-" + n.id), libActual = () => libretas.find(l => location.hash === "#libreta-" + l.id);
 const procActual = () => PROCS.find(c => location.hash === "#proc-" + c.id);
@@ -263,7 +281,7 @@ function pagina() {
   const h = location.hash.slice(1), c = calcActual(), n = notaActual(), l = libActual(), s = SISTEMAS.find(x => h === "sis-" + x[0]); borrar = null;
   if (n?.id !== editando) editando = null;
   if (c) calculadora(c); else if (n) nota(n); else if (l) libreta(l); else if (h === "notas") listaNotas(); else if (h === "papelera") verPapelera(); else if (procActual()) procedimiento(procActual());
-  else if (h === "procedimientos") { titulo("Procedimientos", false, "proc"); V.innerHTML = listaProc([...PROCS].sort((a, b) => porNombre(a.n, b.n))); }
+  else if (h === "procedimientos") { titulo("Procedimientos", false, "proc"); V.innerHTML = listaProc(PROCS); }
   else if (h === "ajustes") ajustes(); else if (h === "reportador") reportador();
   else if (h === "paraclinica") { titulo("Paraclínica", false, "onda"); V.innerHTML = `<div class="para">${lista(CALCS.filter(x => x.para).sort((a, b) => !!b.destaca - !!a.destaca || porNombre(a.n, b.n)), "para").replace(/<\/div>$/, "")}<div class="fila destacada">${icono(EN_PARA)}<a href="#sis-${EN_PARA}"><b>${SISTEMAS.find(x => x[0] === EN_PARA)[1]}</b><span class="mut">${CALCS.filter(x => x.sis.includes(EN_PARA)).length} herramientas</span></a></div></div></div>`; }
   else if (s) { titulo(s[1], true, s[0]); const cs = CALCS.filter(x => x.sis.includes(s[0])).sort((a, b) => !!b.pri - !!a.pri || porNombre(a.n, b.n)); V.innerHTML = (cs.length ? lista(cs) : `<p>Todavía no hay herramientas en este sistema.</p>`) + grupo("Mis notas", enLibreta(s[0])); }
@@ -302,9 +320,7 @@ document.addEventListener("click", ev => {
   else if (d.rep) copiar(reporteDe(rep, repMay).texto);
   else if (d.may) { repMay = d.may === "si"; persistir("rep-mayus", repMay); const y = scrollY; pagina(); scrollTo(0, y); }
   else if (d.ir) location.hash = d.ir;
-  else if (b.id === "crear-lib") { const t = $("#l-nueva").value.trim();
-    if (!t) aviso("Escribe el nombre de la libreta"); else if (todasLib().some(l => norm(l.n) === norm(t))) aviso("Ya existe una libreta con ese nombre");
-    else { const id = "l" + Date.now().toString(36); libretas = [...libretas, { id, n: t }]; persistir("libretas", libretas); pintarNotas(""); $("#l-nueva").value = ""; aviso("Libreta creada"); } }
+  else if (b.id === "crear-lib") crearLibreta();
   else if (b.id === "l-borrar") { const l = libActual(); if (enLibreta(l.id).length) aviso("Primero mueve o elimina sus notas"); else if (borrar !== l.id) { borrar = l.id; b.textContent = "Tocar otra vez para eliminar"; }
     else { libretas = libretas.filter(x => x !== l); persistir("libretas", libretas); location.hash = "notas"; } }
   else if (b.id === "c-sinc") { b.disabled = true; cuentas.sincronizar().then(() => { b.disabled = false; }); }
@@ -317,8 +333,8 @@ document.addEventListener("click", ev => {
       const ps = o.papelera ?? []; if (!Array.isArray(ps) || !ps.every(x => /^[\w-]+$/.test(x.id) && typeof x.t === "string" && typeof x.c === "string" && Number.isFinite(x.del))) throw 0;
       papelera = [...papelera, ...ps.filter(x => !papelera.some(y => y.id === x.id) && !notas.some(y => y.id === x.id))].filter(x => !o.notas.some(y => y.id === x.id));
       libretas = [...ls, ...libretas.filter(x => !ls.some(y => y.id === x.id))];
-      notas = [...o.notas, ...notas.filter(x => !o.notas.some(y => y.id === x.id))]; fav = [...new Set([...fav, ...(Array.isArray(o.fav) ? o.fav : [])])].filter(id => CALCS.some(k => k.id === id));
-      anot = { ...anot, ...o.anot }; unificar(); persistir("libretas", libretas);
+      notas = [...o.notas, ...notas.filter(x => !o.notas.some(y => y.id === x.id))]; fav = [...fav, ...(Array.isArray(o.fav) ? o.fav.map(id => id === "gasesav" ? "gases" : id) : [])].filter((id, i, l) => l.indexOf(id) === i && CALCS.some(k => k.id === id));
+      anot = { ...anot, ...o.anot }; unirGases(); unificar(); persistir("libretas", libretas);
       persistir("fav", fav); persistir("anot", anot); persistir("notas", notas); persistir("papelera", papelera); depurar(); pagina(); aviso("Respaldo restaurado"); } catch { aviso("El respaldo no es válido"); } }
 });
 document.addEventListener("input", ev => {

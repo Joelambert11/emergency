@@ -14,6 +14,9 @@ const CAMPOS = {
   alb: ["Albúmina", "g/dL", 0.5, 7], temp: ["Temperatura", "°C", 25, 44],
   ph: ["pH", "", 6.5, 7.9], pco2: ["PaCO₂", "mmHg", 8, 200], po2: ["PaO₂", "mmHg", 15, 650], fio2: ["FiO₂", "%", 21, 100], lact: ["Lactato", "mmol/L", 0.1, 40],
   vt: ["Volumen corriente", "mL", 100, 1500], peep: ["PEEP", "cmH₂O", 0, 40], pplat: ["Presión meseta", "cmH₂O", 5, 80], ppico: ["Presión pico", "cmH₂O", 5, 120], flujo: ["Flujo inspiratorio", "L/min", 10, 150],
+  litros: ["Líquido extraído", "L", 0.1, 25], albasc: ["Albúmina del líquido", "g/dL", 0.1, 7], pmnasc: ["Neutrófilos del líquido", "/mm³", 0, 100000],
+  protp: ["Proteínas pleurales", "g/dL", 0.1, 12], prots: ["Proteínas séricas", "g/dL", 2, 12], ldhp: ["LDH pleural", "U/L", 5, 50000], ldhs: ["LDH sérica", "U/L", 50, 20000], ldhn: ["LDH: límite normal superior", "U/L", 100, 700],
+  glulcr: ["Glucosa del LCR", "mg/dL", 1, 500], glus: ["Glucosa sérica", "mg/dL", 20, 1500], leulcr: ["Leucocitos del LCR", "/µL", 0, 100000], hemlcr: ["Glóbulos rojos del LCR", "/µL", 0, 2000000],
 };
 /* Datos de lista: [nombre, opciones, valor por defecto] */
 const LISTAS = { lugar: ["Lugar", ["Bogotá", "Nivel del mar"], "Bogotá"], modo: ["Modo ventilatorio", ["Volumen control", "Presión control"], ""] };
@@ -168,9 +171,9 @@ const CALCS = [
         filas: RSI.map(d => { const w = d.peso === "ideal" ? ideal : v.p.peso, a = d.min * w, b = d.max * w, c = v.x[d.id];
           const rango = (x, y, k) => x === y ? `${r(x, k)}` : `${r(x, k)} a ${r(y, k)}`;
           return [d.n, rango(a, b, 0) + " mg", `${d.grupo}. ${rango(d.min, d.max, 1)} mg/kg de peso ${d.peso}. ` + (!v.x.ok ? "Confirma las concentraciones para ver mL." : c ? `${rango(a / c, b / c, 1)} mL a ${c} mg/mL.` : "Falta la concentración para ver mL.")]; }),
-        conducta: ["Con hipotensión o índice de choque de 0,9 o más: reanima antes, prefiere etomidato o ketamina y baja la dosis del inductor.", "No uses succinilcolina con hiperkalemia, quemadura o aplastamiento no reciente, denervación, miopatía o antecedente de hipertermia maligna."] }; },
+        conducta: ["Con hipotensión o índice de choque de 0,9 o más: reanima antes, prefiere etomidato; ketamina como alternativa. Reduce la dosis del inductor.", "No uses succinilcolina con hiperkalemia, quemadura o aplastamiento no reciente, denervación, miopatía o antecedente de hipertermia maligna."] }; },
     lim: "Dosis habituales de urgencias que debes contrastar con tu fuente. El peso para dosificar en obesidad está en discusión. La concentración cambia según la ampolla: verifícala siempre.",
-    refs: [RSI23] },
+    refs: [RSI23, ["Ketamina o etomidato. N Engl J Med 2026;394:1608", "https://doi.org/10.1056/NEJMoa2511420"]] },
 
   { id: "infusion", n: "Infusiones", sub: "De dosis a mL/h para vasoactivos", sis: ["sepsis", "cardio"], tags: "norepinefrina noradrenalina vasopresor adrenalina dobutamina goteo bomba dosis", tipo: "infusion",
     campos: ["peso"], items: [],
