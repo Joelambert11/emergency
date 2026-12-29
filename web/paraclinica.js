@@ -1,4 +1,4 @@
-/* Pestaña Paraclínica: hemodinamia por ecocardiografía. Todos los datos son opcionales: se calcula lo que se pueda con lo que haya. */
+/* Pestaña Paraclínica: herramientas con "para" (su ícono en la lista). Todos los datos son opcionales: se calcula lo que se pueda con lo que haya. */
 (D => {
 const { CALCS } = D, r = (x, d = 1) => Number(x.toFixed(d)), pm = n => `https://pubmed.ncbi.nlm.nih.gov/${n}/`;
 const POSITIVA = "Ventilación mecánica";
@@ -48,16 +48,95 @@ function ecohemo({ p, x }) {
     conducta: [perfil, ...alerta, vm && pvc === undefined ? "Con ventilación mecánica, el colapso de la cava no estima la PVC: ingresa la medida para calcular la resistencia." : "", "Correlaciona con la clínica, el lactato y la perfusión. Ningún valor aislado diagnostica choque ni congestión."].filter(Boolean) };
 }
 const X = (id, n, u, min, max) => ({ id, n, u, min, max, opc: true });
-CALCS.push({ id: "ecohemo", libre: true, n: "Hemodinamia por ecocardiografía", sub: "Llena lo que tengas: se calcula lo que sea posible", sis: ["cardio", "sepsis"],
+CALCS.push({ id: "ecohemo", para: "cardio", libre: true, n: "Hemodinamia por ecocardiografía", sub: "Llena lo que tengas: se calcula lo que sea posible", sis: ["cardio", "sepsis"],
   tags: "eco ecocardiograma pocus gasto cardiaco indice cardiaco vti itv tsvi lvot vena cava pvc resistencia vascular rvs svr poder cardiaco cpo e/e' presion en cuna pcwp diastolica choque paraclinica",
   campos: ["tas", "tad", "fc", "peso", "talla"], opc: ["tas", "tad", "fc", "peso", "talla"], items: [],
   extra: [X("dtsvi", "Diámetro del TSVI", "mm", 10, 40), X("itv", "ITV del TSVI", "cm", 2, 60),
     { id: "resp", n: "Respiración", ops: ["Espontánea", POSITIVA], opc: true }, X("pvc", "PVC medida", "mmHg", 0, 40),
     X("cesp", "Cava en espiración", "mm", 2, 50), X("cins", "Cava en inspiración", "mm", 0, 50),
     X("e", "Onda E mitral", "cm/s", 10, 300), X("a", "Onda A mitral", "cm/s", 5, 300), X("elat", "e′ lateral", "cm/s", 1, 40), X("esep", "e′ septal", "cm/s", 1, 40)],
-  calc: ecohemo, sig: ["gases", "vmpanel"],
+  calc: ecohemo, sig: ["gasesav", "gases", "vmpanel"],
   lim: "Son estimaciones, no mediciones invasivas. El diámetro del TSVI se eleva al cuadrado: un error pequeño cambia mucho el gasto. Es menos confiable con mala alineación del Doppler, insuficiencia aórtica significativa, cortocircuitos o arritmia. E/e′ no aplica bien con calcificación o prótesis mitral, y su correlación con la presión en cuña es modesta (r 0,43). La PVC por cava falla con ventilación mecánica, mal esfuerzo inspiratorio, atletas y embarazo. Si no eliges la respiración, se asume espontánea. Superficie corporal por Mosteller.",
   refs: [["Guía ASE de corazón derecho. J Am Soc Echocardiogr 2025;38:141", pm(40044341)], ["Guía ASE de función diastólica. J Am Soc Echocardiogr 2025;38:537", pm(40617625)], ["Guía ASE de ecocardiografía como monitor. J Am Soc Echocardiogr 2015;28:40", pm(25559474)], ["Jentzer. JACC Cardiovasc Imaging 2021;14:321", pm(32828777)],
     ["Fincke. Poder cardíaco. J Am Coll Cardiol 2004;44:340", pm(15261929)], ["Nagueh. Presión en cuña. J Am Coll Cardiol 1997;30:1527", pm(9362412)], ["Martelli. E/e′ y presión en cuña. J Crit Care 2023;76:154281", pm(36867978)], ["Barbier. Distensibilidad de la cava. Intensive Care Med 2004;30:1740", pm(15034650)], ["Mosteller. N Engl J Med 1987;317:1098", pm(3657876)], ["Idea original: Appcardio, Echocardiography Hemodynamics", "https://appcardio.com/echocardiography-hemodynamics/"]] });
-if (typeof module !== "undefined") module.exports = { ecohemo };
-})(typeof module !== "undefined" ? require("./datos.js") : { CALCS });
+
+/* ---------- Gases arteriales y venosos: los datos se escriben una vez y cada reporte sale con su operación ---------- */
+const G = typeof module !== "undefined" ? require("./gases.js") : window.GASES;
+/* Curva de Severinghaus con efecto del pH: saturación que se espera para una PO₂. */
+const satEsperada = (po2, ph = 7.4) => { const p = po2 * 10 ** (0.48 * (ph - 7.4)); return 100 / (23400 / (p ** 3 + 150 * p) + 1); };
+function gasesav({ p, x }) {
+  const R = G.REFGAS[p.lugar], { ph, pco2, po2, fio2, na, cl, lact, fr } = p, { sao2, hb, svo2, pvo2, pvco2, gc, eco, pm: pmva, meta } = x, f = [], alerta = [], sec = {};
+  /* F(sección, nombre, valor, unidad, operación o lectura, alerta) */
+  const F = (s, n, v, u, d, mal) => { (sec[s] ??= []).push([n, `${v}${u ? " " + u : ""}`, d, !!mal]); if (typeof mal === "string") alerta.push(mal); };
+  if (sao2 !== undefined && svo2 !== undefined && svo2 > sao2) return { error: "La SvO₂ no puede ser mayor que la SaO₂. Revisa si las muestras están intercambiadas." };
+  const fi = fio2 / 100, O = "Oxigenación", T = "Transporte de oxígeno", P = "Perfusión", A = "Ácido-base", V = "Ventilación";
+
+  /* Oxigenación */
+  if (sao2 !== undefined && fio2 !== undefined) F(O, "SaO₂/FiO₂", r(sao2 / fi, 0), "", `${sao2} ÷ ${fio2} %. ${sao2 <= 97 ? "315 equivale a una PaFi de 300, y 235 a una de 200" : "Con saturación mayor de 97 % no se debe interpretar"}`, sao2 <= 97 && sao2 / fi <= 235);
+  if (po2 !== undefined && fio2 !== undefined) { const m = po2 / fi, q = R.alt ? m * R.pb / 760 : m, g = q <= 100 ? "rango grave de Berlín" : q <= 200 ? "rango moderado de Berlín" : q <= 300 ? "rango leve de Berlín" : "mayor de 300";
+    F(O, "PaO₂/FiO₂", r(m, 0), "", `${po2} ÷ ${fio2} %${R.alt ? "" : `: ${g}`}`, !R.alt && q <= 200);
+    if (R.alt) F(O, "PaO₂/FiO₂ ajustada", r(q, 0), "", `${r(m, 0)} × ${R.pb} ÷ 760: ${g}. Una persona sana en Bogotá al aire queda cerca de 235`, q <= 200);
+    if (q <= 150) alerta.push("PaFi de 150 o menos: hipoxemia importante, valora soporte ventilatorio y causa."); }
+  if (pco2 !== undefined && fio2 !== undefined) { const al = fi * (R.pb - 47) - pco2 * (fi + (1 - fi) / 0.8);
+    if (po2 !== undefined && al - po2 < -10) return { error: `Con FiO₂ de ${fio2} % la PaO₂ no puede pasar de ${r(al, 0)} mmHg en ${R.n}. Revisa la FiO₂, la PaO₂ y el lugar.` };
+    F(O, "PAO₂ alveolar", r(al, 0), "mmHg", `${r(fi, 2)} × (${R.pb} − 47) − ${pco2} × ${r(fi + (1 - fi) / 0.8, 2)}`);
+    if (po2 !== undefined) { const aa = Math.max(al - po2, 0), lim = R.aa(p.edad), alto = fio2 === 21 && aa > lim; F(O, "Gradiente alvéolo-arterial", r(aa, 0), "mmHg", `${r(al, 0)} − ${po2}. ${fio2 === 21 ? `${alto ? "Elevado" : "No elevado"}: referencia de ${r(lim, 0)} o menos` : "Sube con la FiO₂: interprétalo al aire ambiente"}`, alto && "Gradiente alvéolo-arterial elevado: alteración V/Q, cortocircuito o difusión."); } }
+  if (pmva !== undefined && po2 !== undefined && fio2 !== undefined) F(O, "Índice de oxigenación", r(pmva * fio2 / po2), "", `${pmva} × ${fio2} ÷ ${po2}. Más alto es peor: compara con valores previos`);
+  if (sao2 !== undefined && po2 !== undefined) { const s = satEsperada(po2, ph); if (Math.abs(s - sao2) > 10) F(O, "Coherencia de la muestra", `Esperada ${r(s, 0)}`, "%", `Saturación que corresponde a una PaO₂ de ${po2}; escribiste ${sao2} %`, "La SaO₂ y la PaO₂ no concuerdan: revisa los datos o si la muestra es venosa. Los cálculos de oxígeno pueden ser falsos."); }
+
+  /* Transporte de oxígeno */
+  const cont = (s, o) => 1.34 * hb * s / 100 + 0.003 * (o ?? 0), op = (s, o) => `${hb} × 1.34 × ${s} %${o === undefined ? ". Sin el oxígeno disuelto" : ` + 0.003 × ${o}`}`;
+  const ca = hb !== undefined && sao2 !== undefined ? cont(sao2, po2) : undefined, cv = hb !== undefined && svo2 !== undefined ? cont(svo2, pvo2) : undefined, dav = ca !== undefined && cv !== undefined ? ca - cv : undefined;
+  if (ca !== undefined) F(T, "Contenido arterial (CaO₂)", r(ca), "mL/dL", `${op(sao2, po2)}. Habitual: 16 a 22`, ca < 16 && "Contenido arterial de oxígeno bajo: revisa hemoglobina y saturación.");
+  if (cv !== undefined) F(T, "Contenido venoso (CvO₂)", r(cv), "mL/dL", `${op(svo2, pvo2)}. Habitual: 12 a 17`);
+  if (dav !== undefined) F(T, "Diferencia arteriovenosa de O₂", r(dav), "mL/dL", `${r(ca)} − ${r(cv)}. Habitual: 4 a 6`, dav < 4 || dav > 6);
+  const ext = dav !== undefined ? dav / ca * 100 : sao2 !== undefined && svo2 !== undefined ? (sao2 - svo2) / sao2 * 100 : undefined;
+  if (ext !== undefined) F(T, "Extracción de O₂", r(ext, 0), "%", `${dav !== undefined ? `${r(dav)} ÷ ${r(ca)}` : `(${sao2} − ${svo2}) ÷ ${sao2}`}. Habitual: 20 a 30 %`, ext < 20 || ext > 30);
+  if (gc !== undefined && ca !== undefined) { const d = eco ? " Gasto tomado de Hemodinamia por ecocardiografía." : ""; F(T, "Entrega de O₂ (DO₂)", r(gc * ca * 10, 0), "mL/min", `${gc} × ${r(ca)} × 10. Habitual: cerca de 1.000.${d}`); if (dav !== undefined) F(T, "Consumo de O₂ (VO₂)", r(gc * dav * 10, 0), "mL/min", `${gc} × ${r(dav)} × 10. Habitual: cerca de 250`); }
+
+  /* Perfusión */
+  const dco2 = pvco2 !== undefined && pco2 !== undefined ? pvco2 - pco2 : undefined, raz = dco2 > 0 && dav > 0 ? dco2 / dav : undefined;
+  if (svo2 !== undefined) F(P, "Saturación venosa", svo2, "%", `${svo2 < 70 ? "Baja" : "No baja"}: referencia central de 70 o más. Normal o alta no descarta hipoperfusión`, svo2 < 70);
+  if (dco2 !== undefined) F(P, "Diferencia venoarterial de CO₂", r(dco2), "mmHg", `${pvco2} − ${pco2}. ${dco2 < 0 ? "Negativa" : dco2 > 6 ? "Alta: mayor de 6" : "No elevada: 6 o menos"}`, dco2 < 0 ? "La PvCO₂ es menor que la PaCO₂: revisa que las muestras no estén intercambiadas y sean simultáneas." : dco2 > 6);
+  if (raz !== undefined) F(P, "ΔPCO₂ / diferencia a-v de O₂", r(raz, 2), "", `${r(dco2)} ÷ ${r(dav)}. ${raz >= 1.4 ? "Alta: 1,4 o más se asoció a metabolismo anaerobio" : "Menor de 1,4"}`, raz >= 1.4);
+  if (lact !== undefined && (ph === undefined || pco2 === undefined)) F(P, "Lactato", r(lact), "mmol/L", lact >= 4 ? "Muy elevado" : lact > 2 ? "Elevado" : "No elevado", lact > 2 && "Lactato elevado: busca hipoperfusión y otras causas.");
+  const flujo = dco2 > 6, perfil = flujo && (ext > 30 || svo2 < 70) ? "Extracción alta o saturación venosa baja con ΔPCO₂ alta: sugiere flujo insuficiente. Evalúa gasto cardíaco, volemia y contractilidad."
+    : flujo ? "ΔPCO₂ alta sin saturación venosa baja: el flujo puede ser insuficiente aunque la saturación parezca buena." : raz >= 1.4 ? "ΔPCO₂ no elevada con razón alta: posible alteración microcirculatoria o celular; subir el gasto puede no bastar."
+    : ext > 30 ? "Extracción de O₂ alta sin ΔPCO₂ elevada: revisa anemia, hipoxemia y aumento de la demanda." : ext < 20 ? "Extracción de O₂ baja: patrón distributivo, gasto alto o baja demanda." : "";
+
+  /* Ácido-base: con pH y PaCO₂ usa el mismo intérprete del lector de gases. */
+  let ab, b = p.hco3, metab = false; const esp = b => R.alt ? R.c0 - 1.2 * (R.b0 - b) : 1.5 * b + 8;
+  if (ph !== undefined && pco2 !== undefined) { ab = G.interpretar({ ...p, po2: undefined, fio2: undefined }); if (ab.error) return ab; b ??= G.bicarbonato(ph, pco2); metab = /^Acidosis (metabólica|mixta)/.test(ab.valor);
+    sec[A] = ab.filas.map(([n, v, d]) => [n, v, n === "Anión gap" && v !== "Falta" ? `${na} − (${cl} + ${r(b)}). ${d}` : d, false]); }
+  else if (b !== undefined) { metab = b < R.b[0]; F(A, "HCO₃", r(b), "mEq/L", `${metab ? "Bajo" : b > R.b[1] ? "Alto" : "En rango"}. Agrega pH y PaCO₂ para interpretar el trastorno`, metab);
+    if (na !== undefined && cl !== undefined) { const gap = na - cl - b + (p.alb === undefined ? 0 : 2.5 * (4 - p.alb)); F(A, "Anión gap", r(gap), "mEq/L", `${na} − (${cl} + ${b})${p.alb === undefined ? ". Sin corregir por albúmina" : " + 2.5 × (4 − albúmina)"}. ${gap > 12 ? "Elevado: más de 12" : "No elevado"}`, gap > 12 && "Anión gap elevado: busca lactato, cetonas, uremia y tóxicos.");
+      if (metab && gap > 12) { const q = (gap - 12) / (R.b0 - b); F(A, "Delta-delta", r(q, 2), "", `(${r(gap)} − 12) ÷ (${R.b0} − ${b}). ${q < 0.4 ? "Predomina acidosis hiperclorémica" : q < 0.8 ? "Anión gap elevado más acidosis hiperclorémica" : q <= 2 ? "Acidosis con anión gap elevado pura" : "Alcalosis metabólica agregada, o HCO₃ alto de base"}`); } }
+    if (metab) F(A, "PaCO₂ esperada", `${r(esp(b) - 2, 0)} a ${r(esp(b) + 2, 0)}`, "mmHg", "Si el trastorno es una acidosis metabólica"); }
+  if (metab && R.alt && sec[A]) sec[A].push(["Winter a nivel del mar", `${r(1.5 * b + 6, 0)} a ${r(1.5 * b + 10, 0)} mmHg`, `1.5 × ${r(b)} + 8 ± 2. En Bogotá manda la PaCO₂ esperada de arriba`, false]);
+
+  /* Ventilación: en acidosis metabólica la meta es la compensación esperada, no una PaCO₂ normal. */
+  if (fr !== undefined && pco2 !== undefined) { const obj = meta ?? (metab ? Math.max(esp(b), 10) : R.c0), n = fr * pco2 / obj;
+    F(V, "FR estimada", r(n, 0), "rpm", `${fr} × ${pco2} ÷ ${r(obj, 0)}. Meta: ${meta !== undefined ? "la que escribiste" : metab ? "PaCO₂ esperada para la acidosis metabólica" : `PaCO₂ habitual en ${R.n}`}`, n > 35);
+    if (n > 35) alerta.push("La FR estimada supera 35: vigila auto-PEEP y atrapamiento aéreo.");
+    if (metab && meta > esp(b) + 2) alerta.push("La PaCO₂ meta es mayor que la compensación esperada: bajar la ventilación puede empeorar la acidemia.");
+    if (ph !== undefined) F(V, "pH esperado con esa meta", (6.1 + Math.log10(b / (0.0307 * obj))).toFixed(2), "", "Si el HCO₃ no cambia"); }
+
+  for (const s of [O, T, P, A, V]) if (sec[s]) f.push([s], ...sec[s]);
+  if (!f.length) return { error: "Faltan datos para calcular. Por ejemplo: PaO₂ con FiO₂; Hb con SaO₂; PaCO₂ con PvCO₂; o sodio, cloro y HCO₃." };
+  const malos = f.some(q => q[3]);
+  return { valor: ab ? ab.valor : "Resultados", unidad: "", nivel: ab?.nivel === "alto" || lact >= 4 ? "alto" : malos || alerta.length || perfil || ab?.nivel === "medio" ? "medio" : ab ? "ok" : "info", titulo: ab ? ab.titulo : "Agrega pH y PaCO₂ para el diagnóstico ácido-base", filas: f,
+    conducta: [perfil, ...alerta, ...(ab?.conducta ?? []).filter(t => t !== "Correlaciona con la clínica."), "Correlaciona con la clínica, el llenado capilar y la tendencia."].filter(Boolean) };
+}
+CALCS.push({ id: "gasesav", para: "gota", libre: true, n: "Gases arteriales y venosos", sub: "Escribe los datos una vez: oxigenación, transporte de O₂, perfusión, ácido-base y ventilación", sis: ["resp", "sepsis", "vent"],
+  tags: "gasometria venosa central svo2 scvo2 cao2 cvo2 do2 vo2 aporte entrega consumo extraccion delta co2 pco2 gap diferencia venoarterial arteriovenosa pafi safi gradiente alveolar winter anion gap delta ratio choque perfusion paraclinica flexicalc",
+  campos: ["lugar", "ph", "pco2", "po2", "hco3", "fio2", "na", "cl", "alb", "lact", "edad", "fr"], opc: ["ph", "pco2", "po2", "hco3", "fio2", "na", "cl", "alb", "lact", "edad", "fr"], items: [],
+  extra: [X("sao2", "SaO₂", "%", 20, 100), X("svo2", "SvO₂ o ScvO₂", "%", 10, 100), X("pvo2", "PvO₂", "mmHg", 10, 150), X("pvco2", "PvCO₂", "mmHg", 10, 200), X("hb", "Hemoglobina", "g/dL", 2, 25), X("gc", "Gasto cardíaco", "L/min", 0.5, 25), X("pm", "Presión media de vía aérea", "cmH₂O", 1, 60), X("meta", "PaCO₂ meta", "mmHg", 10, 100), { id: "eco", n: "", ops: ["si"], opc: true }],
+  grupos: [["Gases arteriales", ["lugar", "fio2", "ph", "pco2", "po2", "sao2", "hco3", "lact"]], ["Gases venosos", ["svo2", "pvo2", "pvco2"]], ["Laboratorio", ["hb", "na", "cl", "alb"]], ["Paciente y ventilación", ["edad", "fr", "gc", "pm", "meta"]]],
+  /* Sin gasto escrito, usa el de la herramienta de ecocardiografía si ya se calculó. */
+  hereda: (y, otros, pac) => { if (y.gc) return {}; const g = D.evaluar(CALCS.find(c => c.id === "ecohemo"), {}, pac, otros.ecohemo ?? {}).res?.filas.find(q => q[0] === "Gasto cardíaco"); return g ? { gc: String(parseFloat(g[1])), eco: "si" } : {}; },
+  calc: gasesav, sig: ["gases", "ecohemo", "vmajuste", "vmpanel"],
+  lim: "Las muestras arterial y venosa deben ser simultáneas. La venosa debe ser central o mixta: una periférica no sirve para estos cálculos. La saturación central suele diferir de la mixta. Los cortes de ΔPCO₂ (6 mmHg) y de su razón con la diferencia de O₂ (1,4) vienen de estudios observacionales, no de una guía, y no se han validado para la altura de Bogotá; la razón es poco confiable si la diferencia arteriovenosa es muy pequeña o hay hiperventilación. Los rangos habituales de contenido, entrega y consumo de O₂ son de fisiología a nivel del mar. En Bogotá se usa presión de 560 mmHg. La FR estimada supone volumen corriente, espacio muerto y producción de CO₂ constantes.",
+  refs: [["Mesquida. Razón ΔPCO₂/Ca-vO₂ y fórmulas de contenido. Crit Care 2015;19:126", pm(25888382)], ["Mekontso-Dessap. Intensive Care Med 2002;28:272", pm(11904655)], ["Vallée. ΔPCO₂ en choque séptico. Intensive Care Med 2008;34:2218", pm(18607565)], ["Gavelli. Índices derivados del CO₂. J Thorac Dis 2019;11:S1528", pm(31388457)], ["Guía ESICM de choque y monitoría. Intensive Care Med 2025;51:1971", pm(41236566)],
+    ["Rice. SpO₂/FiO₂ y PaO₂/FiO₂. Chest 2007;132:410", pm(17573487)], ["Severinghaus. Curva de disociación. J Appl Physiol 1979;46:599", pm(35496)], ["Extracción de oxígeno. LITFL", "https://litfl.com/oxygen-extraction-ratio/"], ...CALCS.find(c => c.id === "gases").refs] });
+if (typeof module !== "undefined") module.exports = { ecohemo, gasesav };
+})(typeof module !== "undefined" ? require("./datos.js") : { CALCS, evaluar });

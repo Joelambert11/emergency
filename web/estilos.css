@@ -77,3 +77,5 @@ h1,h2{text-align:center;letter-spacing:-.03em;text-wrap:balance}h1{grid-column:2
 html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}button,a,summary{touch-action:manipulation}
 /* Herramienta destacada (campo destaca) */
 .destacada{box-shadow:inset 0 0 0 2px var(--ac),var(--som);padding-left:14px}.destacada .ico{background:var(--ac);color:var(--sac)}#portada .lista{margin-top:12px}
+/* Hojas con datos y resultados por grupos (Paraclínica) */
+.grupo{font-size:18px;font-weight:800;letter-spacing:-.01em;color:var(--ac);text-align:center;margin:26px 0 4px}.res .grupo{margin:24px 0 8px}.grupo+.campos{margin-top:8px}.dato.mal b+b{color:var(--n)}.para{margin-top:14px}.para .ico{margin-left:14px}

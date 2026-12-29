@@ -155,5 +155,5 @@ CALCS.push({ id: "vmpresion", n: "Algoritmo: alarma de presión alta", sub: "Pic
   sig: ["vmtiempo", "vmdp", "gases"], lim: "Síntesis de práctica habitual, sin fuente individual: contrástala con el protocolo de tu servicio.", refs: [["Práctica habitual (regla DOPE); pendiente de tu fuente", ""]] });
 
 if (typeof module !== "undefined") module.exports = { interpretar, leerGases, REFGAS, bicarbonato };
-else window.leerGases = leerGases;
+else { window.leerGases = leerGases; window.GASES = { interpretar, REFGAS, bicarbonato }; }
 })(typeof module !== "undefined" ? require("./datos.js") : { CALCS });

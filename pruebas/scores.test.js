@@ -110,3 +110,19 @@ test("hemodinamia por eco: mismo caso que Appcardio", () => {
   assert.match(q({ ...p, tas: "85", tad: "55" }, { ...x, itv: "10", cesp: "25", cins: "22" }).conducta[0], /Gasto bajo con resistencia alta/);
   assert.ok(ev("ecohemo").error.length); assert.ok(ev("ecohemo", {}, { tas: "60", tad: "80" }).error.length); assert.ok(ev("ecohemo", {}, {}, { cesp: "10", cins: "15" }).error.length); assert.ok(ev("ecohemo", {}, {}, { e: "0.8", elat: "10" }).error.length);
 });
+
+test("gases arteriales y venosos: caso de la hoja de referencia", () => {
+  const q = (p, x = {}) => ev("gasesav", {}, p, x), fila = (o, n) => o.res.filas.find(f => f[0] === n), num = (o, n) => parseFloat(fila(o, n)[1]);
+  const p = { fio2: "50", po2: "40", pco2: "22", hco3: "5.5", na: "141", cl: "116", fr: "16" }, x = { sao2: "90", svo2: "80", pvo2: "42", pvco2: "44", hb: "12" }, o = q(p, x);
+  for (const [n, v, t] of [["SaO₂/FiO₂", 180], ["PaO₂/FiO₂", 80], ["PaO₂/FiO₂ ajustada", 59], ["PAO₂ alveolar", 232], ["Gradiente alvéolo-arterial", 192], ["Contenido arterial (CaO₂)", 14.6], ["Contenido venoso (CvO₂)", 13], ["Diferencia arteriovenosa de O₂", 1.6], ["Extracción de O₂", 11], ["Diferencia venoarterial de CO₂", 22], ["ΔPCO₂ / diferencia a-v de O₂", 13.7, 0.1], ["Anión gap", 19.5], ["Delta-delta", 0.45], ["Winter a nivel del mar", 14], ["FR estimada", 27]]) cerca(num(o, n), v, t);
+  assert.match(fila(o, "Coherencia de la muestra")[1], /7\d/); assert.match(fila(o, "PaCO₂ esperada")[1], /^11 a 15/);
+  cerca(num(q({ ...p, lugar: NM }, x), "PAO₂ alveolar"), 331.75, 0.5); cerca(num(q(p, { ...x, meta: "28" }), "FR estimada"), 13); assert.ok(q(p, { ...x, meta: "28" }).res.conducta.some(t => /empeorar la acidemia/.test(t)));
+  cerca(num(q(p, { ...x, gc: "5" }), "Entrega de O₂ (DO₂)"), 730, 1); cerca(num(q(p, { ...x, gc: "5" }), "Consumo de O₂ (VO₂)"), 80, 1);
+  // Mismo diagnóstico que el lector de gases
+  const g = { ph: "7.2", pco2: "20", hco3: "7.7", na: "140", cl: "100", lact: "5" }; assert.equal(q(g).res.valor, gas({ lugar: "Bogotá", ph: 7.2, pco2: 20, hco3: 7.7, na: 140, cl: 100, lact: 5 }).valor); assert.equal(q(g).res.nivel, "alto");
+  assert.match(q({ pco2: "35" }, { pvco2: "45", sao2: "95", svo2: "55" }).res.conducta[0], /flujo insuficiente/); assert.match(q({ pco2: "35" }, { pvco2: "44", sao2: "95", svo2: "75" }).res.conducta[0], /aunque la saturación/);
+  assert.match(q({ pco2: "35" }, { pvco2: "40", sao2: "95", svo2: "80", hb: "10" }).res.conducta[0], /microcirculatoria/);
+  assert.ok(q({}).error.length); assert.ok(q({}, { sao2: "80", svo2: "90" }).error.length); assert.ok(q({ po2: "200", fio2: "21", pco2: "33" }).error.length);
+  // Hereda el gasto del eco solo si no se escribió
+  const c = C("gasesav"), e = { ecohemo: { dtsvi: "20", itv: "18" } }; assert.deepEqual(c.hereda({}, e, { fc: "80" }), { gc: "4.52", eco: "si" }); assert.deepEqual(c.hereda({ gc: "6" }, e, { fc: "80" }), {}); assert.deepEqual(c.hereda({}, {}, {}), {});
+});
