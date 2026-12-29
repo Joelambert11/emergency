@@ -6,6 +6,8 @@ const guardar = (k, v) => { try { localStorage.setItem("urg-" + k, JSON.stringif
 const cargar = (k, d) => { try { return JSON.parse(localStorage.getItem("urg-" + k)) ?? d; } catch { return d; } };
 /* Se conserva en el dispositivo: favoritos, notas, anotaciones, revisiones. Los datos del paciente viven solo en memoria. */
 let fav = cargar("fav", []), notas = cargar("notas", PLANTILLAS), anot = cargar("anot", {}), rev = cargar("rev", {});
+let libretas = cargar("libretas", []), vistaNotas = cargar("vista-notas", "sis");
+for (const n of notas) if (n.id === "sutura" && n.sis === undefined) n.sis = "trauma";
 let pac = {}, sel = {}, ext = {}, ruta = {}, borrar = null, reloj;
 /* Mismos temas que la app Rutinas; "auto" es noche de 19:00 a 6:00. */
 const COLORES = [["clasico", "Clásico"], ["lila", "💜 Lila"], ["rosa", "🌸 Rosa"], ["atardecer", "🌅 Atardecer"]], TEMAS = [["auto", "Automática"], ["dia", "Día"], ["noche", "Noche"]];
@@ -78,15 +80,42 @@ function algoritmo(c) {
   const [t, d, ops, niv = "info"] = c.nodos[id];
   $("#res").innerHTML = `${h}<div class="res ${niv}"><p class="t">${t}</p><p>${d}</p><div class="ops">${ops.map((o, k) => `<button data-paso="${k}">${o[0]}</button>`).join("")}</div>${pasos.length ? `<div class="acc"><button data-atras="1">Paso anterior</button><button data-atras="99">Empezar de nuevo</button></div>` : ""}</div>`;
 }
+/* Una nota puede tener sistema (sis) y libreta (lib); ambos son opcionales. */
+const porNombre = (a, b) => a.localeCompare(b, "es", { numeric: true });
+const enLibreta = id => notas.filter(n => libretas.some(l => l.id === n.lib) ? n.lib === id : !id);
+const enSistema = id => notas.filter(n => SISTEMAS.some(s => s[0] === n.sis) ? n.sis === id : !id);
+const nomSis = n => SISTEMAS.find(s => s[0] === n.sis)?.[1], nomLib = n => libretas.find(l => l.id === n.lib)?.n;
+const filasNotas = ns => `<div class="lista">${[...ns].sort((a, b) => porNombre(a.t || "Sin título", b.t || "Sin título")).map(n => `<div class="fila"><a href="#nota-${n.id}"><b>${esc(n.t || "Sin título")}</b><span class="mut">${esc([nomSis(n), nomLib(n)].filter(Boolean).join(" · ") || "Sin clasificar")}</span></a></div>`).join("")}</div>`;
+const grupo = (t, ns) => ns.length ? `<h2>${t}</h2>${filasNotas(ns)}` : "";
+const cuantas = k => k === 1 ? "1 nota" : k + " notas";
 function listaNotas() {
   titulo("Notas", false);
-  V.innerHTML = `<p class="mut">Plantillas y apuntes propios, guardados en este dispositivo. No escribas datos de pacientes.</p><button class="pri" id="crear">Nueva nota</button>
-  <h2>Mis notas</h2><div class="lista">${notas.map(n => `<div class="fila"><a href="#nota-${n.id}"><b>${esc(n.t || "Sin título")}</b><span class="mut">${esc(n.c.replace(/\s+/g, " ").slice(0, 80))}</span></a></div>`).join("") || `<p class="mut">Aún no tienes notas.</p>`}</div>`;
+  V.innerHTML = `<input id="buscar-nota" type="search" placeholder="Buscar en mis notas" aria-label="Buscar en mis notas"><div class="acc"><button class="pri" id="crear">Nueva nota</button></div>
+  <div class="ops"><button data-vista="sis" aria-pressed="${vistaNotas === "sis"}">Por sistemas</button><button data-vista="lib" aria-pressed="${vistaNotas === "lib"}">Por libretas</button></div>
+  <div id="notas-res"></div><p class="mut">Se guardan en este dispositivo; el respaldo está en Ajustes. No escribas datos de pacientes.</p>`;
+  pintarNotas("");
+}
+function pintarNotas(q) {
+  const t = norm(q).split(/\s+/).filter(Boolean);
+  if (t.length) { const h = notas.filter(n => { const s = norm([n.t, n.c, nomSis(n), nomLib(n)].join(" ")); return t.every(w => s.includes(w)); });
+    $("#notas-res").innerHTML = grupo("Resultados", h) || `<p class="mut">Sin resultados.</p>`; return; }
+  $("#notas-res").innerHTML = vistaNotas === "sis"
+    ? (SISTEMAS.map(([id, n]) => grupo(n, enSistema(id))).join("") + grupo("Sin sistema", enSistema())) || `<p class="mut">Aún no tienes notas.</p>`
+    : `<h2>Mis libretas</h2>${libretas.length ? `<div class="sis">${[...libretas].sort((a, b) => porNombre(a.n, b.n)).map(l => `<a href="#libreta-${l.id}">${esc(l.n)}<span>${cuantas(enLibreta(l.id).length)}</span></a>`).join("")}</div>` : `<p class="mut">Aún no tienes libretas.</p>`}
+      <div class="nueva"><input id="l-nueva" maxlength="60" placeholder="Nombre de la libreta" aria-label="Nombre de la nueva libreta"><button id="crear-lib">Crear libreta</button></div>${grupo("Sin libreta", enLibreta())}`;
+}
+function libreta(l) {
+  titulo(l.n); const ns = enLibreta(l.id);
+  V.innerHTML = `<button class="pri" id="crear">Nueva nota aquí</button><p></p>${ns.length ? filasNotas(ns) : `<p class="mut">Esta libreta está vacía. También puedes mover aquí una nota desde la propia nota.</p>`}
+  <h2>Editar libreta</h2><label>Nombre<input id="l-n" maxlength="60"></label><div class="acc"><button id="l-borrar">Eliminar libreta</button></div><p class="mut">Al eliminarla, sus notas se conservan y pasan a "Sin libreta".</p>`;
+  $("#l-n").value = l.n;
 }
 function nota(n) {
   titulo("Nota");
-  V.innerHTML = `<label>Título<input id="n-t"></label><p></p><label>Texto<textarea id="n-c" style="min-height:320px;color:var(--ink)"></textarea></label><div class="acc"><button class="pri" id="n-copiar">Copiar</button><button id="n-may">Copiar en MAYÚSCULAS</button><button id="n-borrar">Eliminar</button></div>`;
-  $("#n-t").value = n.t; $("#n-c").value = n.c;
+  V.innerHTML = `<label>Título<input id="n-t"></label><div class="campos"><label>Sistema<select id="n-sis"><option value="">Sin sistema</option>${SISTEMAS.map(([id, t]) => `<option value="${id}">${t}</option>`).join("")}</select></label>
+  <label>Libreta<select id="n-lib"><option value="">Sin libreta</option>${[...libretas].sort((a, b) => porNombre(a.n, b.n)).map(l => `<option value="${l.id}">${esc(l.n)}</option>`).join("")}</select></label></div>
+  <label>Texto<textarea id="n-c"></textarea></label><div class="acc"><button class="pri" id="n-copiar">Copiar</button><button id="n-may">Copiar en MAYÚSCULAS</button><button id="n-borrar">Eliminar</button></div>`;
+  $("#n-t").value = n.t; $("#n-c").value = n.c; $("#n-sis").value = nomSis(n) ? n.sis : ""; $("#n-lib").value = nomLib(n) ? n.lib : "";
 }
 /* Cada ajuste nuevo es una sección más de esta pantalla. */
 function ajustes() {
@@ -95,18 +124,19 @@ function ajustes() {
   <h2>Color</h2><div class="ops">${COLORES.map(([k, n]) => `<button data-asp="color" data-v="${k}" aria-pressed="${apar.color === k}">${n}</button>`).join("")}</div>
   <h2>Datos del paciente</h2><p class="mut">Se comparten entre calculadoras y no se guardan al cerrar la app.</p><div class="acc"><button data-nuevo="1">Borrar datos del paciente</button></div>
   <h2>Revisión clínica</h2><p>${hechas} de ${CALCS.length} herramientas revisadas por ti.</p>${faltan.length ? `<details><summary>Ver pendientes</summary>${lista(faltan)}</details>` : ""}
-  <h2>Copia de seguridad</h2><p class="mut">Incluye notas, anotaciones, favoritos y revisiones. Cópiala y guárdala en otro lugar; para restaurar, pégala aquí.</p><textarea id="copia" aria-label="Copia de seguridad"></textarea><div class="acc"><button id="exportar">Copiar respaldo</button><button id="importar">Restaurar lo pegado</button></div>
+  <h2>Copia de seguridad</h2><p class="mut">Incluye libretas, notas, anotaciones, favoritos y revisiones. Cópiala y guárdala en otro lugar; para restaurar, pégala aquí.</p><textarea id="copia" aria-label="Copia de seguridad"></textarea><div class="acc"><button id="exportar">Copiar respaldo</button><button id="importar">Restaurar lo pegado</button></div>
   <h2>Acerca de</h2><p class="mut">Solo adultos. Apoya tu criterio clínico, no lo reemplaza.</p>`;
 }
-const calcActual = () => CALCS.find(c => location.hash === "#calc-" + c.id), notaActual = () => notas.find(n => location.hash === "#nota-" + n.id);
+const calcActual = () => CALCS.find(c => location.hash === "#calc-" + c.id), notaActual = () => notas.find(n => location.hash === "#nota-" + n.id), libActual = () => libretas.find(l => location.hash === "#libreta-" + l.id);
+const trasNota = () => /^(libreta|sis)-/.test(antes) ? antes : "notas";
 function pagina() {
-  const h = location.hash.slice(1), c = calcActual(), n = notaActual(), s = SISTEMAS.find(x => h === "sis-" + x[0]); borrar = null;
-  if (c) calculadora(c); else if (n) nota(n); else if (h === "notas") listaNotas(); else if (h === "ajustes") ajustes();
-  else if (s) { titulo(s[1]); const cs = CALCS.filter(x => x.sis.includes(s[0])); V.innerHTML = cs.length ? lista(cs) : `<p>Todavía no hay herramientas en este sistema.</p>`; }
+  const h = location.hash.slice(1), c = calcActual(), n = notaActual(), l = libActual(), s = SISTEMAS.find(x => h === "sis-" + x[0]); borrar = null;
+  if (c) calculadora(c); else if (n) nota(n); else if (l) libreta(l); else if (h === "notas") listaNotas(); else if (h === "ajustes") ajustes();
+  else if (s) { titulo(s[1]); const cs = CALCS.filter(x => x.sis.includes(s[0])); V.innerHTML = (cs.length ? lista(cs) : `<p>Todavía no hay herramientas en este sistema.</p>`) + grupo("Mis notas", enSistema(s[0])); }
   else if (h === "favoritos") { titulo("Favoritos", false); V.innerHTML = fav.length ? lista(favs()) : `<p>Toca la estrella de una calculadora para tenerla aquí.</p>`; }
   else inicio();
   $("#ajustes").toggleAttribute("aria-current", h === "ajustes");
-  const act = h === "ajustes" ? "" : h === "favoritos" ? h : /^nota/.test(h) ? "notas" : "inicio";
+  const act = h === "ajustes" ? "" : h === "favoritos" ? h : /^(nota|libreta)/.test(h) ? "notas" : "inicio";
   document.querySelectorAll("nav a").forEach(a => a.hash === "#" + act ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   scrollTo(0, 0);
 }
@@ -121,15 +151,23 @@ document.addEventListener("click", ev => {
   else if (d.atras) { ruta[c.id].splice(-d.atras); pintar(c); }
   else if (b.id === "ajustes") { if (location.hash !== "#ajustes") location.hash = "ajustes"; }
   else if (b.id === "volver" && location.hash === "#ajustes") location.hash = antes && antes !== "ajustes" ? antes : "inicio";
-  else if (b.id === "volver") { const s = c && c.sis[0]; location.hash = n ? "notas" : s && antes === "sis-" + s ? antes : antes && antes !== location.hash.slice(1) && !/^(calc|nota)-/.test(antes) ? antes : "inicio"; }
+  else if (b.id === "volver") { const s = c && c.sis[0]; location.hash = n ? trasNota() : libActual() ? "notas" : s && antes === "sis-" + s ? antes : antes && antes !== location.hash.slice(1) && !/^(calc|nota)-/.test(antes) ? antes : "inicio"; }
   else if (d.nuevo) { pac = {}; sel = {}; ext = {}; ruta = {}; pagina(); aviso("Datos del paciente borrados"); }
   else if (b.id === "revisar") { if (rev[c.id]) delete rev[c.id]; else rev[c.id] = new Date().toLocaleDateString("es-CO"); persistir("rev", rev); pintar(c); }
-  else if (b.id === "crear") { const id = "n" + Date.now().toString(36); notas = [{ id, t: "", c: "" }, ...notas]; persistir("notas", notas); location.hash = "nota-" + id; }
+  else if (b.id === "crear") { const id = "n" + Date.now().toString(36); notas = [{ id, t: "", c: "", sis: "", lib: libActual()?.id ?? "" }, ...notas]; persistir("notas", notas); location.hash = "nota-" + id; }
   else if (b.id === "n-copiar") copiar(n.c); else if (b.id === "n-may") copiar(n.c.toUpperCase());
-  else if (b.id === "n-borrar") { if (borrar !== n.id) { borrar = n.id; b.textContent = "Tocar otra vez para eliminar"; } else { notas = notas.filter(x => x !== n); persistir("notas", notas); location.hash = "notas"; } }
-  else if (b.id === "exportar") { const t = JSON.stringify({ fav, notas, anot, rev }); $("#copia").value = t; copiar(t); }
+  else if (b.id === "n-borrar") { if (borrar !== n.id) { borrar = n.id; b.textContent = "Tocar otra vez para eliminar"; } else { notas = notas.filter(x => x !== n); persistir("notas", notas); location.hash = trasNota(); } }
+  else if (d.vista) { vistaNotas = d.vista; guardar("vista-notas", vistaNotas); pagina(); }
+  else if (b.id === "crear-lib") { const t = $("#l-nueva").value.trim();
+    if (!t) aviso("Escribe el nombre de la libreta"); else if (libretas.some(l => norm(l.n) === norm(t))) aviso("Ya existe una libreta con ese nombre");
+    else { const id = "l" + Date.now().toString(36); libretas = [...libretas, { id, n: t }]; persistir("libretas", libretas); pintarNotas(""); aviso("Libreta creada"); } }
+  else if (b.id === "l-borrar") { const l = libActual(); if (borrar !== l.id) { borrar = l.id; b.textContent = "Tocar otra vez para eliminar"; }
+    else { notas = notas.map(x => x.lib === l.id ? { ...x, lib: "" } : x); libretas = libretas.filter(x => x !== l); persistir("notas", notas); persistir("libretas", libretas); location.hash = "notas"; } }
+  else if (b.id === "exportar") { const t = JSON.stringify({ fav, libretas, notas, anot, rev }); $("#copia").value = t; copiar(t); }
   else if (b.id === "importar") { try { const o = JSON.parse($("#copia").value);
       if (!Array.isArray(o.notas) || !o.notas.every(x => /^[\w-]+$/.test(x.id) && typeof x.t === "string" && typeof x.c === "string")) throw 0;
+      const ls = o.libretas ?? []; if (!Array.isArray(ls) || !ls.every(x => /^[\w-]+$/.test(x.id) && typeof x.n === "string")) throw 0;
+      libretas = [...ls, ...libretas.filter(x => !ls.some(y => y.id === x.id))]; persistir("libretas", libretas);
       notas = [...o.notas, ...notas.filter(x => !o.notas.some(y => y.id === x.id))]; fav = [...new Set([...fav, ...(Array.isArray(o.fav) ? o.fav : [])])].filter(id => CALCS.some(k => k.id === id));
       anot = { ...anot, ...o.anot }; rev = { ...rev, ...o.rev };
       persistir("fav", fav); persistir("anot", anot); persistir("rev", rev); persistir("notas", notas); pagina(); aviso("Respaldo restaurado"); } catch { aviso("El respaldo no es válido"); } }
@@ -137,6 +175,9 @@ document.addEventListener("click", ev => {
 document.addEventListener("input", ev => {
   const e = ev.target, c = calcActual(), n = notaActual();
   if (e.id === "buscar") buscar(e.value);
+  else if (e.id === "buscar-nota") pintarNotas(e.value);
+  else if (e.id === "l-n") { const l = libActual(), t = e.value.trim(); if (l && t) { l.n = t; $("#titulo").textContent = t; persistir("libretas", libretas); } }
+  else if (n && (e.id === "n-sis" || e.id === "n-lib")) { n[e.id.slice(2)] = e.value; persistir("notas", notas); }
   else if (e.id === "anot") { anot[c.id] = e.value; persistir("anot", anot); }
   else if (n && e.id === "n-t") { n.t = e.value; persistir("notas", notas); }
   else if (n && e.id === "n-c") { n.c = e.value; persistir("notas", notas); }
