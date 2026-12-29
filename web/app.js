@@ -2,30 +2,7 @@
 const $ = s => document.querySelector(s), V = $("#vista");
 const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const coma = t => String(t).replace(/\b0\.(\d+)/g, "0,$1").replace(/(\d)\.(\d{1,2})(?!\d)/g, "$1,$2");
-const guardar = (k, v) => { try { localStorage.setItem("urg-" + k, JSON.stringify(v)); return true; } catch { return false; } };
-const cargar = (k, d) => { try { return JSON.parse(localStorage.getItem("urg-" + k)) ?? d; } catch { return d; } };
-/* Se conserva en el dispositivo: favoritos, notas y anotaciones. Los datos del paciente viven solo en memoria. */
-let fav = cargar("fav", []), notas = cargar("notas", PLANTILLAS), anot = cargar("anot", {});
-let libretas = cargar("libretas", []), cuentas = null;
-let gas = "", rep = "", repMay = cargar("rep-mayus", false);
-let pac = {}, sel = {}, ext = {}, ruta = {}, borrar = null, reloj;
-/* Mismos temas que la app Rutinas; "auto" es noche de 19:00 a 6:00. */
-const COLORES = [["clasico", "Clásico"], ["lila", "💜 Lila"], ["rosa", "🌸 Rosa"], ["atardecer", "🌅 Atardecer"]], TEMAS = [["auto", "Automática"], ["dia", "Día"], ["noche", "Noche"]];
-let apar = { color: "clasico", tema: "auto", ...cargar("aspecto", {}) };
-const esNoche = () => { const h = new Date().getHours(); return h >= 19 || h < 6; };
-const vestir = () => { const e = document.documentElement; e.dataset.color = apar.color; e.dataset.tema = apar.tema === "noche" || (apar.tema === "auto" && esNoche()) ? "noche" : "dia";
-  $("[name=theme-color]").content = getComputedStyle(e).getPropertyValue("--hero").trim(); };
-vestir(); setInterval(vestir, 60000); document.addEventListener("visibilitychange", vestir);
-const aviso = t => { $("#aviso").textContent = t; clearTimeout(reloj); reloj = setTimeout(() => $("#aviso").textContent = "", 2600); };
-const persistir = (k, v) => { const bien = guardar(k, v); if (!bien) aviso("No se pudo guardar en este dispositivo"); else if (["fav", "notas", "libretas", "anot"].includes(k)) cuentas?.hubo(); };
-const copiar = async t => { try { await navigator.clipboard.writeText(t); aviso("Copiado"); } catch { aviso("No se pudo copiar"); } };
-const norm = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-const estrella = id => `<button class="estrella" data-fav="${id}" aria-pressed="${fav.includes(id)}" aria-label="Favorito">${fav.includes(id) ? "★" : "☆"}</button>`;
-const lista = cs => `<div class="lista">${cs.map(c => `<div class="fila"><a href="#calc-${c.id}"><b>${c.n}</b><span class="mut">${c.sub}</span></a>${estrella(c.id)}</div>`).join("")}</div>`;
-const favs = () => fav.map(id => CALCS.find(c => c.id === id)).filter(Boolean);
-const titulo = (t, volver = true) => { $("#titulo").textContent = t; $("#volver").hidden = !volver; };
-
-/* Íconos de línea por sistema; "libreta" es el de las libretas propias. */
+/* Íconos de línea: por sistema, y sueltos. "libreta" es el de las libretas propias. */
 const ICONOS = {
   anest: "m18 2 4 4M17 7l3-3M19 9 8.7 19.3c-1 1-2.5 1-3.4 0l-.6-.6c-1-1-1-2.5 0-3.4L15 5M9 11l4 4M5 19l-3 3M14 4l6 6",
   cardio: "M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7ZM3.2 12h6.3l.5-1 2 4.5 2-7 1.5 3.5h5.3",
@@ -41,15 +18,48 @@ const ICONOS = {
   palia: "M12 11.5 8.5 8A2.3 2.3 0 0 1 12 5a2.3 2.3 0 0 1 3.5 3ZM3 15l3-1.7c2-1 3.5 0 5 .7h2.5a1.5 1.5 0 0 1 0 3H10M14.7 16l4.3-2.5c1.5-.8 3 1 1.5 2.2L14 21H7l-4-1.5",
   vent: "M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM5.5 13c2 0 1.5-6 3.5-6s1.5 6 3.5 6 1.5-6 3.5-6 1 6 2.5 6M8 21h8M12 17v4",
   libreta: "M20 17H6a2 2 0 0 0 0 4h14V3H6a2 2 0 0 0-2 2v14M9 7.5h7",
+  /* Íconos sueltos, de Lucide (licencia ISC). */
+  esteto: "M11 2v2M5 2v2M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1M8 15a6 6 0 0 0 12 0v-3M18 10a2 2 0 1 0 4 0a2 2 0 1 0 -4 0",
+  estrella: "M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z",
+  corazon: "M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5",
+  flor: "M9.5 12a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M12 9.5a3.7 3.7 0 1 1 2.5 2.5a3.7 3.7 0 1 1-2.5 2.5a3.7 3.7 0 1 1-2.5-2.5a3.7 3.7 0 1 1 2.5-2.5",
+  atardecer: "M12 9V3M15 6l-3 3-3-3M16 17a4 4 0 0 0-8 0M19.07 9.93l-1.41 1.41M2 17h2M20 17h2M22 21H2M4.93 9.93l1.41 1.41",
+  cafe: "M10 2v2M14 2v2M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1M6 2v2",
+  gota: "M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7",
 };
+/* Ícono dentro de un texto, del tamaño de la letra. Sin nombre es decorativo. */
+const linea = (id, nombre = "") => `<svg class="lin" viewBox="0 0 24 24" ${nombre ? `role="img" aria-label="${nombre}"` : `aria-hidden="true"`}><path d="${ICONOS[id]}"/></svg>`;
+const guardar = (k, v) => { try { localStorage.setItem("urg-" + k, JSON.stringify(v)); return true; } catch { return false; } };
+const cargar = (k, d) => { try { return JSON.parse(localStorage.getItem("urg-" + k)) ?? d; } catch { return d; } };
+/* Se conserva en el dispositivo: favoritos, notas y anotaciones. Los datos del paciente viven solo en memoria. */
+let fav = cargar("fav", []), notas = cargar("notas", PLANTILLAS), anot = cargar("anot", {});
+let libretas = cargar("libretas", []), cuentas = null;
+let gas = "", rep = "", repMay = cargar("rep-mayus", false);
+let pac = {}, sel = {}, ext = {}, ruta = {}, borrar = null, reloj;
+/* Mismos temas que la app Rutinas; "auto" es noche de 19:00 a 6:00. */
+const COLORES = [["clasico", "Clásico", "gota"], ["lila", "Lila", "corazon"], ["rosa", "Rosa", "flor"], ["atardecer", "Atardecer", "atardecer"]], TEMAS = [["auto", "Automática"], ["dia", "Día"], ["noche", "Noche"]];
+let apar = { color: "clasico", tema: "auto", ...cargar("aspecto", {}) };
+const esNoche = () => { const h = new Date().getHours(); return h >= 19 || h < 6; };
+const vestir = () => { const e = document.documentElement; e.dataset.color = apar.color; e.dataset.tema = apar.tema === "noche" || (apar.tema === "auto" && esNoche()) ? "noche" : "dia";
+  $("[name=theme-color]").content = getComputedStyle(e).getPropertyValue("--hero").trim(); };
+vestir(); setInterval(vestir, 60000); document.addEventListener("visibilitychange", vestir);
+const aviso = t => { $("#aviso").textContent = t; clearTimeout(reloj); reloj = setTimeout(() => $("#aviso").textContent = "", 2600); };
+const persistir = (k, v) => { const bien = guardar(k, v); if (!bien) aviso("No se pudo guardar en este dispositivo"); else if (["fav", "notas", "libretas", "anot"].includes(k)) cuentas?.hubo(); };
+const copiar = async t => { try { await navigator.clipboard.writeText(t); aviso("Copiado"); } catch { aviso("No se pudo copiar"); } };
+const norm = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const estrella = id => `<button class="estrella" data-fav="${id}" aria-pressed="${fav.includes(id)}" aria-label="Favorito">${linea("estrella")}</button>`;
+const lista = cs => `<div class="lista">${cs.map(c => `<div class="fila"><a href="#calc-${c.id}"><b>${c.n}</b><span class="mut">${c.sub}</span></a>${estrella(c.id)}</div>`).join("")}</div>`;
+const favs = () => fav.map(id => CALCS.find(c => c.id === id)).filter(Boolean);
+const titulo = (t, volver = true) => { $("#titulo").textContent = t; $("#volver").hidden = !volver; };
+
 const icono = id => `<i class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONOS[id] ?? ICONOS.libreta}"/></svg></i>`;
 const DESTACADO = "vent"; // sistema resaltado con color en el inicio
-const MARCA = `<span class="marca">Scores <i>and</i> tools <span class="em">⚒️</span></span>`;
+const MARCA = `<span class="marca">${linea("esteto")} Scores <i>and</i> tools</span>`;
 function inicio() {
   titulo("", false); $("#titulo").innerHTML = MARCA;
   V.innerHTML = `<div class="busca"><input id="buscar" type="search" placeholder="Buscar: dolor torácico, TEP, dosis…" aria-label="Buscar calculadora"><button class="limpiar" data-limpiar>Limpiar</button></div><div id="hallado"></div>
-  <div id="portada"><a class="favs" href="#favoritos"><b><span aria-hidden="true">⭐</span> Favoritos</b><span>${favs().length || "Ninguno"}</span></a><h2>Sistemas</h2><div class="sis">${SISTEMAS.map(([id, n]) => { const k = CALCS.filter(c => c.sis.includes(id)).length; return `<a href="#sis-${id}" class="${id === DESTACADO ? "destacado" : k ? "" : "vacio"}">${icono(id)}<b>${n}</b><span>${k ? k + (k > 1 ? " herramientas" : " herramienta") : "Por agregar"}</span></a>`; }).join("")}</div>
-  <p class="mut credito">Creado por Joe A. Lambert con ❤️ y mucho ☕️</p></div>`;
+  <div id="portada"><a class="favs" href="#favoritos"><b>${linea("estrella")} Favoritos</b><span>${favs().length || "Ninguno"}</span></a><h2>Sistemas</h2><div class="sis">${SISTEMAS.map(([id, n]) => { const k = CALCS.filter(c => c.sis.includes(id)).length; return `<a href="#sis-${id}" class="${id === DESTACADO ? "destacado" : k ? "" : "vacio"}">${icono(id)}<b>${n}</b><span>${k ? k + (k > 1 ? " herramientas" : " herramienta") : "Por agregar"}</span></a>`; }).join("")}</div>
+  <p class="mut credito">Creado por Joe A. Lambert con ${linea("corazon", "amor")} y mucho ${linea("cafe", "café")}</p></div>`;
 }
 function buscar(q) {
   const t = norm(q).split(/\s+/).filter(Boolean); $("#portada").hidden = !!t.length;
@@ -86,7 +96,7 @@ const resumen = (c, e) => coma([`${c.n}: ${e.res.valor}${e.res.unidad.startsWith
   ...c.items.map(i => `- ${i.txt}: ${i.ops[e.idx[i.id]][1]}`), ...(e.res.filas ?? []).map(f => `- ${f[0]}: ${f[1]}${c.tipo ? ` (${f[2]})` : ""}`)].join("\n"));
 
 function pintar(c) {
-  V.querySelector("[data-txt]").textContent = fav.includes(c.id) ? "★ En favoritos" : "☆ Agregar a favoritos";
+  const bf = V.querySelector("[data-txt]"), es = fav.includes(c.id); bf.classList.toggle("es-fav", es); bf.innerHTML = linea("estrella") + (es ? " En favoritos" : " Agregar a favoritos");
   if (c.tipo === "algoritmo") return algoritmo(c);
   if (c.tipo === "infusion") { const d = INFUSIONES[+ext[c.id].droga || 0]; $("#u-dosis").textContent = `Dosis (${d.u})`; $("#u-masa").textContent = `Cantidad en la mezcla (${d.m})`; }
   const e = evaluar(c, sel[c.id], pac, datosExtra(c));
@@ -175,7 +185,7 @@ function pintarReporte() {
 const camposEntrar = v => `<label>Usuario<input id="c-usuario" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required value="${esc(v)}"></label><label>Contraseña<input id="c-clave" type="password" autocomplete="current-password" required></label>
     <p class="error" role="alert"></p>`;
 function entrada() {
-  $("#titulo").textContent = "Scores and tools ⚒️";
+  $("#titulo").textContent = "Scores and tools";
   V.innerHTML = `<form class="entrada" id="f-entrar"><img src="icono-192.png" alt="" width="76" height="76"><h2>${MARCA}</h2>${camposEntrar("")}<button class="pri">Entrar</button><p class="mut">Si no tienes cuenta u olvidaste la contraseña, pídele ayuda a quien administra la app.</p></form>`;
 }
 /* Cuenta: ver cuentas.js. Sin configurar en config.js, esta sección no aparece. */
@@ -187,9 +197,9 @@ const cuentaHtml = () => { if (!cuentas) return ""; const s = cuentas.sesion();
 function ajustes() {
   titulo("Ajustes");
   V.innerHTML = `${cuentaHtml()}<h2>Pantalla</h2><div class="ops">${TEMAS.map(([k, n]) => `<button data-asp="tema" data-v="${k}" aria-pressed="${apar.tema === k}">${n}</button>`).join("")}</div>
-  <h2>Color</h2><div class="ops">${COLORES.map(([k, n]) => `<button data-asp="color" data-v="${k}" aria-pressed="${apar.color === k}">${n}</button>`).join("")}</div>
+  <h2>Color</h2><div class="ops">${COLORES.map(([k, n, i]) => `<button data-asp="color" data-v="${k}" aria-pressed="${apar.color === k}">${linea(i)} ${n}</button>`).join("")}</div>
   <h2>Copia de seguridad</h2><p class="mut">Incluye libretas, notas, anotaciones y favoritos. Cópiala y guárdala en otro lugar; para restaurar, pégala aquí.</p><textarea id="copia" aria-label="Copia de seguridad"></textarea><div class="acc"><button id="exportar">Copiar respaldo</button><button id="importar">Restaurar lo pegado</button></div>
-  <h2>Acerca de</h2><p class="mut credito">Creado por Joe A. Lambert con ❤️ y mucho ☕️</p>`;
+  <h2>Acerca de</h2><p class="mut credito">Creado por Joe A. Lambert con ${linea("corazon", "amor")} y mucho ${linea("cafe", "café")}</p>`;
 }
 const calcActual = () => CALCS.find(c => location.hash === "#calc-" + c.id), notaActual = () => notas.find(n => location.hash === "#nota-" + n.id), libActual = () => libretas.find(l => location.hash === "#libreta-" + l.id);
 const trasNota = () => /^sis-/.test(antes) ? antes : "notas";
@@ -199,7 +209,7 @@ function pagina() {
   if (n?.id !== editando) editando = null;
   if (c) calculadora(c); else if (n) nota(n); else if (l) libreta(l); else if (h === "notas") listaNotas(); else if (h === "ajustes") ajustes(); else if (h === "reportador") reportador();
   else if (s) { titulo(s[1]); const cs = CALCS.filter(x => x.sis.includes(s[0])).sort((a, b) => !!b.pri - !!a.pri || porNombre(a.n, b.n)); V.innerHTML = (cs.length ? lista(cs) : `<p>Todavía no hay herramientas en este sistema.</p>`) + grupo("Mis notas", enLibreta(s[0])); }
-  else if (h === "favoritos") { titulo("⭐ Favoritos"); V.innerHTML = favs().length ? lista(favs().sort((a, b) => porNombre(a.n, b.n))) : `<p>Toca la estrella ☆ de una herramienta para tenerla aquí.</p>`; }
+  else if (h === "favoritos") { titulo("Favoritos"); V.innerHTML = favs().length ? lista(favs().sort((a, b) => porNombre(a.n, b.n))) : `<p>Toca la estrella ${linea("estrella")} de una herramienta para tenerla aquí.</p>`; }
   else inicio();
   $("#ajustes").toggleAttribute("aria-current", h === "ajustes");
   const act = h === "ajustes" ? "" : h === "reportador" ? h : /^(nota|libreta)/.test(h) ? "notas" : "inicio";
