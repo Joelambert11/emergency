@@ -113,7 +113,7 @@ function unificar() {
 }
 { const previo = JSON.stringify([notas, libretas]); unificar(); if (JSON.stringify([notas, libretas]) !== previo) { guardar("notas", notas); guardar("libretas", libretas); } }
 const enLibreta = id => notas.filter(n => n.lib === id), nomLib = n => todasLib().find(l => l.id === n.lib)?.n;
-const filasNotas = (ns, conLib) => `<div class="lista">${[...ns].sort((a, b) => porNombre(a.t || "Sin título", b.t || "Sin título")).map(n => `<div class="fila"><a href="#nota-${n.id}"><b>${esc(n.t || "Sin título")}</b>${conLib ? `<span class="mut">${esc(nomLib(n) ?? "")}</span>` : ""}</a></div>`).join("")}</div>`;
+const filasNotas = (ns, conLib) => `<div class="lista">${[...ns].sort((a, b) => !a.t.trim() - !b.t.trim() || porNombre(letras(a.t), letras(b.t))).map(n => `<div class="fila"><a href="#nota-${n.id}"><b>${esc(n.t || "Sin título")}</b>${conLib ? `<span class="mut">${esc(nomLib(n) ?? "")}</span>` : ""}</a></div>`).join("")}</div>`;
 const grupo = (t, ns, conLib) => ns.length ? `<h2>${t}</h2>${filasNotas(ns, conLib)}` : "";
 /* Libreta desplegable; se recuerda en el dispositivo cuáles quedaron abiertas. */
 let abiertos = cargar("notas-abiertas", []);
