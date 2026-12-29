@@ -1,6 +1,7 @@
 /* Contenido clínico. Para agregar una calculadora, añade un objeto a CALCS.
    campos:  datos numéricos compartidos del paciente (ver CAMPOS)
    items:   preguntas con opciones [puntos, texto]; auto(p) devuelve el índice sugerido o undefined
+   extra:   datos propios de la calculadora: {id, n, u, min, max, opc: opcional, ops: lista de opciones}
    calc(v): v.p = datos del paciente, v.s = puntos por item, v.x = datos propios de la calculadora
    Devuelve {valor, unidad, nivel: ok|medio|alto|info, titulo, conducta:[], filas:[[nombre, valor, detalle]]} */
 const CAMPOS = {
@@ -173,6 +174,47 @@ const CALCS = [
     lim: "Escribe la mezcla exacta de tu servicio y el volumen final. Norepinefrina: confirma si la ampolla expresa base o bitartrato. Rangos habituales por contrastar con tu fuente.",
     refs: [["Rangos pendientes de tu fuente", ""]] },
 
+  { id: "qtc", n: "QTc", sub: "Bazett, Fridericia, Framingham y Hodges", sis: ["cardio", "tox"], tags: "qt largo prolongado torsades torsade de pointes ecg electrocardiograma",
+    campos: ["fc", "sexo"], items: [],
+    extra: [{ id: "qt", n: "QT medido", u: "ms", min: 200, max: 900 }, { id: "basal", n: "QTc previo, opcional", u: "ms", min: 200, max: 900, opc: true }],
+    calc: v => { const { fc, sexo } = v.p, { qt, basal } = v.x, rr = 60 / fc, f = { Bazett: qt / Math.sqrt(rr), Fridericia: qt / Math.cbrt(rr), Framingham: qt + 154 * (1 - rr), Hodges: qt + 1.75 * (fc - 60) };
+      const usa = fc >= 60 && fc < 90 ? "Bazett" : "Fridericia", q = f[usa], sube = basal === undefined ? 0 : q - basal, lim = sexo === "M" ? 450 : 460;
+      return { valor: r(q, 0), unidad: "ms por " + usa, nivel: q > 500 || sube > 60 ? "alto" : q > lim ? "medio" : "ok",
+        titulo: q > 500 ? "Más de 500 ms: riesgo alto de torsades" : sube > 60 ? "Aumento mayor de 60 ms: riesgo alto de torsades" : q > lim ? `QTc prolongado (más de ${lim} ms)` : "QTc no prolongado",
+        filas: [["QT y FC", `${qt} ms, ${fc} lpm`, "Medidos"], ...Object.entries(f).map(([n, x]) => [n, r(x, 0) + " ms", { Bazett: "QT / √RR. Sobrecorrige con FC alta y subcorrige con FC baja", Fridericia: "QT / ∛RR", Framingham: "QT + 154 × (1 − RR)", Hodges: "QT + 1,75 × (FC − 60)" }[n]]),
+          ...(basal === undefined ? [] : [["Cambio frente al previo", `${sube > 0 ? "+" : ""}${r(sube, 0)} ms`, "Compara valores calculados con la misma fórmula"]])],
+        conducta: q > 500 || sube > 60 ? ["Suspende los fármacos que alargan el QT.", "Mide y corrige potasio, magnesio y calcio.", "Monitoriza y repite el ECG."] : q > lim ? ["Revisa fármacos y electrolitos, y repite el ECG."] : ["Un QTc normal no elimina el riesgo si vas a agregar fármacos que alargan el QT."] }; },
+    lim: "Mide el QT del inicio del QRS al final de la T. En FA promedia varios latidos. Con bloqueo de rama o ritmo estimulado, el QTc sobrestima la repolarización. Se usa Bazett con FC de 60 a 89 y Fridericia fuera de ese rango.",
+    refs: [["Tu página: Torsades de pointes", "https://claude.ai/artifact/1QqBpSCzDubbysT6iQmRy3"], ["StatPearls: QT largo y fórmulas", "https://www.ncbi.nlm.nih.gov/books/NBK534864/"], ["ACEP: qué fórmula de QTc usar", "https://acep.org/toxicology/newsroom/feb2021/qtc-so-many-formulae-but-which-one-to-use"]] },
+
+  { id: "magnesio", n: "Sulfato de magnesio en torsades", sub: "Bolo, infusión y magnesio sérico", sis: ["cardio"], tags: "torsade de pointes torsades qt largo mgso4 dosis goteo", tipo: "dosis",
+    campos: [], items: [],
+    extra: [{ id: "amp", n: "Concentración de la ampolla, opcional", u: "%", min: 1, max: 60, opc: true }, { id: "inf", n: "Infusión, opcional", u: "g/h", min: 0.1, max: 10, opc: true },
+      { id: "g", n: "Gramos en la mezcla, opcional", u: "g", min: 0.5, max: 100, opc: true }, { id: "ml", n: "Volumen total de la mezcla, opcional", u: "mL", min: 10, max: 2000, opc: true },
+      { id: "mg", n: "Magnesio sérico, opcional", min: 0.1, max: 20, opc: true }, { id: "um", n: "Unidad del magnesio sérico", ops: ["mg/dL", "mmol/L"], opc: true }],
+    calc: v => { const { amp, inf, g, ml, mg, um } = v.x; if (mg !== undefined && !um) return { error: "Elige la unidad del magnesio sérico: mg/dL o mmol/L." };
+      const m = mg === undefined ? undefined : um === "mg/dL" ? mg / 2.43 : mg, parar = m >= 3, fuera = inf < 1 || inf > 4;
+      return { valor: parar ? "Suspender" : "2 g", unidad: parar ? "" : "IV", nivel: parar || fuera ? "alto" : "info",
+        titulo: m >= 3.5 ? "Magnesio en rango tóxico" : parar ? "Magnesio cerca del tope: suspende la infusión" : fuera ? "Infusión fuera del rango de 1 a 4 g/h" : "Bolo aunque el magnesio sérico sea normal",
+        filas: [...(parar ? [] : [["Bolo", amp ? `2 g (${r(200 / amp)} mL al ${amp} %)` : "2 g", "Estable: en unos 10 min. Si se deteriora: en 1 a 2 min"], ["Repetir", "2 g", "A los 5 a 15 min si recurre"]]),
+          ...(inf && !parar ? [["Infusión", g && ml ? `${r(inf / (g / ml))} mL/h` : `${inf} g/h`, `${inf} g/h = ${r(inf * 1000 / 60, 0)} mg/min` + (g && ml ? `. Mezcla: ${g} g en ${ml} mL totales` : ". Agrega la mezcla para ver mL/h")]] : parar ? [] : [["Infusión", "1 a 4 g/h", "Si recurre"]]),
+          ...(m === undefined ? [] : [["Magnesio sérico", `${r(m)} mmol/L (${r(m * 2.43)} mg/dL)`, m >= 3.5 ? "Tóxico" : m >= 3 ? "Suspende la infusión" : m > 2 ? "En meta para torsades recurrente" : m < 0.7 ? "Bajo: repón" : "Normal. En torsades recurrente la meta es más de 2 mmol/L"]])],
+        conducta: parar ? ["Vigila reflejos, respiración, presión y ECG."] : ["La inyección rápida puede causar hipotensión.", "Con falla renal hay riesgo de acumulación: evita o reduce la infusión y vigila niveles.", "Lleva el potasio a 4,5 a 5 mmol/L y suspende los fármacos que alargan el QT.", "Vigila reflejos, respiración, presión y magnesio sérico."] }; },
+    lim: "Solo para torsades de pointes, no para eclampsia ni asma. Inestable o sin pulso: primero descarga no sincronizada. El beneficio del magnesio no está bien establecido en ensayos. Falta contrastar las dosis con el texto de la guía AHA 2025.",
+    refs: [["Tu página: Torsades de pointes", "https://claude.ai/artifact/1QqBpSCzDubbysT6iQmRy3"], ["Manejo de torsades. Trends Cardiovasc Med 2020", "https://pmc.ncbi.nlm.nih.gov/articles/PMC7429078/table/tbl0005"], ["StatPearls: torsades de pointes", "https://www.ncbi.nlm.nih.gov/books/NBK459388/"]] },
+
+  { id: "algtdp", n: "Algoritmo: torsades de pointes", sub: "TV polimórfica con QT largo, paso a paso", sis: ["cardio"], tags: "torsade qt largo magnesio taquicardia ventricular polimorfica isoproterenol marcapasos", tipo: "algoritmo", campos: [], items: [],
+    nodos: {
+      ini: ["¿Cómo está el paciente?", "Monitor, parches de desfibrilación puestos y acceso IV. Pide ECG, potasio, magnesio y calcio.", [["Sin pulso", "paro"], ["Con pulso, inestable", "inest"], ["Estable, con tandas", "est"], ["El QT de base es normal", "duda"]]],
+      paro: ["RCP y desfibrilación", "Descarga no sincronizada y soporte vital avanzado. Considera magnesio 2 g IV si había QT largo.", [["Seguir: causas", "causas"]], "alto"],
+      inest: ["Descarga no sincronizada", "Si es sostenida, desfibrila de inmediato. Luego magnesio 2 g IV en 1 a 2 min.", [["Recurre o persiste", "rec"], ["Se resolvió", "causas"]], "alto"],
+      est: ["Sulfato de magnesio 2 g IV en unos 10 min", "En 1 a 2 min si se deteriora. Potasio entre 4,5 y 5 mmol/L y suspende los fármacos culpables.", [["Recurre o persiste", "rec"], ["Se resolvió", "causas"]], "medio"],
+      rec: ["Sube la frecuencia cardíaca", "Marcapasos de sobreestimulación a 90 a 110/min. Como puente, isoproterenol 1 a 4 mcg/min hasta FC cercana a 100; no lo uses con QT largo congénito ni isquemia. Repite magnesio 2 g a los 5 a 15 min o inicia 1 a 4 g/h.", [["Seguir: causas", "causas"]], "alto"],
+      causas: ["Quita la causa y vigila", "Suspende fármacos que alargan el QT y corrige potasio, magnesio, calcio, bradicardia e hipoxia. Evita amiodarona, procainamida y sotalol. Telemetría; con 3 o más episodios en 24 h, UCI y electrofisiología.", [], "ok"],
+      duda: ["Con QT normal no es torsades", "Piensa en isquemia, Brugada o TV catecolaminérgica y trata esa causa. Si está inestable o sin pulso, desfibrila igual.", [], "medio"] },
+    lim: "Tomado de tu página de torsades. No pude contrastarlo con el texto completo de la guía AHA 2025.",
+    refs: [["Tu página: Torsades de pointes", "https://claude.ai/artifact/1QqBpSCzDubbysT6iQmRy3"], ["Manejo de torsades. Trends Cardiovasc Med 2020", "https://pmc.ncbi.nlm.nih.gov/articles/PMC7429078/table/tbl0005"], ["AHA/ACCF 2010: prevención de torsades en el hospital", "https://pmc.ncbi.nlm.nih.gov/articles/PMC3057430/"]] },
+
   { id: "algtep", n: "Algoritmo: sospecha de TEP", sub: "Paso a paso hasta decidir imagen", sis: ["resp", "cardio"], tags: "tromboembolismo embolia decision dimero", tipo: "algoritmo", campos: [], items: [],
     nodos: {
       ini: ["¿Está inestable?", "Hipotensión persistente, choque o paro.", [["Sí", "inest"], ["No", "prob"]]],
@@ -210,6 +252,10 @@ const evaluar = (c, sel, crudo, x) => {
     if (c.id === "infusion" && INFUSIONES[x.droga ?? 0].u !== "mcg/kg/min") continue;
     falta.push(k === "sexo" ? "Sexo" : CAMPOS[k][0]); }
   if (c.id === "infusion") for (const [k, n] of [["dosis", "Dosis"], ["masa", "Cantidad de fármaco"], ["vol", "Volumen total"]]) if (!(x[k] > 0)) falta.push(n);
+  if (c.extra) { const y = {};
+    for (const e of c.extra) { const v = e.ops ? x[e.id] || undefined : leer(x[e.id], e.min, e.max);
+      if (v === null) error.push(`${e.n.replace(", opcional", "")}: escribe un valor entre ${e.min} y ${e.max}${e.u ? " " + e.u : ""}.`); else if (v === undefined && !e.opc) falta.push(e.n); else y[e.id] = v; }
+    x = y; }
   const res = error.length || falta.length ? null : c.calc({ p, s, x });
   if (res?.error) return { idx, auto, falta, error: [res.error], res: null };
   return { idx, auto, falta, error, res };

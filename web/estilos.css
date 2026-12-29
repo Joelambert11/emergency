@@ -42,5 +42,5 @@ ul{padding-left:20px;margin:10px 0}.borrador{color:var(--medio);font-size:14px}
 .borrar{display:block;margin-bottom:10px;border:0;background:none;padding:0;color:var(--ac);font-size:15px;text-decoration:underline}summary{min-height:44px;padding:10px 0;color:var(--ac);font-weight:700;cursor:pointer}
 #n-c{min-height:320px;color:var(--ink);margin-top:4px;font-size:16px}.nueva{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.nueva input{flex:1 1 180px}
 .credito{text-align:center;margin-top:28px}
-.grupo{border-bottom:1px solid var(--lin)}.hallazgo{margin:12px 0}.hallazgo textarea,#r-dx{min-height:64px;margin-top:4px;font-size:16px;color:var(--ink)}.texto{white-space:pre-wrap;overflow-wrap:anywhere}
+#r-txt{min-height:220px;margin-top:4px;font-size:16px;color:var(--ink)}.ancho{width:100%}.texto{white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:480px){nav a{flex:1 1 auto;padding:12px 6px;font-size:15px}}

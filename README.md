@@ -3,7 +3,7 @@
 Webapp para adultos: scores, dosis, infusiones, algoritmos y notas, por sistemas. Funciona sin internet una vez instalada.
 
 - `web/datos.js`: contenido clínico y fórmulas. Aquí se agregan calculadoras.
-- `web/reportes.js`: exámenes, estudios y textos del reportador.
+- `web/reportes.js`: nombres de exámenes y reglas del reportador.
 - `web/app.js`, `web/estilos.css`, `web/index.html`: interfaz.
 - `web/sw.js`: uso sin conexión. Sube `VERSION` en cada publicación.
 - Publicar en Cloudflare Workers: `npx wrangler deploy` (requiere `CLOUDFLARE_API_TOKEN`).
