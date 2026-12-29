@@ -1,4 +1,4 @@
-# Calculadora de urgencias
+# Urgencias y emergencias 🚑
 
 Webapp para adultos: scores, dosis, infusiones, algoritmos y notas, por sistemas. Funciona sin internet una vez instalada.
 
