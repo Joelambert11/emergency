@@ -38,7 +38,7 @@ nav a[aria-current]{background:var(--ac);color:var(--sac)}nav a:focus-visible{ou
 .favs{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding:17px 20px;border-radius:20px;background:var(--orof);color:var(--orot);text-decoration:none;font-weight:700}.favs b{font-size:20px;font-weight:800}
 .sis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .sis a{display:flex;flex-direction:column;background:var(--sup);border-radius:20px;padding:14px;color:var(--ink);text-decoration:none;box-shadow:var(--som)}
-.sis b{margin-top:12px;line-height:1.2}.sis a>span{color:var(--mut);font-size:14px;margin-top:3px}.sis a.destacado{box-shadow:inset 0 0 0 2px var(--ac),var(--som)}.sis a.vacio{background:none;box-shadow:none;border:1px dashed var(--bor)}
+.sis b{margin-top:12px;line-height:1.2}.sis a>span{color:var(--mut);font-size:14px;margin-top:3px}.sis a.vacio{background:none;box-shadow:none;border:1px dashed var(--bor)}
 .sis a,.fila,.favs,button{transition:transform .12s}.sis a:active,.fila:has(a:active),.favs:active,button:active{transform:scale(.98)}
 .campos{align-items:end;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin:14px 0}label{font-size:14px;font-weight:600;color:var(--mut)}label input,label select{margin-top:5px;color:var(--ink);font-size:17px;font-weight:500}
 fieldset{border:0;padding:16px;margin:12px 0;background:var(--sup);border-radius:20px;box-shadow:var(--som)}legend{float:left;width:100%;font-weight:700;padding:0;margin-bottom:10px}legend+*{clear:both}legend small{color:var(--ac);font-weight:500;margin-left:6px}
@@ -78,4 +78,4 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}button,a,summary{tou
 /* Herramienta destacada (campo destaca) */
 .destacada{box-shadow:inset 0 0 0 2px var(--ac),var(--som);padding-left:14px}.destacada .ico{background:var(--ac);color:var(--sac)}#portada .lista{margin-top:12px}
 /* Hojas con datos y resultados por grupos (Paraclínica) */
-.grupo{font-size:18px;font-weight:800;letter-spacing:-.01em;color:var(--ac);text-align:center;margin:26px 0 4px}.res .grupo{margin:24px 0 8px}.grupo+.campos{margin-top:8px}.dato.mal b+b{color:var(--n)}.para{margin-top:14px}.para .ico{margin-left:14px}
+.grupo{font-size:18px;font-weight:800;letter-spacing:-.01em;color:var(--ac);text-align:center;margin:26px 0 4px}.res .grupo{margin:24px 0 8px}.grupo+.campos{margin-top:8px}.dato.mal b+b{color:var(--n)}.para{margin-top:14px}.para .fila{padding-left:14px}
