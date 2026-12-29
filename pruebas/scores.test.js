@@ -62,6 +62,11 @@ test("gases: trastornos y compensación", () => {
   assert.equal(evaluar(C("gases"), {}, { ph: "7,30", pco2: "40", hco3: "10" }, {}).res, null); assert.equal(evaluar(C("gases"), {}, { ph: "7,4", pco2: "40", po2: "200", fio2: "21" }, {}).res, null);
   const b = gas({ ph: 7.24, pco2: 19, hco3: 7.9 }).filas.find(f => f[0] === "PaCO₂ esperada"); assert.equal(b[1], "14 a 18 mmHg");
 });
+test("Berlín clasifica con la PaFi ajustada en Bogotá", () => {
+  const q = (po2, lugar) => ev("berlin", {}, { po2: String(po2), fio2: "50", peep: "8", ...(lugar ? { lugar } : {}) }).res;
+  assert.match(q(120).titulo, /moderado/); assert.equal(q(120).valor, 177); assert.equal(q(120).filas[0][1], "240"); assert.match(q(120, NM).titulo, /leve/); assert.deepEqual(q(120, NM).filas, []);
+  const g = l => gas({ lugar: l, ph: 7.4, pco2: 35, po2: 65, fio2: 50 }).filas.find(x => /Berlín|^PaFi$/.test(x[0])); assert.match(g("Bogotá")[2], /grave/); assert.match(g(NM)[2], /moderado/);
+});
 test("lector de gases", () => {
   const d = t => leerGases(t).datos;
   assert.deepEqual(d("pH 7,32 pCO2 28 mmHg pO2 61 HCO3- 14,2 Na+ 138 Cl- 104 Lac 3,1 FiO2 0,5"), { ph: "7,32", pco2: "28", po2: "61", hco3: "14,2", na: "138", cl: "104", lact: "3,1", fio2: "50" });
@@ -72,7 +77,7 @@ test("ventilación mecánica", () => {
   const b = { talla: "170", sexo: "M", modo: "Volumen control", vt: "400", fr: "20", peep: "10", pplat: "25", ppico: "35", flujo: "60", pco2: "45", po2: "80", fio2: "50", ph: "7,3" }, f = (r, n) => r.filas.find(x => x[0] === n)[1];
   assert.equal(ev("vmdp", {}, b).res.valor, 15); assert.equal(f(ev("vmdp", {}, b).res, "Distensibilidad estática"), "27 mL/cmH₂O");
   assert.equal(ev("vmpoder", {}, b).res.valor, 21.6); assert.equal(ev("vmpoder", {}, { ...b, modo: "Presión control", ppico: "25" }).res.valor, 19.6); // 0,098 × 20 × 0,4 × (35 − 7,5) y × 25
-  const v = ev("vmpanel", {}, b).res; assert.equal(f(v, "Volumen por peso predicho"), "6.1 mL/kg"); assert.equal(f(v, "Resistencia"), "10 cmH₂O/L/s"); assert.equal(f(v, "Razón ventilatoria"), "1.45"); assert.equal(f(v, "PaFi"), "160");
+  const v = ev("vmpanel", {}, b).res; assert.equal(f(v, "Volumen por peso predicho"), "6.1 mL/kg"); assert.equal(f(v, "Resistencia"), "10 cmH₂O/L/s"); assert.equal(f(v, "Razón ventilatoria"), "1.45"); assert.equal(f(v, "PaFi ajustada de Berlín"), "118"); assert.equal(f(ev("vmpanel", {}, { ...b, lugar: NM }).res, "PaFi"), "160");
   assert.equal(ev("vmpanel", {}, { ...b, ppico: "", flujo: "", pco2: "", po2: "", modo: "" }).res.valor, 15); assert.equal(ev("vmdp", {}, { ...b, pplat: "9" }).res, null); assert.equal(ev("vmpoder", {}, { ...b, pplat: "" }).res, null);
   const a = ev("vmajuste", {}, { ...b, pco2: "60", ph: "7,2" }, { mc: "40", mo: "65" }).res; assert.equal(a.valor, 30); assert.equal(f(a, "pH esperado"), "7.38"); assert.equal(f(a, "FiO₂ estimada"), "41 %");
   assert.equal(ev("vmpeep", {}, { fio2: "45" }).res.valor, "8 a 10"); assert.equal(ev("vmrsbi", {}, {}, { fe: "30", ve: "300" }).res.valor, 100); assert.equal(ev("vmio", {}, b, { pm: "15" }).res.valor, 9.4);
