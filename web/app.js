@@ -26,11 +26,11 @@ const lista = cs => `<div class="lista">${cs.map(c => `<div class="fila"><a href
 const favs = () => fav.map(id => CALCS.find(c => c.id === id)).filter(Boolean);
 const titulo = (t, volver = true) => { $("#titulo").textContent = t; $("#volver").hidden = !volver; };
 
-const DESTACADO = "vent"; // sistema que va resaltado arriba en el inicio
+const DESTACADO = "vent"; // sistema resaltado con color en el inicio
 function inicio() {
   titulo("Urgencias y emergencias 🚑", false);
   V.innerHTML = `<input id="buscar" type="search" placeholder="Buscar: dolor torácico, TEP, dosis…" aria-label="Buscar calculadora"><div id="hallado"></div>
-  <div id="portada"><a class="destacado" href="#sis-${DESTACADO}"><b>${SISTEMAS.find(s => s[0] === DESTACADO)[1]}</b><span>Gases arteriales, driving pressure, poder mecánico y ajuste del ventilador</span></a><h2>Sistemas</h2><div class="sis">${SISTEMAS.filter(s => s[0] !== DESTACADO).map(([id, n]) => { const k = CALCS.filter(c => c.sis.includes(id)).length; return `<a href="#sis-${id}" class="${k ? "" : "vacio"}">${n}<span>${k ? k + (k > 1 ? " herramientas" : " herramienta") : "Por agregar"}</span></a>`; }).join("")}</div>
+  <div id="portada"><h2>Sistemas</h2><div class="sis">${SISTEMAS.map(([id, n]) => { const k = CALCS.filter(c => c.sis.includes(id)).length; return `<a href="#sis-${id}" class="${id === DESTACADO ? "destacado" : k ? "" : "vacio"}">${n}<span>${k ? k + (k > 1 ? " herramientas" : " herramienta") : "Por agregar"}</span></a>`; }).join("")}</div>
   <p class="mut credito">Creado por Joe A. Lambert con ❤️ y mucho ☕️</p></div>`;
 }
 function buscar(q) {
