@@ -173,8 +173,7 @@ function farmacologia() {
 }
 function antidotos(id) {
   titulo("Reversión y antídotos", true, "escudo"); if (id) { anti.q = ""; anti.ab = [id]; }
-  V.innerHTML = `<div class="campos">${campo("peso", true)}<label>INR, si toma warfarina<input id="ant-inr" inputmode="decimal" autocomplete="off"></label></div><label>Buscar<input id="ant-q" type="search" placeholder="Opioides, naloxona, warfarina…" autocomplete="off"></label><div id="ant-res"></div>
-  <h2>Limitaciones</h2><p>Dosis para adultos. La dosis ideal de la mayoría de los antídotos no se conoce: titula según la respuesta y llama a tu centro de toxicología. La disponibilidad en Colombia puede ser distinta.</p>`;
+  V.innerHTML = `<div class="campos">${campo("peso", true)}<label>INR, si toma warfarina<input id="ant-inr" inputmode="decimal" autocomplete="off"></label></div><label>Buscar<input id="ant-q" type="search" placeholder="Opioides, naloxona, warfarina…" autocomplete="off"></label><div id="ant-res"></div>`;
   $("#p-peso").value = pac.peso ?? ""; $("#ant-inr").value = anti.inr; $("#ant-q").value = anti.q; pintarAntidotos();
   if (id) V.querySelector(`[data-ant="${id}"]`)?.scrollIntoView({ block: "start" });
 }
