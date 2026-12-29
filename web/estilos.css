@@ -1,5 +1,5 @@
 @font-face{font-family:Atkinson;src:url(atkinson.woff2) format("woff2");font-weight:200 800;font-display:swap}
-/* Colores: hero = franja superior, ac = acento, sac = texto sobre el acento, sua = acento suave, oro = favoritos */
+/* El encabezado lleva el color del fondo para que siga hasta el reloj del teléfono. Colores: hero = página de entrada, ac = acento, sac = texto sobre el acento, sua = acento suave, oro = favoritos */
 :root{color-scheme:light;--hero:#114b5c;--bg:#f2f6f7;--sup:#fff;--ink:#10252c;--mut:#4b626a;--lin:#dbe5e8;--bor:#78909a;--ac:#14596b;--sac:#fff;--ok:#176a40;--medio:#855000;--alto:#a83210;--oro:#a86b00;--orof:#ffdf94;--orot:#372500;
 --sua:color-mix(in srgb,var(--ac) 11%,var(--sup));--som:0 1px 2px rgb(16 37 44/.06),0 6px 18px rgb(16 37 44/.07)}
 :root[data-color=lila]{--hero:#58308f;--bg:#f7f3fc;--ink:#2b1d3d;--mut:#67577d;--lin:#e5dcf1;--bor:#9482ad;--ac:#7442b0;--alto:#a8324a}
@@ -11,10 +11,10 @@
 [hidden]{display:none!important}
 body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:17px/1.45 Atkinson,system-ui,sans-serif;overflow-x:clip}
 /* En el iPhone la app llega hasta el borde: esta franja deja la hora y la batería sobre el color del encabezado, también al bajar. */
-body::before{content:"";position:fixed;z-index:3;inset:0 0 auto;height:env(safe-area-inset-top);background:var(--hero)}
+body::before{content:"";position:fixed;z-index:3;inset:0 0 auto;height:env(safe-area-inset-top);background:var(--bg)}.fuera::before{background:var(--hero)}
 /* En el navegador del teléfono, una franja mínima fija da a Safari el color de la barra del reloj. */
 @media(hover:none) and (pointer:coarse){body::before{height:max(5px,env(safe-area-inset-top))}}
-header{--lado:max(16px,env(safe-area-inset-left),env(safe-area-inset-right),calc(50% - 364px));display:grid;grid-template-columns:46px 1fr 46px 46px 46px;align-items:center;gap:6px 8px;padding:calc(12px + env(safe-area-inset-top)) var(--lado) 20px;background:var(--hero);color:#fff;border-radius:0 0 26px 26px}
+header{--lado:max(16px,env(safe-area-inset-left),env(safe-area-inset-right),calc(50% - 364px));display:grid;grid-template-columns:46px 1fr 46px 46px 46px;align-items:center;gap:6px 8px;padding:calc(10px + env(safe-area-inset-top)) var(--lado) 8px}
 main{width:100%;max-width:760px;margin:0 auto;flex:1 0 auto;padding:14px max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
 h1{font-size:28px;font-weight:800;line-height:1.1;letter-spacing:-.02em;margin:0;flex:1;text-wrap:balance}h2{font-size:21px;font-weight:800;letter-spacing:-.01em;margin:30px 0 12px}h3{font-size:16px;margin:0 0 8px}
 p{margin:6px 0}a{color:var(--ac)}.mut{color:var(--mut);font-size:14px}
@@ -23,10 +23,9 @@ button{cursor:pointer;font-weight:600}input,select,textarea{width:100%}textarea{
 input:focus,select:focus,textarea:focus{border-color:var(--ac);outline:3px solid color-mix(in srgb,var(--ac) 35%,transparent);outline-offset:0}
 :focus-visible{outline:3px solid var(--ac);outline-offset:2px}
 button.pri{background:var(--ac);color:var(--sac);border-color:var(--ac);font-weight:700}
-#volver,#ajustes,#ideas,#vista-sis{flex:none;width:46px;padding:0;display:grid;place-content:center;border:0;border-radius:50%;background:rgb(255 255 255/.14);color:#fff}#ajustes[aria-current],#ideas[aria-current]{background:#fff;color:#14272d}header :focus-visible{outline-color:#fff}
-/* El buscador se monta sobre la franja superior */
+#volver,#ajustes,#ideas,#vista-sis{flex:none;width:46px;padding:0;display:grid;place-content:center;border:0;border-radius:50%;background:var(--sup);color:var(--ac);box-shadow:var(--som)}#ajustes[aria-current],#ideas[aria-current]{background:var(--ac);color:var(--sac)}h1 .lin{color:var(--ac)}
 #buscar,#buscar-nota{min-height:54px;border-radius:18px;border-color:transparent;box-shadow:var(--som);padding-inline:18px}[data-tema=noche] :is(#buscar,#buscar-nota){border-color:var(--bor)}
-body:has(#buscar,#buscar-nota) header{padding-bottom:46px}.busca{display:flex;gap:8px;align-items:center;position:relative;margin-top:-42px}.busca input{flex:1;min-width:0}
+.busca{display:flex;gap:8px;align-items:center;}.busca input{flex:1;min-width:0}
 /* "Limpiar" aparece solo cuando hay texto; reemplaza la x del navegador. */
 .busca .limpiar{min-height:54px;border-radius:18px;border-color:transparent;box-shadow:var(--som);flex:none}[data-tema=noche] .busca .limpiar{border-color:var(--bor)}.busca input:placeholder-shown+.limpiar{display:none}.busca input::-webkit-search-cancel-button{display:none}
 nav{position:fixed;z-index:2;bottom:max(12px,calc(env(safe-area-inset-bottom) - 8px));left:50%;transform:translateX(-50%);width:min(580px,calc(100% - 16px));display:flex;gap:2px;padding:5px;border-radius:24px;background:var(--sup);border:1px solid var(--lin);box-shadow:0 2px 6px rgb(0 0 0/.08),0 12px 32px rgb(0 0 0/.18)}

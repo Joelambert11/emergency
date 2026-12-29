@@ -59,7 +59,7 @@ const COLORES = [["clasico", "Clásico", "gota"], ["lila", "Lila", "corazon"], [
 let apar = { color: "clasico", tema: "auto", vista: "a", ...cargar("aspecto", {}) };
 const esNoche = () => { const h = new Date().getHours(); return h >= 19 || h < 6; };
 const vestir = () => { const e = document.documentElement; e.dataset.color = apar.color; e.dataset.tema = apar.tema === "noche" || (apar.tema === "auto" && esNoche()) ? "noche" : "dia";
-  $("[name=theme-color]").content = getComputedStyle(e).getPropertyValue("--hero").trim(); };
+  $("[name=theme-color]").content = getComputedStyle(e).getPropertyValue("--bg").trim(); };
 vestir(); setInterval(vestir, 60000); document.addEventListener("visibilitychange", vestir);
 const aviso = t => { $("#aviso").textContent = t; clearTimeout(reloj); reloj = setTimeout(() => $("#aviso").textContent = "", 2600); };
 const persistir = (k, v) => { const bien = guardar(k, v); if (!bien) aviso("No se pudo guardar en este dispositivo"); else if (["fav", "notas", "libretas", "anot", "papelera"].includes(k)) cuentas?.hubo(); };
