@@ -1,5 +1,5 @@
 /* Cuentas y sincronización con Supabase, sin librerías. La app pide entrar una vez en cada dispositivo y después sirve sin señal; al volver la señal se suben los cambios.
-   Nunca recibe datos del paciente: app.js solo le entrega fav, notas, libretas y anot.
+   Nunca recibe datos del paciente: app.js solo le entrega fav, notas, libretas, anot y papelera.
    En el dispositivo: "urg-sesion" (entrada) y "urg-sinc" { uid, cursor, base: lo último igual al servidor, pend: cambios por subir }. */
 function Cuentas({ guardar, cargar, leer, poner, alCambiar, defecto, red = (...a) => fetch(...a), conf = SUPABASE }) {
   if (conf.activo === false || !conf.url || !conf.clave) return null;
@@ -28,14 +28,14 @@ function Cuentas({ guardar, cargar, leer, poner, alCambiar, defecto, red = (...a
 
   /* El contenido como registros sueltos: "nota:id" → texto JSON. Así dos dispositivos pueden cambiar notas distintas a la vez. */
   const limpio = v => JSON.stringify(v).replace(/(\\\\)|\\u(?:0000|d[89a-f][0-9a-f]{2})/gi, (_, a) => a ?? ""); // sin caracteres que la base de datos rechaza
-  const registros = d => Object.fromEntries([...d.notas.map(n => ["nota:" + n.id, limpio([n.t, n.c, n.lib])]), ...d.libretas.map(l => ["lib:" + l.id, limpio([l.n])]), ...d.fav.map(id => ["fav:" + id, "[1]"]),
+  const registros = d => Object.fromEntries([...d.notas.map(n => ["nota:" + n.id, limpio([n.t, n.c, n.lib])]), ...d.libretas.map(l => ["lib:" + l.id, limpio([l.n])]), ...d.fav.map(id => ["fav:" + id, "[1]"]), ...(d.papelera ?? []).map(n => ["pap:" + n.id, limpio([n.t, n.c, n.lib, String(n.del)])]),
     ...Object.entries(d.anot).map(([k, v]) => ["anot:" + k, limpio([v])])]);
-  const reunir = r => { const d = { fav: [], notas: [], libretas: [], anot: {} };
+  const reunir = r => { const d = { fav: [], notas: [], libretas: [], anot: {}, papelera: [] };
     for (const [k, t] of Object.entries(r)) { const i = k.indexOf(":"), tipo = k.slice(0, i), id = k.slice(i + 1), v = JSON.parse(t);
-      if (tipo === "nota") d.notas.push({ id, t: v[0], c: v[1], lib: v[2] }); else if (tipo === "lib") d.libretas.push({ id, n: v[0] }); else if (tipo === "fav") d.fav.push(id); else d[tipo][id] = v[0]; }
+      if (tipo === "nota") d.notas.push({ id, t: v[0], c: v[1], lib: v[2] }); else if (tipo === "pap") d.papelera.push({ id, t: v[0], c: v[1], lib: v[2], del: Number(v[3]) || Date.now() }); else if (tipo === "lib") d.libretas.push({ id, n: v[0] }); else if (tipo === "fav") d.fav.push(id); else d[tipo][id] = v[0]; }
     return d; };
-  const LARGO = { nota: 3, lib: 1, fav: 1, anot: 1 };
-  const valida = f => { const m = /^(nota|lib|fav|anot):[\w-]+$/.exec(f.clave); return m && (f.borrado || Array.isArray(f.valor) && f.valor.length === LARGO[m[1]] && (m[1] === "fav" || f.valor.every(x => typeof x === "string"))); };
+  const LARGO = { nota: 3, pap: 4, lib: 1, fav: 1, anot: 1 };
+  const valida = f => { const m = /^(nota|pap|lib|fav|anot):[\w-]+$/.exec(f.clave); return m && (f.borrado || Array.isArray(f.valor) && f.valor.length === LARGO[m[1]] && (m[1] === "fav" || f.valor.every(x => typeof x === "string"))); };
 
   /* Anota qué cambió desde la última vez y a qué hora. */
   function apuntar(s, r, t = Date.now()) {
@@ -101,7 +101,7 @@ function Cuentas({ guardar, cargar, leer, poner, alCambiar, defecto, red = (...a
   async function salir(forzar) {
     if (!forzar) { await sincronizar(); const s = sinc(); if (s) { apuntar(s, registros(leer())); const n = Object.keys(s.pend).length; if (n) return n; } }
     const s = sesion(); clearTimeout(reloj); clearTimeout(anota);
-    for (const k of ["sesion", "sinc", "fav", "notas", "libretas", "anot", "rev", "notas-abiertas"]) localStorage.removeItem("urg-" + k);
+    for (const k of ["sesion", "sinc", "fav", "notas", "libretas", "anot", "papelera", "rev", "notas-abiertas"]) localStorage.removeItem("urg-" + k);
     if (s && !s.vencida) await pedir("/auth/v1/logout?scope=local", { method: "POST", token: s.token }).catch(() => {});
     return 0;
   }
