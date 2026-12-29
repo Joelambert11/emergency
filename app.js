@@ -1,0 +1,137 @@
+{
+const $ = s => document.querySelector(s), V = $("#vista");
+const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const coma = t => String(t).replace(/\b0\.(\d+)/g, "0,$1").replace(/(\d)\.(\d{1,2})(?!\d)/g, "$1,$2");
+const guardar = (k, v) => { try { localStorage.setItem("urg-" + k, JSON.stringify(v)); return true; } catch { return false; } };
+const cargar = (k, d) => { try { return JSON.parse(localStorage.getItem("urg-" + k)) ?? d; } catch { return d; } };
+/* Se conserva en el dispositivo: favoritos, notas, anotaciones, revisiones. Los datos del paciente viven solo en memoria. */
+let fav = cargar("fav", []), notas = cargar("notas", PLANTILLAS), anot = cargar("anot", {}), rev = cargar("rev", {});
+let pac = {}, sel = {}, ext = {}, ruta = {}, borrar = null, reloj;
+const aviso = t => { $("#aviso").textContent = t; clearTimeout(reloj); reloj = setTimeout(() => $("#aviso").textContent = "", 2600); };
+const persistir = (k, v) => guardar(k, v) || aviso("No se pudo guardar en este dispositivo");
+const copiar = async t => { try { await navigator.clipboard.writeText(t); aviso("Copiado"); } catch { aviso("No se pudo copiar"); } };
+const norm = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const estrella = id => `<button class="estrella" data-fav="${id}" aria-pressed="${fav.includes(id)}" aria-label="Favorito">${fav.includes(id) ? "★" : "☆"}</button>`;
+const lista = cs => `<div class="lista">${cs.map(c => `<div class="fila"><a href="#calc-${c.id}"><b>${c.n}</b><span class="mut">${c.sub}</span></a>${estrella(c.id)}</div>`).join("")}</div>`;
+const favs = () => fav.map(id => CALCS.find(c => c.id === id)).filter(Boolean);
+const titulo = (t, volver = true) => { $("#titulo").textContent = t; $("#volver").hidden = !volver; };
+
+function inicio() {
+  titulo("Urgencias", false);
+  V.innerHTML = `<input id="buscar" type="search" placeholder="Buscar: dolor torácico, TEP, dosis…" aria-label="Buscar calculadora"><div id="hallado"></div>
+  <div id="portada"><h2>Favoritos</h2>${fav.length ? lista(favs()) : `<p class="mut">Toca la estrella de una calculadora para tenerla aquí.</p>`}
+  <h2>Sistemas</h2><div class="sis">${SISTEMAS.map(([id, n]) => { const k = CALCS.filter(c => c.sis.includes(id)).length; return `<a href="#sis-${id}" class="${k ? "" : "vacio"}">${n}<span>${k ? k + (k > 1 ? " herramientas" : " herramienta") : "Por agregar"}</span></a>`; }).join("")}</div>
+  <p class="mut">Solo adultos. Apoya tu criterio clínico, no lo reemplaza.</p></div>`;
+}
+function buscar(q) {
+  const t = norm(q).split(/\s+/).filter(Boolean); $("#portada").hidden = !!t.length;
+  const h = CALCS.filter(c => { const s = norm([c.n, c.sub, c.tags, ...c.sis.map(i => SISTEMAS.find(x => x[0] === i)[1])].join(" ")); return t.every(w => s.includes(w)); });
+  $("#hallado").innerHTML = !t.length ? "" : `<h2>Resultados</h2>` + (h.length ? lista(h) : `<p class="mut">Sin resultados.</p>`);
+}
+const campo = k => k === "sexo" ? `<label>Sexo<select id="p-sexo"><option value="">Elegir</option><option value="F">Femenino</option><option value="M">Masculino</option></select></label>`
+  : `<label>${CAMPOS[k][0]} (${CAMPOS[k][1]})<input id="p-${k}" inputmode="decimal" autocomplete="off"></label>`;
+
+function calculadora(c) {
+  titulo(c.n); sel[c.id] ??= {}; ext[c.id] ??= c.conc ? Object.fromEntries(c.conc.map(d => [d.id, d.conc ?? ""])) : { droga: 0 };
+  let extra = "";
+  if (c.tipo === "infusion") extra = `<label>Medicamento<select id="x-droga">${INFUSIONES.map((d, i) => `<option value="${i}">${d.n}</option>`).join("")}</select></label>
+    <div class="campos"><label><span id="u-dosis"></span><input id="x-dosis" inputmode="decimal" autocomplete="off"></label><label><span id="u-masa"></span><input id="x-masa" inputmode="decimal" autocomplete="off"></label><label>Volumen total (mL)<input id="x-vol" inputmode="decimal" autocomplete="off"></label></div>`;
+  if (c.conc) extra = `<h2>Concentraciones (mg/mL)</h2><div class="campos">${c.conc.map(d => `<label>${d.n}<input id="x-${d.id}" inputmode="decimal" autocomplete="off"></label>`).join("")}</div><label class="check"><input type="checkbox" id="x-ok">Las comparé con las ampollas que tengo</label>`;
+  V.innerHTML = `<p class="mut">${c.sub}</p><p class="borrador" id="estado"></p>
+  ${c.campos.length ? `<div class="campos">${c.campos.map(campo).join("")}</div>` : ""}${extra}
+  ${c.items.map(i => `<fieldset data-item="${i.id}"><legend>${i.txt}<small></small></legend>${i.nota ? `<p class="mut">${i.nota}</p>` : ""}<div class="ops">${i.ops.map((o, k) => `<button data-i="${i.id}" data-k="${k}">${o[1]}${o[0] === null ? "" : ` (${coma(o[0])})`}</button>`).join("")}</div></fieldset>`).join("")}
+  <div id="res" aria-live="polite"></div>
+  <h2>Limitaciones</h2><p>${c.lim}</p><h2>Fuentes</h2><ul>${c.refs.map(([t, u]) => `<li>${u ? `<a href="${u}" target="_blank" rel="noopener">${t}</a>` : t}</li>`).join("")}</ul>
+  <h2>Mis anotaciones</h2><textarea id="anot" aria-label="Mis anotaciones" placeholder="Perlas, protocolo de tu servicio, dosis que usas…"></textarea><p class="mut">Se guardan en este dispositivo. No escribas datos de pacientes.</p>
+  <div class="acc"><button data-fav="${c.id}" data-txt="1"></button><button id="revisar"></button></div>`;
+  $("#anot").value = anot[c.id] ?? "";
+  for (const k of c.campos) $("#p-" + k).value = pac[k] ?? "";
+  V.querySelectorAll("[id^=x-]").forEach(e => { const v = ext[c.id][e.id.slice(2)]; if (e.type === "checkbox") e.checked = !!v; else e.value = v ?? ""; });
+  pintar(c);
+}
+const datosExtra = c => { const o = { ...ext[c.id] }; for (const k in o) if (k !== "droga" && k !== "ok") { const n = leer(o[k], 1e-6, 1e6); o[k] = n ?? undefined; } o.droga = +(o.droga ?? 0); return o; };
+const resumen = (c, e) => coma([`${c.n}: ${e.res.valor}${e.res.unidad.startsWith("/") ? "" : " "}${e.res.unidad}`.trim() + ".", e.res.titulo + ".",
+  ...c.items.map(i => `- ${i.txt}: ${i.ops[e.idx[i.id]][1]}`), ...(e.res.filas ?? []).map(f => `- ${f[0]}: ${f[1]}${c.tipo ? ` (${f[2]})` : ""}`)].join("\n"));
+
+function pintar(c) {
+  $("#estado").textContent = rev[c.id] ? "Revisada por ti el " + rev[c.id] : "Borrador: pendiente de tu revisión clínica";
+  $("#revisar").textContent = rev[c.id] ? "Quitar revisión" : "Marcar como revisada";
+  V.querySelector("[data-txt]").textContent = fav.includes(c.id) ? "★ En favoritos" : "☆ Agregar a favoritos";
+  if (c.tipo === "algoritmo") return algoritmo(c);
+  if (c.tipo === "infusion") { const d = INFUSIONES[+ext[c.id].droga || 0]; $("#u-dosis").textContent = `Dosis (${d.u})`; $("#u-masa").textContent = `Cantidad en la mezcla (${d.m})`; }
+  const e = evaluar(c, sel[c.id], pac, datosExtra(c));
+  for (const i of c.items) { V.querySelector(`[data-item="${i.id}"] small`).textContent = e.auto[i.id] ? "según los datos" : ""; V.querySelectorAll(`[data-i="${i.id}"]`).forEach(b => b.setAttribute("aria-pressed", e.idx[i.id] === +b.dataset.k)); }
+  $("#res").innerHTML = e.error.length ? `<div class="res error">${e.error.map(x => `<p>${x}</p>`).join("")}</div>`
+    : !e.res ? `<div class="res"><p><b>Falta para calcular:</b> ${e.falta.join(", ")}.</p></div>`
+    : coma(`<div class="res ${e.res.nivel}"><div class="n">${e.res.valor} <small>${e.res.unidad}</small></div><p class="t">${e.res.titulo}</p>${(e.res.filas ?? []).map(f => `<div class="dato"><b>${f[0]}</b><b>${f[1]}</b><span class="mut">${f[2]}</span></div>`).join("")}<ul>${e.res.conducta.map(x => `<li>${x}</li>`).join("")}</ul><div class="acc"><button class="pri" data-copia="n">Copiar</button><button data-copia="m">Copiar en MAYÚSCULAS</button></div></div>`);
+}
+function algoritmo(c) {
+  const pasos = ruta[c.id] ??= []; let id = "ini", h = "";
+  for (const k of pasos) { const n = c.nodos[id]; h += `<p class="paso">${n[0]} <b>${n[2][k][0]}</b></p>`; id = n[2][k][1]; }
+  const [t, d, ops, niv = "info"] = c.nodos[id];
+  $("#res").innerHTML = `${h}<div class="res ${niv}"><p class="t">${t}</p><p>${d}</p><div class="ops">${ops.map((o, k) => `<button data-paso="${k}">${o[0]}</button>`).join("")}</div>${pasos.length ? `<div class="acc"><button data-atras="1">Paso anterior</button><button data-atras="99">Empezar de nuevo</button></div>` : ""}</div>`;
+}
+function listaNotas() {
+  titulo("Notas", false);
+  V.innerHTML = `<p class="mut">Plantillas y apuntes propios, guardados en este dispositivo. No escribas datos de pacientes.</p><button class="pri" id="crear">Nueva nota</button>
+  <h2>Mis notas</h2><div class="lista">${notas.map(n => `<div class="fila"><a href="#nota-${n.id}"><b>${esc(n.t || "Sin título")}</b><span class="mut">${esc(n.c.replace(/\s+/g, " ").slice(0, 80))}</span></a></div>`).join("") || `<p class="mut">Aún no tienes notas.</p>`}</div>
+  <h2>Copia de seguridad</h2><p class="mut">Incluye notas, anotaciones, favoritos y revisiones. Cópiala y guárdala en otro lugar; para restaurar, pégala aquí.</p><textarea id="copia" aria-label="Copia de seguridad"></textarea><div class="acc"><button id="exportar">Copiar respaldo</button><button id="importar">Restaurar lo pegado</button></div>`;
+}
+function nota(n) {
+  titulo("Nota");
+  V.innerHTML = `<label>Título<input id="n-t"></label><p></p><label>Texto<textarea id="n-c" style="min-height:320px;color:var(--ink)"></textarea></label><div class="acc"><button class="pri" id="n-copiar">Copiar</button><button id="n-may">Copiar en MAYÚSCULAS</button><button id="n-borrar">Eliminar</button></div>`;
+  $("#n-t").value = n.t; $("#n-c").value = n.c;
+}
+const calcActual = () => CALCS.find(c => location.hash === "#calc-" + c.id), notaActual = () => notas.find(n => location.hash === "#nota-" + n.id);
+function pagina() {
+  const h = location.hash.slice(1), c = calcActual(), n = notaActual(), s = SISTEMAS.find(x => h === "sis-" + x[0]); borrar = null;
+  if (c) calculadora(c); else if (n) nota(n); else if (h === "notas") listaNotas();
+  else if (s) { titulo(s[1]); const cs = CALCS.filter(x => x.sis.includes(s[0])); V.innerHTML = cs.length ? lista(cs) : `<p>Todavía no hay herramientas en este sistema.</p>`; }
+  else if (h === "favoritos") { titulo("Favoritos", false); V.innerHTML = fav.length ? lista(favs()) : `<p>Toca la estrella de una calculadora para tenerla aquí.</p>`; }
+  else inicio();
+  const act = h === "favoritos" ? h : /^nota/.test(h) ? "notas" : "inicio";
+  document.querySelectorAll("nav a").forEach(a => a.hash === "#" + act ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  scrollTo(0, 0);
+}
+document.addEventListener("click", ev => {
+  const b = ev.target.closest("button"); if (!b) return; const c = calcActual(), n = notaActual(), d = b.dataset;
+  if (d.fav) { fav = fav.includes(d.fav) ? fav.filter(x => x !== d.fav) : [...fav, d.fav]; persistir("fav", fav);
+    if (c) pintar(c); else if ($("#buscar")?.value) buscar($("#buscar").value); else { const y = scrollY; pagina(); scrollTo(0, y); } }
+  else if (d.i) { const o = sel[c.id]; if (o[d.i] === +d.k) delete o[d.i]; else o[d.i] = +d.k; pintar(c); }
+  else if (d.copia) { const t = resumen(c, evaluar(c, sel[c.id], pac, datosExtra(c))); copiar(d.copia === "m" ? t.toUpperCase() : t); }
+  else if (d.paso) { ruta[c.id].push(+d.paso); pintar(c); }
+  else if (d.atras) { ruta[c.id].splice(-d.atras); pintar(c); }
+  else if (b.id === "volver") { const s = c && c.sis[0]; location.hash = n ? "notas" : s && antes === "sis-" + s ? antes : antes && antes !== location.hash.slice(1) && !/^(calc|nota)-/.test(antes) ? antes : "inicio"; }
+  else if (b.id === "nuevo") { pac = {}; sel = {}; ext = {}; ruta = {}; pagina(); aviso("Datos del paciente borrados"); }
+  else if (b.id === "revisar") { if (rev[c.id]) delete rev[c.id]; else rev[c.id] = new Date().toLocaleDateString("es-CO"); persistir("rev", rev); pintar(c); }
+  else if (b.id === "crear") { const id = "n" + Date.now().toString(36); notas = [{ id, t: "", c: "" }, ...notas]; persistir("notas", notas); location.hash = "nota-" + id; }
+  else if (b.id === "n-copiar") copiar(n.c); else if (b.id === "n-may") copiar(n.c.toUpperCase());
+  else if (b.id === "n-borrar") { if (borrar !== n.id) { borrar = n.id; b.textContent = "Tocar otra vez para eliminar"; } else { notas = notas.filter(x => x !== n); persistir("notas", notas); location.hash = "notas"; } }
+  else if (b.id === "exportar") { const t = JSON.stringify({ fav, notas, anot, rev }); $("#copia").value = t; copiar(t); }
+  else if (b.id === "importar") { try { const o = JSON.parse($("#copia").value);
+      if (!Array.isArray(o.notas) || !o.notas.every(x => /^[\w-]+$/.test(x.id) && typeof x.t === "string" && typeof x.c === "string")) throw 0;
+      notas = [...o.notas, ...notas.filter(x => !o.notas.some(y => y.id === x.id))]; fav = [...new Set([...fav, ...(Array.isArray(o.fav) ? o.fav : [])])].filter(id => CALCS.some(k => k.id === id));
+      anot = { ...anot, ...o.anot }; rev = { ...rev, ...o.rev };
+      persistir("fav", fav); persistir("anot", anot); persistir("rev", rev); persistir("notas", notas); pagina(); aviso("Respaldo restaurado"); } catch { aviso("El respaldo no es válido"); } }
+});
+document.addEventListener("input", ev => {
+  const e = ev.target, c = calcActual(), n = notaActual();
+  if (e.id === "buscar") buscar(e.value);
+  else if (e.id === "anot") { anot[c.id] = e.value; persistir("anot", anot); }
+  else if (n && e.id === "n-t") { n.t = e.value; persistir("notas", notas); }
+  else if (n && e.id === "n-c") { n.c = e.value; persistir("notas", notas); }
+  else if (c && e.id.startsWith("p-")) { pac[e.id.slice(2)] = e.value; pintar(c); }
+  else if (c && e.id.startsWith("x-")) { const k = e.id.slice(2), x = ext[c.id];
+    if (k === "ok") x.ok = e.checked;
+    else { x[k] = e.value; if (c.conc) { x.ok = false; $("#x-ok").checked = false; }
+      if (k === "droga") for (const q of ["dosis", "masa", "vol"]) { x[q] = ""; $("#x-" + q).value = ""; } }
+    pintar(c); }
+});
+let antes = "", actual = location.hash.slice(1);
+addEventListener("hashchange", () => { antes = actual; actual = location.hash.slice(1); pagina(); });
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({ pac, sel, ext, ruta }));
+const arrancar = d => { if (d?.pac) ({ pac, sel, ext, ruta } = d); pagina(); };
+hot?.ready ? hot.ready(arrancar) : arrancar(hot?.data);
+if ("serviceWorker" in navigator && !window.claude) navigator.serviceWorker.register("sw.js").catch(() => {});
+}
