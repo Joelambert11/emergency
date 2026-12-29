@@ -75,7 +75,9 @@ if (fav.includes("gasesav") || anot.gasesav) { unirGases(); guardar("fav", fav);
 if (fav.includes("infusion") || anot.infusion) { fav = [...new Set(fav.map(id => id === "infusion" ? "g-norepinefrina" : id))]; if (anot.infusion) { const { infusion, ...o } = anot; anot = { ...o, "g-norepinefrina": [o["g-norepinefrina"], infusion].filter(Boolean).join("\n\n") }; } guardar("fav", fav); guardar("anot", anot); }
 /* Vista de las pestañas: A, tarjetas compactas; B, lista. La elige cada persona con el botón junto a Ideas. xs = [{ h: enlace, ic: ícono, n: nombre, k: número de herramientas, d: destacada, ancha }] */
 const cortes = n => n.replace("Dexmedetomidina", "Dexmede&shy;tomidina").replace("ecocardiografía", "ecocardio&shy;grafía");
-const rejilla = xs => { const b = apar.vista === "b"; return `<div class="sis${b ? " enlista" : ""}">${xs.map(x => `<a href="#${x.h}" class="${x.d ? "destacada " : ""}${x.d || x.ancha ? "ancha" : ""}">${icono(x.ic)}<b>${cortes(x.n)}</b>${x.k && (b || x.ancha) ? `<span>${x.k}${b ? "" : " herramientas"}</span>` : ""}</a>`).join("")}</div>`; };
+/* Cada pestaña recuerda su propia vista; "vista" es la general de antes y sirve de punto de partida. */
+const pesta = () => location.hash.slice(1) || "inicio", enLista = () => (apar.vistas?.[pesta()] ?? apar.vista) === "b";
+const rejilla = xs => { const b = enLista(); return `<div class="sis${b ? " enlista" : ""}">${xs.map(x => `<a href="#${x.h}" class="${x.d ? "destacada " : ""}${x.d || x.ancha ? "ancha" : ""}">${icono(x.ic)}<b>${cortes(x.n)}</b>${x.k && (b || x.ancha) ? `<span>${x.k}${b ? "" : " herramientas"}</span>` : ""}</a>`).join("")}</div>`; };
 const favs = () => fav.map(id => CALCS.find(c => c.id === id)).filter(Boolean);
 /* Títulos: las palabras de enlace van finas para que resalten las importantes. */
 const fino = t => esc(t).replace(/(?<= )(y|e|de|del|la|los|las|en|con|and) /g, "<i>$1</i>&nbsp;");
@@ -414,7 +416,7 @@ function pagina() {
   else if (h === "favoritos") { titulo("Favoritos", true, "estrella"); V.innerHTML = favs().length ? lista(favs().sort((a, b) => porNombre(a.n, b.n))) : `<p>Toca la estrella ${linea("estrella")} de una herramienta para tenerla aquí.</p>`; }
   else inicio();
   V.querySelectorAll("h2:not(:has(*))").forEach(e => { e.innerHTML = fino(e.textContent); });
-  const vs = $("#vista-sis"); vs.hidden = !V.querySelector(".sis"); vs.innerHTML = linea(apar.vista === "b" ? "cuadros" : "renglones");
+  const vs = $("#vista-sis"); vs.hidden = !V.querySelector(".sis"); vs.innerHTML = linea(enLista() ? "cuadros" : "renglones");
   for (const k of ["ajustes", "ideas"]) $("#" + k).toggleAttribute("aria-current", h === k);
   const act = h === "ajustes" || h === "ideas" ? "" : /^proc/.test(h) ? "procedimientos" : /^(farmacologia|antidotos)/.test(h) || c?.goteo && antes !== "inicio" && !/^sis-|^favoritos/.test(antes) ? "farmacologia" : h === "reportador" || h === "paraclinica" ? h : h === "sis-" + EN_PARA || c && antes === "sis-" + EN_PARA || c?.para && antes !== "inicio" && !/^sis-|^favoritos/.test(antes) ? "paraclinica" : /^(nota|libreta|papelera)/.test(h) ? "notas" : "inicio";
   document.querySelectorAll("nav a").forEach(a => a.hash === "#" + act ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
@@ -428,7 +430,7 @@ document.addEventListener("click", ev => {
   else if (d.asp) { apar = { ...apar, [d.asp]: d.v }; persistir("aspecto", apar); vestir(); const y = scrollY; pagina(); scrollTo(0, y); }
   else if (d.i) { const o = sel[c.id]; if (o[d.i] === +d.k) delete o[d.i]; else o[d.i] = +d.k; pintar(c); }
   else if (d.mezcla) mezclar(c, d.mezcla);
-  else if (b.id === "vista-sis") { apar = { ...apar, vista: apar.vista === "b" ? "a" : "b" }; persistir("aspecto", apar); const q = $("#buscar")?.value, y = scrollY; pagina(); if (q) { $("#buscar").value = q; buscar(q); } scrollTo(0, y); }
+  else if (b.id === "vista-sis") { apar = { ...apar, vistas: { ...apar.vistas, [pesta()]: enLista() ? "a" : "b" } }; persistir("aspecto", apar); const q = $("#buscar")?.value, y = scrollY; pagina(); if (q) { $("#buscar").value = q; buscar(q); } scrollTo(0, y); }
   else if (d.hacer) { const id = "np-" + d.hacer; if (!notas.some(x => x.id === id)) { papelera = papelera.filter(x => x.id !== id); notas = [...notas, NOTAS_PROC.find(x => x.id === id)]; persistir("papelera", papelera); persistir("notas", notas); } location.hash = "nota-" + id; }
   else if (d.vaciar) { lleno[n.id] = Object.fromEntries(espacios(n.c).map(h => [h.n, ""])); nota(n); }
   else if (d.copia) { const t = resumen(c, evaluar(c, sel[c.id], pac, datosExtra(c))); copiar(d.copia === "m" ? mayusculas(t) : t, b); }

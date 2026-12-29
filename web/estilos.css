@@ -110,3 +110,45 @@ dialog form{margin-top:14px}dialog form .error{margin:8px 0 0}
 .sis b{overflow-wrap:anywhere}.sis a.ancha{grid-column:1/-1}.sis a.ancha b{font-size:17px}.sis a.destacada{padding-left:12px;box-shadow:inset 0 0 0 2px var(--ac),var(--som)}.sis.enlista a.destacada{box-shadow:none;padding-left:0}.sis+h2{margin-top:24px}
 .fuera main{min-height:0}.fuera #pie{padding-bottom:calc(24px + env(safe-area-inset-bottom))}.fuera #pie *{color:#fff}
 @media(max-width:385px){body:not(.fuera) #pie{padding-bottom:calc(152px + env(safe-area-inset-bottom))}} /* deja libre el botón de volver arriba */
+
+/* ---------- Aspecto sobrio: líneas finas en vez de sombras, íconos sin recuadro y barra fija al borde. Va al final porque ajusta lo de arriba ---------- */
+:root{--bg:#f7f9f9;--lin:#dfe6e8;--bor:#8297a0;--som:0 0 transparent;--r:14px;--sua:color-mix(in srgb,var(--ac) 8%,var(--sup))}
+:root[data-color=lila]{--bg:#faf8fc}:root[data-color=rosa]{--bg:#fdf8fa}:root[data-color=atardecer]{--bg:#fdf9f6}
+:root[data-tema=noche]{--bg:#0f1214;--sup:#171b1e;--ink:#eef2f3;--mut:#9fabb0;--lin:#2a3135;--bor:#66747b;--sua:color-mix(in srgb,var(--ac) 13%,var(--sup))}
+:root[data-color=clasico][data-tema=noche]{--ac:#8fcbda;--sac:#0c2229}
+body{font-variant-numeric:tabular-nums}b{font-weight:650}
+/* Encabezado: íconos sueltos, sin círculos */
+header{gap:0 2px;padding-bottom:10px;grid-template-columns:44px 1fr 44px 44px 44px}
+#volver,#ajustes,#ideas,#vista-sis{width:44px;min-height:44px;height:44px;background:none;color:var(--mut)}#volver{margin-left:-10px;color:var(--ac)}#ajustes{margin-right:-10px}
+#ajustes[aria-current],#ideas[aria-current]{background:var(--sua);color:var(--ac)}
+h1,.marca{font-weight:700}h1{font-size:clamp(20px,6vw,25px);letter-spacing:-.022em}.marca{font-size:min(27px,6.5vw);letter-spacing:-.028em}:is(h1,h2) i{font-weight:400;opacity:1;color:var(--mut)}h1>.lin,.marca .lin{width:.95em;height:.95em;stroke-width:1.7}
+h2{font-size:17px;font-weight:700;letter-spacing:-.01em;margin:30px 0 12px}.sis+h2{margin-top:28px}
+main>p.mut:first-child{text-align:center;margin-top:-4px}
+/* Superficies: línea fina en vez de sombra */
+.sis a,.fila,.plegable,fieldset,.proc,.idea,.favs,.res,.sis.enlista{border:1px solid var(--lin);border-radius:var(--r);box-shadow:none}
+.sis.enlista{padding:0 14px}.enlista a,.plegable .fila{border:0}.enlista a{border-radius:0}.enlista a+a{border-top:1px solid var(--lin)}.plegable .fila{border-radius:10px}
+[data-tema=noche] .plegable .fila{background:var(--bg)}
+#buscar,#buscar-nota,.busca .limpiar{min-height:50px;border:1px solid var(--lin);border-radius:var(--r)}[data-tema=noche] :is(#buscar,#buscar-nota,.busca .limpiar){border-color:var(--lin)}#buscar:focus,#buscar-nota:focus{border-color:var(--ac)}
+button,input,select,textarea{border-radius:11px}
+/* Íconos sin recuadro */
+.sis .ico,.plegable .ico,.lista .ico{width:26px;height:26px;background:none;border-radius:0}.sis .ico svg,.plegable .ico svg,.lista .ico svg{width:22px;height:22px;stroke-width:1.6}
+.sis{gap:8px}.sis a{min-height:56px;padding:9px 12px;gap:11px}.sis b{font-weight:600}.sis a.ancha b,.enlista b{font-size:16px}
+.fila b,.plegable summary b{font-weight:600}.plegable summary{min-height:58px}.plegable summary::before{border-color:var(--mut);border-width:2px 2px 0 0}
+/* Favoritos: neutro, solo la estrella lleva color */
+.favs{background:var(--sup);color:var(--ink);padding:14px 16px;margin-top:10px}.favs b{font-size:16px;font-weight:600}.favs .lin{color:var(--oro);margin-right:4px}.favs span{color:var(--mut);font-size:15px;font-weight:600}
+/* Destacadas: tinte suave, sin marco grueso */
+.destacada,.sis a.destacada,.plegable.destacada{box-shadow:none;border-color:color-mix(in srgb,var(--ac) 32%,var(--lin));background:var(--sua);padding-left:12px}.plegable.destacada{padding-left:14px}.sis.enlista a.destacada{background:none;padding-left:0}
+.destacada .ico,.plegable.destacada .ico{background:none;color:var(--ac)}
+/* Formularios y opciones */
+.grupo{font-size:15px;font-weight:700;color:var(--ink);letter-spacing:0;margin:24px 0 2px}label{font-weight:500}.ops button[aria-pressed=true],fieldset .ops button[aria-pressed=true]{background:var(--sua);color:var(--ac);border-color:var(--ac);box-shadow:inset 0 0 0 1px var(--ac);font-weight:700}
+[data-tema=noche] fieldset .ops button[aria-pressed=true]{background:var(--sua)}legend{font-weight:650}fieldset .ops button{border-color:var(--lin);background:none}
+/* Resultado */
+.res .n{font-size:46px;font-weight:700}.res .t{font-size:17px;font-weight:700}.res:is(.ok,.medio,.alto,.info,.error){background:color-mix(in srgb,var(--n) 5%,var(--sup));border-color:color-mix(in srgb,var(--n) 28%,var(--lin))}
+.copia{background:var(--sua);font-weight:600}
+/* Barra: fija al borde, sin píldora flotante */
+nav{bottom:0;width:100%;max-width:none;justify-content:center;gap:0;padding:7px max(4px,calc(50% - 300px)) calc(5px + env(safe-area-inset-bottom)*.7);border:0;border-top:1px solid var(--lin);border-radius:0;box-shadow:none;background:color-mix(in srgb,var(--bg) 97%,transparent);backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5)}
+nav a{padding:0 1px;font-weight:600;font-size:clamp(9.5px,2.6vw,13px)}nav a svg{box-sizing:content-box;width:22px;height:22px;padding:4px 13px;margin:0 auto 2px;border-radius:99px;stroke-width:1.6}nav a:not([aria-current]) svg{color:var(--mut)}
+nav a[aria-current]{background:none;color:var(--ac);font-weight:700}nav a[aria-current] svg{background:color-mix(in srgb,var(--ac) 14%,transparent)}
+#subir{background:var(--sup);color:var(--ac);border:1px solid var(--lin);box-shadow:0 2px 10px rgb(0 0 0/.12);width:44px;height:44px;min-height:0}
+#crear-lib{background:none;box-shadow:none}:is(.fuentes,.antidoto .fuentes) summary{border-color:var(--lin);font-weight:600;font-size:15px}.credito .lin{color:var(--mut)}
+.sis.enlista a,.sis.enlista a.destacada{padding-inline:0}#ajustes,#ideas{scroll-margin-top:120px}
