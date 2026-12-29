@@ -29,8 +29,7 @@ const titulo = (t, volver = true) => { $("#titulo").textContent = t; $("#volver"
 function inicio() {
   titulo("Urgencias y emergencias 🚑", false);
   V.innerHTML = `<input id="buscar" type="search" placeholder="Buscar: dolor torácico, TEP, dosis…" aria-label="Buscar calculadora"><div id="hallado"></div>
-  <div id="portada"><h2>Favoritos</h2>${fav.length ? lista(favs()) : `<p class="mut">Toca la estrella de una calculadora para tenerla aquí.</p>`}
-  <h2>Sistemas</h2><div class="sis">${SISTEMAS.map(([id, n]) => { const k = CALCS.filter(c => c.sis.includes(id)).length; return `<a href="#sis-${id}" class="${k ? "" : "vacio"}">${n}<span>${k ? k + (k > 1 ? " herramientas" : " herramienta") : "Por agregar"}</span></a>`; }).join("")}</div>
+  <div id="portada"><h2>Sistemas</h2><div class="sis">${SISTEMAS.map(([id, n]) => { const k = CALCS.filter(c => c.sis.includes(id)).length; return `<a href="#sis-${id}" class="${k ? "" : "vacio"}">${n}<span>${k ? k + (k > 1 ? " herramientas" : " herramienta") : "Por agregar"}</span></a>`; }).join("")}</div>
   <p class="mut credito">Creado por Joe A. Lambert con ❤️ y mucho ☕️</p></div>`;
 }
 function buscar(q) {
