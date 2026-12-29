@@ -109,24 +109,24 @@ function pafiDe(xs) {
   return p > 0 && f >= 0.21 && f <= 1 && !xs.some(x => x.n === "PaFi") ? Math.round(p / f) : null;
 }
 function reporteDe(texto, may) {
-  const M = may ? mayusculas : x => x, a = analizar(texto), orden = Object.keys(EXAMENES);
+  const M = may ? mayusculas : x => x, V = may ? mayusculas : x => x.replace(/\b(NO |DÉBILMENTE |DEBILMENTE )?(REACTIV[OA]|POSITIV[OA]|NEGATIV[OA]|INDETERMINAD[OA]|AUSENTES?|NORMAL|ESCAS[OA]S?|TURBI[OA]|AMARILL[OA])\b/g, w => w.toLowerCase()), a = analizar(texto), orden = Object.keys(EXAMENES);
   const pos = g => orden.indexOf(g.startsWith("Gases") ? "Gases" : g);
   const t = a.bloques.map(b => {
     const gs = [...new Set(b.labs.map(x => x.g))].sort((x, y) => pos(x) - pos(y));
     const filas = gs.map(g => { const xs = b.labs.filter(x => x.g === g), pf = g.startsWith("Gases") && g !== "Gases venosos" ? pafiDe(xs) : null;
-      return `${M(g)}: ${xs.map(x => `${M(x.n)} ${M(x.v)}${x.u ? (x.u === "%" ? "" : " ") + x.u : ""}${M(x.marca)}`).concat(pf ? [`${M("PaFi calculada")} ${pf}`] : []).join(", ")}.`; });
+      return `${M(g)}: ${xs.map(x => `${M(x.n)} ${V(x.v)}${x.u ? (x.u === "%" ? "" : " ") + x.u : ""}${M(x.marca)}`).concat(pf ? [`${M("PaFi calculada")} ${pf}`] : []).join(", ")}.`; });
     const cab = filas.length ? [M("Paraclínicos") + (b.fecha ? ` (${b.fecha})` : "") + ":"] : b.fecha ? [b.fecha] : [];
-    return [...cab, ...filas, ...(filas.length && b.txt.length ? [""] : []), ...b.txt.map(x => M(x.replace(/ \| /g, " ")))].join("\n");
+    return [...cab, ...filas, ...(filas.length && b.txt.length ? [""] : []), ...b.txt.map(x => x.replace(/ \| /g, " ")).map(may ? M : x => minusculas(x, true))].join("\n");
   }).join("\n\n");
   return { texto: t, omitidas: a.omitidas, n: a.n };
 }
-/* Pasa a minúscula un texto escrito todo en mayúscula. Conserva encabezados, siglas y códigos como L4 o SpO2. */
-const SIGLAS = new Set("ABCDE ACV AINES ALT AST AVDI BUN DAI DM ECG EKG EPOC ETCO EV FC FR FV GCS HTA IAM IM INR IOT IV LCR PAD PAM PAS PCR PTT RCP RM RX SC SDRA SNC SNG SV TA TAC TAD TAM TAS TCE TEP TP TV TVP UCI VIH VMI VMNI VO".split(" "));
+/* Pasa a minúscula un texto escrito todo en mayúscula. Conserva encabezados, siglas y códigos como L4 o SpO2. Con "todo", también las líneas cortas. */
+const SIGLAS = new Set("ABCDE ACV AINES ALT AST AVDI BUN DAI DM ECG EKG EPOC ETCO EV FC FR FV GCS HTA IAM IM INR IOT IV LCR PAD PAM PAS PCR PTT RCP RM RX SC SDRA SNC SNG SV TA TAC TAD TAM TAS TCE TEP TP TV TVP UCI VIH VMI VMNI VO VD VI AD AI FEVI TAPSE PSAP LSD LID LSI LII UH AP PA RADS VDRL RPR ANA ANCA DNA RNA PCR HCG BHCG HCV HBV VPH TSH T4 IGG IGM IGA NS1 BK KOH".split(" "));
 const FORMAS = { mmhg: "mmHg", cmh2o: "cmH2O", meq: "mEq", ml: "mL", dl: "dL", kcal: "kcal", spo2: "SpO2", fio2: "FiO2", pao2: "PaO2", paco2: "PaCO2", ph: "pH", glasgow: "Glasgow", prolene: "Prolene", vicryl: "Vicryl" };
-const enMayuscula = t => { const l = t.match(/\p{L}/gu) ?? []; return l.length > 20 && l.filter(c => c !== c.toLowerCase()).length / l.length > .8; };
-const minusculas = t => t.split("\n").map(l => {
-  if (!enMayuscula(l) || /^\W*[.:=*#-]{3}/.test(l) || l.trim().length <= 60 && !/[.,;]/.test(l)) return l;
+const enMayuscula = (t, min = 20) => { const l = t.match(/\p{L}/gu) ?? []; return l.length > min && l.filter(c => c !== c.toLowerCase()).length / l.length > .8; };
+const minusculas = (t, todo) => t.split("\n").map(l => {
+  if (!enMayuscula(l, todo ? 4 : 20) || /^\W*[.:=*#-]{3}/.test(l) || !todo && l.trim().length <= 60 && !/[.,;]/.test(l)) return l;
   return l.replace(/[\p{L}\d]+/gu, w => FORMAS[w.toLowerCase()] ?? (SIGLAS.has(w) || /^\p{Lu}+\d/u.test(w) ? w : w.toLowerCase()))
-    .replace(/(^[^\p{L}\d]*|[.!?:]\s+)(\p{Ll})(?!H\b)/gu, (_, a, b) => a + b.toUpperCase());
+    .replace(/(^[^\p{L}\d]*|[.!?:]\s+)(\p{Ll})(?!H\b)/gu, (_, a, b) => a + b.toUpperCase()).replace(/\b(bi|ti|pi|li|lung)-RADS/gi, w => w.toUpperCase());
 }).join("\n");
 if (typeof module !== "undefined") module.exports = { analizar, reporteDe, mayusculas, minusculas, enMayuscula, leerLinea };

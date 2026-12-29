@@ -78,7 +78,7 @@ test("reportador: texto corrido, vertical, gases y orina", () => {
   assert.equal(rep("Gases arteriales\npH 7.30\npCO2 50 mmHg\npO2 80 mmHg\nHCO3 20 mEq/L\nBE -5\nFiO2 40 %"), "Paraclínicos:\nGases arteriales: pH 7.30, pCO₂ 50 mmHg, pO₂ 80 mmHg, HCO₃ 20 mEq/L, Base exceso -5, FiO₂ 40%, PaFi calculada 200.");
   assert.match(rep("Gases venosos\npH 7.30\npO2 40\nFiO2 0.4"), /^Paraclínicos:\nGases venosos: pH 7.30, pO₂ 40, FiO₂ 0.4\.$/);
   assert.equal(rep("Uroanálisis\nColor: amarillo\nDensidad 1.015\npH 6.0\nGlucosa negativo\nNitritos POSITIVO Negativo\nLeucocitos 5-10 x campo\nGlucosa 110 mg/dL"),
-    "Paraclínicos:\nUroanálisis: Color amarillo, Densidad 1.015, pH 6.0, Glucosa negativo, Nitritos POSITIVO, Leucocitos 5-10 por campo, Glucosa 110 mg/dL.");
+    "Paraclínicos:\nUroanálisis: Color amarillo, Densidad 1.015, pH 6.0, Glucosa negativo, Nitritos positivo, Leucocitos 5-10 por campo, Glucosa 110 mg/dL.");
 });
 test("reportador: lo dudoso queda como venía, nunca se interpreta", () => {
   for (const l of ["Hemoglobina 12-16 g/dL 9.5", "Creatinina en orina 80 mg/dL", "Potasio hemolizado 6.8", "Neutrófilos 80 % 8.5 10^3/uL", "Sodio 12/12/2026", "TP control 11.2", "Cáncer 5", "Hemoglobina 9.5 8.1"]) assert.equal(rep(l), l);
@@ -86,7 +86,9 @@ test("reportador: lo dudoso queda como venía, nunca se interpreta", () => {
 });
 test("reportador: imágenes conservan el texto", () => {
   const t = "RADIOGRAFÍA DE TÓRAX\nHistoria clínica: dolor torácico\nSilueta cardíaca normal.\nCa pulmonar conocido.\nCONCLUSIÓN: Consolidación basal derecha de 12 mm.";
-  assert.equal(rep(t), t);
+  assert.equal(rep(t), t.replace("RADIOGRAFÍA DE TÓRAX", "Radiografía de tórax"));
+  assert.equal(rep("TAC DE TÓRAX: NÓDULO DE 8 MM EN LID, 35 UH. FRACTURA DE L4.\nBI-RADS 2. SIN TEP."), "TAC de tórax: Nódulo de 8 mm en LID, 35 UH. Fractura de L4.\nBI-RADS 2. Sin TEP.");
+  assert.match(rep("VDRL NO REACTIVO"), /VDRL no reactivo/);
   assert.equal(reporteDe("Nódulo de 5 mm", true).texto, "NÓDULO DE 5 MM");
   assert.equal(mayusculas("5 µg/mL"), "5 µG/ML");
   assert.equal(reporteDe("Dímero D 500 ng/mL FEU", true).texto, "PARACLÍNICOS:\nCOAGULACIÓN: DÍMERO D 500 ng/mL FEU.");

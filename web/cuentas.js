@@ -1,11 +1,14 @@
-/* Cuentas y sincronización con Supabase, sin librerías. La app sirve sin cuenta y sin señal; al volver la señal se suben los cambios.
-   Nunca recibe datos del paciente: app.js solo le entrega fav, notas, libretas, anot y rev.
+/* Cuentas y sincronización con Supabase, sin librerías. La app pide entrar una vez en cada dispositivo y después sirve sin señal; al volver la señal se suben los cambios.
+   Nunca recibe datos del paciente: app.js solo le entrega fav, notas, libretas y anot.
    En el dispositivo: "urg-sesion" (entrada) y "urg-sinc" { uid, cursor, base: lo último igual al servidor, pend: cambios por subir }. */
 function Cuentas({ guardar, cargar, leer, poner, alCambiar, defecto, red = (...a) => fetch(...a), conf = SUPABASE }) {
   if (!conf.url || !conf.clave) return null;
   let estado = "", ocupado = false, otra = false, reloj;
-  const MENSAJES = { invalid_credentials: "El correo o la contraseña no coinciden.", email_not_confirmed: "Esta cuenta aún no está confirmada. Actívala en Supabase.", user_banned: "Esta cuenta está desactivada.",
+  const MENSAJES = { invalid_credentials: "El usuario o la contraseña no coinciden.", email_not_confirmed: "Esta cuenta aún no está confirmada. Actívala en Supabase.", user_banned: "Esta cuenta está desactivada.",
     over_request_rate_limit: "Demasiados intentos. Espera unos minutos.", weak_password: "Esa contraseña es muy fácil de adivinar. Prueba una más larga.", same_password: "Esa ya es tu contraseña actual.", reauthentication_needed: "Por seguridad, cierra sesión, entra de nuevo y repite el cambio." };
+  /* Quien escribe un correo completo entra con ese correo, por ejemplo con una cuenta de Rutinas. */
+  const correoDe = u => { const t = u.trim().toLowerCase(); return t.includes("@") ? t : `${t}@${conf.dominio}`; };
+  const usuario = () => { const c = sesion()?.correo ?? "", fin = "@" + conf.dominio; return c.endsWith(fin) ? c.slice(0, -fin.length) : c; };
   const sesion = () => cargar("sesion", null), sinc = () => cargar("sinc", null);
   const poneEstado = t => { if (t !== estado) { estado = t; alCambiar([]); } };
   async function pedir(ruta, { token, headers, ...o } = {}) {
@@ -26,13 +29,13 @@ function Cuentas({ guardar, cargar, leer, poner, alCambiar, defecto, red = (...a
   /* El contenido como registros sueltos: "nota:id" → texto JSON. Así dos dispositivos pueden cambiar notas distintas a la vez. */
   const limpio = v => JSON.stringify(v).replace(/(\\\\)|\\u(?:0000|d[89a-f][0-9a-f]{2})/gi, (_, a) => a ?? ""); // sin caracteres que la base de datos rechaza
   const registros = d => Object.fromEntries([...d.notas.map(n => ["nota:" + n.id, limpio([n.t, n.c, n.lib])]), ...d.libretas.map(l => ["lib:" + l.id, limpio([l.n])]), ...d.fav.map(id => ["fav:" + id, "[1]"]),
-    ...Object.entries(d.anot).map(([k, v]) => ["anot:" + k, limpio([v])]), ...Object.entries(d.rev).map(([k, v]) => ["rev:" + k, limpio([v])])]);
-  const reunir = r => { const d = { fav: [], notas: [], libretas: [], anot: {}, rev: {} };
+    ...Object.entries(d.anot).map(([k, v]) => ["anot:" + k, limpio([v])])]);
+  const reunir = r => { const d = { fav: [], notas: [], libretas: [], anot: {} };
     for (const [k, t] of Object.entries(r)) { const i = k.indexOf(":"), tipo = k.slice(0, i), id = k.slice(i + 1), v = JSON.parse(t);
       if (tipo === "nota") d.notas.push({ id, t: v[0], c: v[1], lib: v[2] }); else if (tipo === "lib") d.libretas.push({ id, n: v[0] }); else if (tipo === "fav") d.fav.push(id); else d[tipo][id] = v[0]; }
     return d; };
-  const LARGO = { nota: 3, lib: 1, fav: 1, anot: 1, rev: 1 };
-  const valida = f => { const m = /^(nota|lib|fav|anot|rev):[\w-]+$/.exec(f.clave); return m && (f.borrado || Array.isArray(f.valor) && f.valor.length === LARGO[m[1]] && (m[1] === "fav" || f.valor.every(x => typeof x === "string"))); };
+  const LARGO = { nota: 3, lib: 1, fav: 1, anot: 1 };
+  const valida = f => { const m = /^(nota|lib|fav|anot):[\w-]+$/.exec(f.clave); return m && (f.borrado || Array.isArray(f.valor) && f.valor.length === LARGO[m[1]] && (m[1] === "fav" || f.valor.every(x => typeof x === "string"))); };
 
   /* Anota qué cambió desde la última vez y a qué hora. */
   function apuntar(s, r, t = Date.now()) {
@@ -85,8 +88,8 @@ function Cuentas({ guardar, cargar, leer, poner, alCambiar, defecto, red = (...a
   const pronto = () => { clearTimeout(reloj); reloj = setTimeout(sincronizar, 1200); };
   /* Se llama al guardar: deja registrada la hora del cambio aunque no haya señal. */
   let anota; const hubo = () => { if (!sesion()) return; clearTimeout(anota); anota = setTimeout(() => { const s = sinc(); if (s && !ocupado) { apuntar(s, registros(leer())); guardar("sinc", s); } }, 300); pronto(); };
-  async function entrar(correo, clave) {
-    try { const n = armar(await pedir("/auth/v1/token?grant_type=password", { method: "POST", body: JSON.stringify({ email: correo.trim(), password: clave }) })), s = sinc();
+  async function entrar(nombre, clave) {
+    try { const n = armar(await pedir("/auth/v1/token?grant_type=password", { method: "POST", body: JSON.stringify({ email: correoDe(nombre), password: clave }) })), s = sinc();
       if (s && s.uid !== n.uid) return "En este dispositivo hay datos de otra cuenta. Primero cierra esa sesión.";
       if (!guardar("sesion", n)) return "No se pudo guardar la sesión en este dispositivo."; estado = "Sincronizando…"; sincronizar(); return ""; }
     catch (e) { return texto(e); }
@@ -104,6 +107,6 @@ function Cuentas({ guardar, cargar, leer, poner, alCambiar, defecto, red = (...a
   }
   if (typeof window !== "undefined") { addEventListener("online", sincronizar); document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") sincronizar(); });
     setInterval(() => { if (document.visibilityState === "visible") sincronizar(); }, 30000); setTimeout(sincronizar, 0); }
-  return { sesion, estado: () => estado, entrar, salir, cambiarClave, sincronizar, hubo, registros, aplicar, apuntar };
+  return { sesion, usuario, estado: () => estado, entrar, salir, cambiarClave, sincronizar, hubo, registros, aplicar, apuntar };
 }
 if (typeof module !== "undefined") module.exports = { Cuentas };

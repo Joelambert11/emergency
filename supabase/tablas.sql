@@ -1,4 +1,4 @@
--- Emergency: notas, libretas, favoritos, anotaciones y revisiones de cada cuenta.
+-- Emergency: notas, libretas, favoritos y anotaciones de cada cuenta.
 -- Se pega completo en Supabase, SQL Editor, y se ejecuta una vez. Repetirlo no borra nada.
 -- Solo crea cosas que empiezan por "urg_": no toca las tablas de otras aplicaciones.
 create table if not exists public.urg_datos (

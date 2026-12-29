@@ -4,14 +4,10 @@ const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const coma = t => String(t).replace(/\b0\.(\d+)/g, "0,$1").replace(/(\d)\.(\d{1,2})(?!\d)/g, "$1,$2");
 const guardar = (k, v) => { try { localStorage.setItem("urg-" + k, JSON.stringify(v)); return true; } catch { return false; } };
 const cargar = (k, d) => { try { return JSON.parse(localStorage.getItem("urg-" + k)) ?? d; } catch { return d; } };
-/* Se conserva en el dispositivo: favoritos, notas, anotaciones, revisiones. Los datos del paciente viven solo en memoria. */
-let fav = cargar("fav", []), notas = cargar("notas", PLANTILLAS), anot = cargar("anot", {}), rev = cargar("rev", {});
-/* Joe dio por revisadas el 29/12/2026 las herramientas que existían ese día. Toda herramienta nueva, o que cambie su cálculo, va en SIN_REVISAR hasta que la revise.
-   rev guarda lo que se marca en el dispositivo: una fecha, o "" si se quitó la revisión. */
-const REVISION = "29/12/2026", SIN_REVISAR = [];
-const revisada = c => rev[c.id] ?? (SIN_REVISAR.includes(c.id) ? "" : REVISION);
+/* Se conserva en el dispositivo: favoritos, notas y anotaciones. Los datos del paciente viven solo en memoria. */
+let fav = cargar("fav", []), notas = cargar("notas", PLANTILLAS), anot = cargar("anot", {});
 let libretas = cargar("libretas", []), cuentas = null;
-let gas = "", rep = "", repMay = cargar("rep-may", true);
+let gas = "", rep = "", repMay = cargar("rep-mayus", false);
 let pac = {}, sel = {}, ext = {}, ruta = {}, borrar = null, reloj;
 /* Mismos temas que la app Rutinas; "auto" es noche de 19:00 a 6:00. */
 const COLORES = [["clasico", "Clásico"], ["lila", "💜 Lila"], ["rosa", "🌸 Rosa"], ["atardecer", "🌅 Atardecer"]], TEMAS = [["auto", "Automática"], ["dia", "Día"], ["noche", "Noche"]];
@@ -21,7 +17,7 @@ const vestir = () => { const e = document.documentElement; e.dataset.color = apa
   $("[name=theme-color]").content = getComputedStyle(e).getPropertyValue("--hero").trim(); };
 vestir(); setInterval(vestir, 60000); document.addEventListener("visibilitychange", vestir);
 const aviso = t => { $("#aviso").textContent = t; clearTimeout(reloj); reloj = setTimeout(() => $("#aviso").textContent = "", 2600); };
-const persistir = (k, v) => { const bien = guardar(k, v); if (!bien) aviso("No se pudo guardar en este dispositivo"); else if (["fav", "notas", "libretas", "anot", "rev"].includes(k)) cuentas?.hubo(); };
+const persistir = (k, v) => { const bien = guardar(k, v); if (!bien) aviso("No se pudo guardar en este dispositivo"); else if (["fav", "notas", "libretas", "anot"].includes(k)) cuentas?.hubo(); };
 const copiar = async t => { try { await navigator.clipboard.writeText(t); aviso("Copiado"); } catch { aviso("No se pudo copiar"); } };
 const norm = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const estrella = id => `<button class="estrella" data-fav="${id}" aria-pressed="${fav.includes(id)}" aria-label="Favorito">${fav.includes(id) ? "★" : "☆"}</button>`;
@@ -69,7 +65,7 @@ function calculadora(c) {
     <div class="campos"><label><span id="u-dosis"></span><input id="x-dosis" inputmode="decimal" autocomplete="off"></label><label><span id="u-masa"></span><input id="x-masa" inputmode="decimal" autocomplete="off"></label><label>Volumen total (mL)<input id="x-vol" inputmode="decimal" autocomplete="off"></label></div>`;
   if (c.extra) extra = `<div class="campos">${c.extra.map(e => `<label>${e.n}${e.u ? ` (${e.u})` : ""}${e.ops ? `<select id="x-${e.id}"><option value="">Elegir</option>${e.ops.map(o => `<option>${o}</option>`).join("")}</select>` : `<input id="x-${e.id}" inputmode="decimal" autocomplete="off">`}</label>`).join("")}</div>`;
   if (c.conc) extra = `<h2>Concentraciones (mg/mL)</h2><div class="campos">${c.conc.map(d => `<label>${d.n}<input id="x-${d.id}" inputmode="decimal" autocomplete="off"></label>`).join("")}</div><label class="check"><input type="checkbox" id="x-ok">Las comparé con las ampollas que tengo</label>`;
-  V.innerHTML = `<p class="mut">${c.sub}</p><p class="borrador" id="estado"></p>
+  V.innerHTML = `<p class="mut">${c.sub}</p>
   ${c.lector ? `<label>Pega aquí el resultado, o llena los datos<textarea id="g-txt"></textarea></label><p class="mut" id="g-leido" aria-live="polite"></p>` : ""}
   ${c.campos.length ? `<div class="campos">${c.campos.map(k => campo(k, c.opc?.includes(k))).join("")}</div>` : ""}${c.campos.length || c.extra || c.items.length ? `<button class="borrar" data-nuevo="1">Borrar datos del paciente</button>` : ""}${extra}
   ${c.items.map(i => `<fieldset data-item="${i.id}"><legend>${i.txt}<small></small></legend>${i.nota ? `<p class="mut">${i.nota}</p>` : ""}<div class="ops">${i.ops.map((o, k) => `<button data-i="${i.id}" data-k="${k}">${o[1]}${o[0] === null ? "" : ` (${coma(o[0])})`}</button>`).join("")}</div></fieldset>`).join("")}
@@ -77,7 +73,7 @@ function calculadora(c) {
   ${c.sig ? `<h2>Continuar con los mismos datos</h2>${lista(c.sig.map(id => CALCS.find(x => x.id === id)))}` : ""}
   <h2>Limitaciones</h2><p>${c.lim}</p><h2>Fuentes</h2><ul>${c.refs.map(([t, u]) => `<li>${u ? `<a href="${u}" target="_blank" rel="noopener">${t}</a>` : t}</li>`).join("")}</ul>
   <h2>Mis anotaciones</h2><textarea id="anot" aria-label="Mis anotaciones" placeholder="Perlas, protocolo de tu servicio, dosis que usas…"></textarea><p class="mut">Se guardan en este dispositivo. No escribas datos de pacientes.</p>
-  <div class="acc"><button data-fav="${c.id}" data-txt="1"></button><button id="revisar"></button></div>`;
+  <div class="acc"><button data-fav="${c.id}" data-txt="1"></button></div>`;
   $("#anot").value = anot[c.id] ?? "";
   for (const k of c.campos) $("#p-" + k).value = pac[k] || LISTAS[k]?.[2] || "";
   if (c.lector) $("#g-txt").value = gas;
@@ -89,9 +85,6 @@ const resumen = (c, e) => coma([`${c.n}: ${e.res.valor}${e.res.unidad.startsWith
   ...c.items.map(i => `- ${i.txt}: ${i.ops[e.idx[i.id]][1]}`), ...(e.res.filas ?? []).map(f => `- ${f[0]}: ${f[1]}${c.tipo ? ` (${f[2]})` : ""}`)].join("\n"));
 
 function pintar(c) {
-  $("#estado").classList.toggle("hecha", !!revisada(c));
-  $("#estado").textContent = revisada(c) ? "Revisada por Joe el " + revisada(c) : "Borrador: pendiente de revisión clínica";
-  $("#revisar").textContent = revisada(c) ? "Quitar revisión" : "Marcar como revisada";
   V.querySelector("[data-txt]").textContent = fav.includes(c.id) ? "★ En favoritos" : "☆ Agregar a favoritos";
   if (c.tipo === "algoritmo") return algoritmo(c);
   if (c.tipo === "infusion") { const d = INFUSIONES[+ext[c.id].droga || 0]; $("#u-dosis").textContent = `Dosis (${d.u})`; $("#u-masa").textContent = `Cantidad en la mezcla (${d.m})`; }
@@ -168,7 +161,7 @@ function nota(n) {
 /* Lo pegado son datos de un paciente: vive solo en memoria, nunca en el dispositivo. */
 function reportador() {
   titulo("Reportador de paraclínicos e imágenes", false);
-  V.innerHTML = `<label>Pega aquí los paraclínicos o la lectura de la imagen<textarea id="r-txt"></textarea></label><div id="rep-res" aria-live="polite"></div>`;
+  V.innerHTML = `<label>Pega aquí los paraclínicos o la lectura de la imagen<textarea id="r-txt"></textarea></label><div class="ops" role="group" aria-label="Texto del reporte"><button data-may="no" aria-pressed="${!repMay}">Normal</button><button data-may="si" aria-pressed="${repMay}">MAYÚSCULA</button></div><div id="rep-res" aria-live="polite"></div>`;
   $("#r-txt").value = rep; pintarReporte();
 }
 function pintarReporte() {
@@ -177,26 +170,30 @@ function pintarReporte() {
   <p class="mut">Compara con el original antes de copiar. Lo que no se reconoce queda como lo pegaste.</p>${r.omitidas.length ? `<details><summary>Líneas omitidas: ${r.omitidas.length}</summary><p class="mut texto">${esc(r.omitidas.join("\n"))}</p></details>` : ""}`;
 }
 /* Cada ajuste nuevo es una sección más de esta pantalla. */
+/* Página de entrada: sin una sesión en el dispositivo no se muestra nada más. Una sesión vencida sigue abierta, para no frenar una urgencia; se renueva en Ajustes. */
+const camposEntrar = v => `<label>Usuario<input id="c-usuario" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required value="${esc(v)}"></label><label>Contraseña<input id="c-clave" type="password" autocomplete="current-password" required></label>
+    <p class="error" role="alert"></p>`;
+function entrada() {
+  $("#titulo").textContent = "Scores and tools ⚒️";
+  V.innerHTML = `<form class="entrada" id="f-entrar"><img src="icono-192.png" alt="" width="76" height="76"><h2>Scores and tools ⚒️</h2>${camposEntrar("")}<button class="pri">Entrar</button><p class="mut">Si no tienes cuenta u olvidaste la contraseña, pídele ayuda a quien administra la app.</p></form>`;
+}
 /* Cuenta: ver cuentas.js. Sin configurar en config.js, esta sección no aparece. */
-let errorCuenta = "";
 const cuentaHtml = () => { if (!cuentas) return ""; const s = cuentas.sesion();
-  return `<h2>Cuenta</h2>` + (!s || s.vencida ? `<form id="f-entrar"><p class="mut">${s ? esc(cuentas.estado() || "La sesión venció. Entra de nuevo.") : "Entra para tener tus notas, libretas y favoritos en todos tus dispositivos. Sin cuenta, la app funciona igual."}</p>
-    <label>Correo<input id="c-correo" type="email" autocomplete="username" required value="${esc(s?.correo ?? "")}"></label><label>Contraseña<input id="c-clave" type="password" autocomplete="current-password" required></label>
-    <p class="error" role="alert">${esc(errorCuenta)}</p><div class="acc"><button class="pri">Entrar</button>${s ? `<button type="button" id="c-salir">Cerrar sesión</button>` : ""}</div></form>`
-  : `<p>Entraste como <b>${esc(s.correo)}</b></p><p class="mut" id="c-estado" role="status">${esc(cuentas.estado() || "Sincronizando…")}</p><div class="acc"><button id="c-sinc">Sincronizar ahora</button><button id="c-salir">Cerrar sesión</button></div>
-    <details><summary>Cambiar contraseña</summary><form id="f-clave"><input type="text" autocomplete="username" value="${esc(s.correo)}" hidden><label>Nueva contraseña, mínimo 8 caracteres<input id="c-nueva" type="password" autocomplete="new-password" minlength="8" required></label><label>Repítela<input id="c-repite" type="password" autocomplete="new-password" minlength="8" required></label><p class="error" role="alert"></p><div class="acc"><button>Cambiar contraseña</button></div></form></details>`); };
+  return `<h2>Cuenta</h2>` + (s.vencida ? `<form id="f-entrar"><p class="mut">${esc(cuentas.estado() || "La sesión venció. Entra de nuevo.")}</p>
+    ${camposEntrar(cuentas.usuario())}<div class="acc"><button class="pri">Entrar</button><button type="button" id="c-salir">Cerrar sesión</button></div></form>`
+  : `<p>Entraste como <b>${esc(cuentas.usuario())}</b></p><p class="mut" id="c-estado" role="status">${esc(cuentas.estado() || "Sincronizando…")}</p><div class="acc"><button id="c-sinc">Sincronizar ahora</button><button id="c-salir">Cerrar sesión</button></div>
+    <details><summary>Cambiar contraseña</summary><form id="f-clave"><input type="text" autocomplete="username" value="${esc(cuentas.usuario())}" hidden><label>Nueva contraseña, mínimo 8 caracteres<input id="c-nueva" type="password" autocomplete="new-password" minlength="8" required></label><label>Repítela<input id="c-repite" type="password" autocomplete="new-password" minlength="8" required></label><p class="error" role="alert"></p><div class="acc"><button>Cambiar contraseña</button></div></form></details>`); };
 function ajustes() {
-  titulo("Ajustes"); const hechas = CALCS.filter(revisada).length, faltan = CALCS.filter(c => !revisada(c));
+  titulo("Ajustes");
   V.innerHTML = `${cuentaHtml()}<h2>Pantalla</h2><div class="ops">${TEMAS.map(([k, n]) => `<button data-asp="tema" data-v="${k}" aria-pressed="${apar.tema === k}">${n}</button>`).join("")}</div>
   <h2>Color</h2><div class="ops">${COLORES.map(([k, n]) => `<button data-asp="color" data-v="${k}" aria-pressed="${apar.color === k}">${n}</button>`).join("")}</div>
-  <h2>Texto del reportador</h2><div class="ops"><button data-may="si" aria-pressed="${repMay}">MAYÚSCULAS</button><button data-may="no" aria-pressed="${!repMay}">Normal</button></div>
-  <h2>Revisión clínica</h2><p>${hechas} de ${CALCS.length} herramientas revisadas por Joe.</p>${faltan.length ? `<details><summary>Ver pendientes</summary>${lista(faltan)}</details>` : ""}
-  <h2>Copia de seguridad</h2><p class="mut">Incluye libretas, notas, anotaciones, favoritos y revisiones. Cópiala y guárdala en otro lugar; para restaurar, pégala aquí.</p><textarea id="copia" aria-label="Copia de seguridad"></textarea><div class="acc"><button id="exportar">Copiar respaldo</button><button id="importar">Restaurar lo pegado</button></div>
+  <h2>Copia de seguridad</h2><p class="mut">Incluye libretas, notas, anotaciones y favoritos. Cópiala y guárdala en otro lugar; para restaurar, pégala aquí.</p><textarea id="copia" aria-label="Copia de seguridad"></textarea><div class="acc"><button id="exportar">Copiar respaldo</button><button id="importar">Restaurar lo pegado</button></div>
   <h2>Acerca de</h2><p class="mut credito">Creado por Joe A. Lambert con ❤️ y mucho ☕️</p>`;
 }
 const calcActual = () => CALCS.find(c => location.hash === "#calc-" + c.id), notaActual = () => notas.find(n => location.hash === "#nota-" + n.id), libActual = () => libretas.find(l => location.hash === "#libreta-" + l.id);
 const trasNota = () => /^sis-/.test(antes) ? antes : "notas";
 function pagina() {
+  const fuera = !!cuentas && !cuentas.sesion(); document.body.classList.toggle("fuera", fuera); if (fuera) return entrada();
   const h = location.hash.slice(1), c = calcActual(), n = notaActual(), l = libActual(), s = SISTEMAS.find(x => h === "sis-" + x[0]); borrar = null;
   if (n?.id !== editando) editando = null;
   if (c) calculadora(c); else if (n) nota(n); else if (l) libreta(l); else if (h === "notas") listaNotas(); else if (h === "ajustes") ajustes(); else if (h === "reportador") reportador();
@@ -222,14 +219,13 @@ document.addEventListener("click", ev => {
   else if (b.id === "volver" && location.hash === "#ajustes") location.hash = antes && antes !== "ajustes" ? antes : "inicio";
   else if (b.id === "volver") { const s = c && c.sis[0]; location.hash = n ? trasNota() : libActual() ? "notas" : s && antes === "sis-" + s ? antes : antes && antes !== location.hash.slice(1) && !/^(calc|nota)-/.test(antes) ? antes : "inicio"; }
   else if (d.nuevo) { pac = {}; sel = {}; ext = {}; ruta = {}; rep = ""; gas = ""; pagina(); aviso("Datos del paciente borrados"); }
-  else if (b.id === "revisar") { rev[c.id] = revisada(c) ? "" : new Date().toLocaleDateString("es-CO"); persistir("rev", rev); pintar(c); }
   else if (d.crear !== undefined) { const id = "n" + Date.now().toString(36); notas = [{ id, t: "", c: "", lib: d.crear }, ...notas]; persistir("notas", notas); editando = id; location.hash = "nota-" + id; }
   else if (b.id === "n-copiar") copiar(n.c); else if (b.id === "n-may") copiar(mayusculas(n.c));
   else if (b.id === "n-min") { n.c = minusculas(n.c); persistir("notas", notas); nota(n); aviso("Revisa siglas y nombres propios"); }
   else if (b.id === "n-editar") { editando = editando === n.id ? null : n.id; borrar = null; nota(n); $("#n-editar").focus(); }
   else if (b.id === "n-borrar") { if (borrar !== n.id) { borrar = n.id; b.textContent = "Tocar otra vez para eliminar"; } else { notas = notas.filter(x => x !== n); persistir("notas", notas); location.hash = trasNota(); } }
   else if (d.rep) copiar(reporteDe(rep, repMay).texto);
-  else if (d.may) { repMay = d.may === "si"; persistir("rep-may", repMay); const y = scrollY; pagina(); scrollTo(0, y); }
+  else if (d.may) { repMay = d.may === "si"; persistir("rep-mayus", repMay); const y = scrollY; pagina(); scrollTo(0, y); }
   else if (d.ir) location.hash = d.ir;
   else if (b.id === "crear-lib") { const t = $("#l-nueva").value.trim();
     if (!t) aviso("Escribe el nombre de la libreta"); else if (todasLib().some(l => norm(l.n) === norm(t))) aviso("Ya existe una libreta con ese nombre");
@@ -239,14 +235,14 @@ document.addEventListener("click", ev => {
   else if (b.id === "c-sinc") { b.disabled = true; cuentas.sincronizar().then(() => { b.disabled = false; }); }
   else if (b.id === "c-salir") { b.disabled = true; cuentas.salir(borrar === "salir").then(k => { if (!k) { location.hash = "inicio"; location.reload(); return; }
       borrar = "salir"; const x = $("#c-salir"); x.disabled = false; x.textContent = `Hay ${k} ${k > 1 ? "cambios" : "cambio"} sin subir. Toca otra vez para salir y perder${k > 1 ? "los" : "lo"}`; }); }
-  else if (b.id === "exportar") { const t = JSON.stringify({ fav, libretas, notas, anot, rev }); $("#copia").value = t; copiar(t); }
+  else if (b.id === "exportar") { const t = JSON.stringify({ fav, libretas, notas, anot }); $("#copia").value = t; copiar(t); }
   else if (b.id === "importar") { try { const o = JSON.parse($("#copia").value);
       if (!Array.isArray(o.notas) || !o.notas.every(x => /^[\w-]+$/.test(x.id) && typeof x.t === "string" && typeof x.c === "string")) throw 0;
       const ls = o.libretas ?? []; if (!Array.isArray(ls) || !ls.every(x => /^[\w-]+$/.test(x.id) && typeof x.n === "string")) throw 0;
       libretas = [...ls, ...libretas.filter(x => !ls.some(y => y.id === x.id))];
       notas = [...o.notas, ...notas.filter(x => !o.notas.some(y => y.id === x.id))]; fav = [...new Set([...fav, ...(Array.isArray(o.fav) ? o.fav : [])])].filter(id => CALCS.some(k => k.id === id));
-      anot = { ...anot, ...o.anot }; rev = { ...rev, ...o.rev }; unificar(); persistir("libretas", libretas);
-      persistir("fav", fav); persistir("anot", anot); persistir("rev", rev); persistir("notas", notas); pagina(); aviso("Respaldo restaurado"); } catch { aviso("El respaldo no es válido"); } }
+      anot = { ...anot, ...o.anot }; unificar(); persistir("libretas", libretas);
+      persistir("fav", fav); persistir("anot", anot); persistir("notas", notas); pagina(); aviso("Respaldo restaurado"); } catch { aviso("El respaldo no es válido"); } }
 });
 document.addEventListener("input", ev => {
   const e = ev.target, c = calcActual(), n = notaActual();
@@ -274,11 +270,11 @@ document.addEventListener("change", ev => { if (ev.target.id === "n-t") { comple
 let antes = "", actual = location.hash.slice(1);
 addEventListener("hashchange", () => { antes = actual; actual = location.hash.slice(1); completarTitulos(); pagina(); });
 document.addEventListener("submit", async ev => { ev.preventDefault(); const f = ev.target, b = f.querySelector("button:not([type])"), e = f.querySelector(".error"); e.textContent = "";
-  if (f.id === "f-entrar") { b.disabled = true; errorCuenta = await cuentas.entrar($("#c-correo").value, $("#c-clave").value); b.disabled = false; e.textContent = errorCuenta; const mal = errorCuenta; errorCuenta = ""; if (!mal) { pagina(); aviso("Entraste a tu cuenta"); } }
+  if (f.id === "f-entrar") { b.disabled = true; const mal = await cuentas.entrar($("#c-usuario").value, $("#c-clave").value); b.disabled = false; e.textContent = mal; if (!mal) { pagina(); aviso("Entraste a tu cuenta"); } }
   else if (f.id === "f-clave") { if ($("#c-nueva").value !== $("#c-repite").value) { e.textContent = "Las contraseñas no coinciden."; return; }
     b.disabled = true; const mal = await cuentas.cambiarClave($("#c-nueva").value); b.disabled = false; e.textContent = mal; if (!mal) { f.reset(); aviso("Contraseña cambiada"); } } });
 /* Lo que cambió otra pestaña u otro dispositivo se vuelve a leer del almacenamiento. */
-const releer = () => { fav = cargar("fav", fav); notas = cargar("notas", notas); libretas = cargar("libretas", libretas); anot = cargar("anot", anot); rev = cargar("rev", rev); };
+const releer = () => { fav = cargar("fav", fav); notas = cargar("notas", notas); libretas = cargar("libretas", libretas); anot = cargar("anot", anot); };
 /* Repinta sin quitarle el teclado a quien está escribiendo. */
 function refrescar(claves) {
   const h = location.hash.slice(1), e = document.activeElement, escribe = e && /^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName), y = scrollY;
@@ -286,10 +282,10 @@ function refrescar(claves) {
   if (!claves.length || h === "reportador") return;
   if (h.startsWith("nota-") ? claves.includes("nota:" + h.slice(5)) : !escribe) { pagina(); scrollTo(0, y); }
 }
-addEventListener("storage", ev => { if (/^urg-(fav|notas|libretas|anot|rev)$/.test(ev.key ?? "")) { releer(); refrescar(["nota:" + (notaActual()?.id ?? "")]); } });
+addEventListener("storage", ev => { if (ev.key === "urg-sesion" && !!ev.newValue !== !!ev.oldValue) location.reload(); else if (/^urg-(fav|notas|libretas|anot)$/.test(ev.key ?? "")) { releer(); refrescar(["nota:" + (notaActual()?.id ?? "")]); } });
 cuentas = typeof Cuentas === "function" ? Cuentas({ guardar, cargar, alCambiar: refrescar,
-  leer: () => { releer(); return { fav, notas, libretas, anot, rev }; },
-  poner: d => { ({ fav, notas, libretas, anot, rev } = d); unificar(); return [["fav", fav], ["notas", notas], ["libretas", libretas], ["anot", anot], ["rev", rev]].every(([k, v]) => guardar(k, v)); },
+  leer: () => { releer(); return { fav, notas, libretas, anot }; },
+  poner: d => { ({ fav, notas, libretas, anot } = d); unificar(); return [["fav", fav], ["notas", notas], ["libretas", libretas], ["anot", anot]].every(([k, v]) => guardar(k, v)); },
   defecto: () => { const p = PLANTILLAS[0]; return { ["nota:" + p.id]: JSON.stringify([tituloCompleto(p.t), p.c, p.sis]) }; } }) : null;
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ pac, sel, ext, ruta, rep, gas }));
