@@ -44,8 +44,9 @@ const ICONOS = {
 };
 const icono = id => `<i class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONOS[id] ?? ICONOS.libreta}"/></svg></i>`;
 const DESTACADO = "vent"; // sistema resaltado con color en el inicio
+const MARCA = `<span class="marca">Scores <i>and</i> tools <span class="em">⚒️</span></span>`;
 function inicio() {
-  titulo("Scores and tools ⚒️", false);
+  titulo("", false); $("#titulo").innerHTML = MARCA;
   V.innerHTML = `<div class="busca"><input id="buscar" type="search" placeholder="Buscar: dolor torácico, TEP, dosis…" aria-label="Buscar calculadora"><button class="limpiar" data-limpiar>Limpiar</button></div><div id="hallado"></div>
   <div id="portada"><a class="favs" href="#favoritos"><b><span aria-hidden="true">⭐</span> Favoritos</b><span>${favs().length || "Ninguno"}</span></a><h2>Sistemas</h2><div class="sis">${SISTEMAS.map(([id, n]) => { const k = CALCS.filter(c => c.sis.includes(id)).length; return `<a href="#sis-${id}" class="${id === DESTACADO ? "destacado" : k ? "" : "vacio"}">${icono(id)}<b>${n}</b><span>${k ? k + (k > 1 ? " herramientas" : " herramienta") : "Por agregar"}</span></a>`; }).join("")}</div>
   <p class="mut credito">Creado por Joe A. Lambert con ❤️ y mucho ☕️</p></div>`;
@@ -175,7 +176,7 @@ const camposEntrar = v => `<label>Usuario<input id="c-usuario" autocomplete="use
     <p class="error" role="alert"></p>`;
 function entrada() {
   $("#titulo").textContent = "Scores and tools ⚒️";
-  V.innerHTML = `<form class="entrada" id="f-entrar"><img src="icono-192.png" alt="" width="76" height="76"><h2>Scores and tools ⚒️</h2>${camposEntrar("")}<button class="pri">Entrar</button><p class="mut">Si no tienes cuenta u olvidaste la contraseña, pídele ayuda a quien administra la app.</p></form>`;
+  V.innerHTML = `<form class="entrada" id="f-entrar"><img src="icono-192.png" alt="" width="76" height="76"><h2>${MARCA}</h2>${camposEntrar("")}<button class="pri">Entrar</button><p class="mut">Si no tienes cuenta u olvidaste la contraseña, pídele ayuda a quien administra la app.</p></form>`;
 }
 /* Cuenta: ver cuentas.js. Sin configurar en config.js, esta sección no aparece. */
 const cuentaHtml = () => { if (!cuentas) return ""; const s = cuentas.sesion();

@@ -65,4 +65,7 @@ ul{padding-left:20px;margin:12px 0}li{margin:5px 0}
 @media(prefers-reduced-motion:reduce){*,::before{transition:none!important}}
 /* Página de entrada */
 .fuera{background:var(--hero)}.fuera>header,.fuera>nav{display:none}.fuera main{min-height:100vh;min-height:100dvh;display:grid;align-content:center;padding-block:calc(20px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-bottom))}
-.entrada{width:min(420px,100%);margin:auto;padding:28px 22px;border-radius:28px;background:var(--sup);box-shadow:0 18px 50px rgb(0 0 0/.22);display:grid;gap:14px}.entrada img{border-radius:18px}.entrada h2{font-size:30px;line-height:1.1;margin:4px 0 14px}.entrada .error:empty{display:none}.entrada .pri{margin-top:2px}
+.entrada{width:min(420px,100%);margin:auto;padding:28px 22px;border-radius:28px;background:var(--sup);box-shadow:0 18px 50px rgb(0 0 0/.22);display:grid;gap:14px}.entrada img{border-radius:18px;justify-self:center}.entrada h2{line-height:1.1;margin:4px 0 14px;text-align:center}.entrada .error:empty{display:none}.entrada .pri{margin-top:2px}
+/* Título de la app: centrado, con "and" fino para que resalten las dos palabras. El tamaño sigue al ancho para no tocar el botón de ajustes. */
+.marca{white-space:nowrap;font-size:min(30px,6.6vw);font-weight:800;letter-spacing:-.035em}.marca i{font-style:normal;font-weight:300;letter-spacing:-.01em;opacity:.8}.marca .em{font-size:.82em;letter-spacing:0}
+header:has(.marca){display:grid}header:has(.marca)>*{grid-area:1/1}header:has(.marca) h1{text-align:center}header:has(.marca) #ajustes{justify-self:end}
