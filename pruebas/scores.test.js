@@ -1,6 +1,6 @@
 // node --test pruebas/scores.test.js
 const test = require("node:test"), assert = require("node:assert");
-const D = require("../web/datos.js"), { CITAS } = require("../web/scores.js"), { interpretar, leerGases } = require("../web/gases.js");
+const D = require("../web/datos.js"), { CITAS } = require("../web/scores.js"), { interpretar, leerGases } = require("../web/gases.js"); require("../web/paraclinica.js");
 const { CALCS, SISTEMAS, CAMPOS, LISTAS, evaluar } = D, C = id => CALCS.find(c => c.id === id);
 const ev = (id, sel = {}, p = {}, x = {}) => evaluar(C(id), sel, p, x);
 const cerca = (a, b, t = 0.05) => assert.ok(Math.abs(a - b) <= t, `${a} ≠ ${b}`);
@@ -98,4 +98,15 @@ test("sangrado permitido intraoperatorio", () => {
 test("lo compartido aparece en cada sistema que corresponde", () => {
   for (const id of ["wells", "perc", "geneva", "years", "pesi", "spesi", "hestia", "bova", "wellstvp", "algtep"]) assert.deepEqual(C(id).sis, ["cardio", "resp"], id);
   for (const c of CALCS) assert.equal(new Set(c.sis).size, c.sis.length, c.id);
+});
+
+test("hemodinamia por eco: mismo caso que Appcardio", () => {
+  const p = { tas: "120", tad: "60", fc: "80", peso: "64.8", talla: "180" }, x = { cesp: "18", cins: "8", dtsvi: "20", itv: "18", elat: "10", esep: "8", e: "80", a: "60" }; // SC 1,80
+  const q = (p, x) => ev("ecohemo", {}, p, x).res, fila = (o, n) => parseFloat(o.filas.find(f => f[0] === n)[1]), o = q(p, x);
+  for (const [n, v, t] of [["Gasto cardíaco", 4.52], ["Índice cardíaco", 2.51], ["Volumen sistólico", 56.55], ["Volumen sistólico indexado", 31.42], ["Presión arterial media", 80], ["Poder cardíaco", 0.8], ["Poder cardíaco indexado", 0.45], ["Colapso de la cava", 55.56, 0.5], ["PVC estimada", 3], ["Resistencia vascular sistémica", 1361.66, 0.5], ["Resistencia indexada", 2450.99, 0.5], ["Relación E/A", 1.33], ["E/e′ septal", 10], ["E/e′ lateral", 8], ["E/e′ promedio", 8.89], ["Presión en cuña estimada", 12.92, 0.5]]) cerca(fila(o, n), v, t);
+  assert.equal(fila(q({}, { cesp: "21", cins: "10.5" }), "PVC estimada"), 3); assert.equal(fila(q({}, { cesp: "22", cins: "11" }), "PVC estimada"), 8); assert.equal(fila(q({}, { cesp: "20", cins: "15" }), "PVC estimada"), 8); assert.equal(fila(q({}, { cesp: "22", cins: "20" }), "PVC estimada"), 15);
+  const v = q(p, { ...x, resp: "Ventilación mecánica", cins: "22" }); assert.ok(!v.filas.some(f => /^PVC|^Resistencia/.test(f[0]))); cerca(fila(v, "Distensibilidad de la cava"), 22, 0.5);
+  cerca(fila(q(p, { ...x, resp: "Ventilación mecánica", cins: "22", pvc: "10" }), "Resistencia vascular sistémica"), 70 * 80 / 4.524, 1);
+  assert.match(q({ ...p, tas: "85", tad: "55" }, { ...x, itv: "10", cesp: "25", cins: "22" }).conducta[0], /Gasto bajo con resistencia alta/);
+  assert.ok(ev("ecohemo").error.length); assert.ok(ev("ecohemo", {}, { tas: "60", tad: "80" }).error.length); assert.ok(ev("ecohemo", {}, {}, { cesp: "10", cins: "15" }).error.length); assert.ok(ev("ecohemo", {}, {}, { e: "0.8", elat: "10" }).error.length);
 });
