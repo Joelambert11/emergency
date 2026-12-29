@@ -26,7 +26,7 @@ body:has(#buscar,#buscar-nota) header{padding-bottom:46px}.busca{display:flex;ga
 /* "Limpiar" aparece solo cuando hay texto; reemplaza la x del navegador. */
 .busca .limpiar{min-height:54px;border-radius:18px;border-color:transparent;box-shadow:var(--som);flex:none}[data-tema=noche] .busca .limpiar{border-color:var(--bor)}.busca input:placeholder-shown+.limpiar{display:none}.busca input::-webkit-search-cancel-button{display:none}
 nav{position:fixed;z-index:2;bottom:calc(12px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(440px,calc(100% - 24px));display:flex;gap:4px;padding:6px;border-radius:24px;background:var(--sup);border:1px solid var(--lin);box-shadow:0 2px 6px rgb(0 0 0/.08),0 12px 32px rgb(0 0 0/.18)}
-nav a{flex:1 1 0;text-align:center;padding:6px 4px 8px;border-radius:18px;color:var(--mut);text-decoration:none;font-weight:700;font-size:14px;line-height:1.3}nav a span{display:block;font-size:20px}
+nav a{flex:1 1 0;text-align:center;padding:6px 4px 8px;border-radius:18px;color:var(--mut);text-decoration:none;font-weight:700;font-size:14px;line-height:1.3}nav a svg{display:block;width:24px;height:24px;margin:1px auto 2px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}nav a:not([aria-current]) svg{color:var(--ac)}
 nav a[aria-current]{background:var(--ac);color:var(--sac)}nav a:focus-visible{outline-offset:-3px}
 .ico{display:grid;place-content:center;flex:none;width:42px;height:42px;border-radius:13px;background:var(--sua);color:var(--ac)}.ico svg{width:24px;height:24px;display:block}
 .lista{display:grid;gap:10px}
