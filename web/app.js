@@ -104,12 +104,14 @@ const campo = (k, opc) => LISTAS[k] ? `<label>${LISTAS[k][0]}${opc ? ", opcional
 /* Procedimientos: ver procedimientos.js. "hecho" guarda en memoria los renglones marcados. */
 let hecho = {};
 const listaProc = ps => `<div class="lista para">${[...ps].sort((a, b) => !!b.destaca - !!a.destaca || porNombre(a.n, b.n)).map(c => `<div class="fila${c.destaca ? " destacada" : ""}">${icono(c.ico)}<a href="#proc-${c.id}"><b>${c.n}</b><span class="mut">${c.sub}</span></a></div>`).join("")}</div>`;
+/* Fuentes: un botón que despliega los enlaces. */
+const fuentes = refs => `<details class="fuentes"><summary>Fuentes (${refs.length})</summary><ul>${refs.map(([t, u]) => `<li>${u ? `<a href="${u}" target="_blank" rel="noopener">${t}</a>` : t}</li>`).join("")}</ul></details>`;
 function procedimiento(c) {
   titulo(c.n); const m = hecho[c.id] ??= {};
   V.innerHTML = `<p class="mut">${c.sub}</p><div class="campos">${c.campos.map(k => campo(k)).join("")}</div><div id="proc-res" aria-live="polite"></div>` + coma(c.sec.map(([t, tipo, xs, niv], i) => `<section class="proc ${niv ?? ""}"><h2>${t}</h2>${tipo === "texto" ? `<ul>${xs.map(x => `<li>${x}</li>`).join("")}</ul>`
     : xs.map((x, k) => `<label class="marca-paso"><input type="checkbox" data-hecho="${i}-${k}"${m[`${i}-${k}`] ? " checked" : ""}>${tipo === "pasos" ? `<b>${k + 1}</b>` : ""}<span>${x}</span></label>`).join("")}</section>`).join("")) +
     `<div class="acc centro"><button class="pri" data-hacer="${c.id}">${linea("lapiz")} Hacer la nota</button></div><div class="acc centro"><button data-desmarcar="${c.id}">Desmarcar todo</button><button data-nuevo="1">Borrar datos del paciente</button></div>${c.sig.length ? `<h2>Herramientas relacionadas</h2>${lista(c.sig.map(id => CALCS.find(x => x.id === id)))}` : ""}
-  <h2>Limitaciones</h2><p>${c.lim}</p><h2>Fuentes</h2><ul>${c.refs.map(([t, u]) => `<li><a href="${u}" target="_blank" rel="noopener">${t}</a></li>`).join("")}</ul>`;
+  <h2>Limitaciones</h2><p>${c.lim}</p>${fuentes(c.refs)}`;
   for (const k of c.campos) $("#p-" + k).value = pac[k] || ""; pintarProc(c);
 }
 function pintarProc(c) {
@@ -133,9 +135,9 @@ function calculadora(c) {
   ${c.items.map(i => `<fieldset data-item="${i.id}"><legend>${i.txt}<small></small></legend>${i.nota ? `<p class="mut">${i.nota}</p>` : ""}<div class="ops">${i.ops.map((o, k) => `<button data-i="${i.id}" data-k="${k}">${o[1]}${o[0] === null ? "" : ` (${coma(o[0])})`}</button>`).join("")}</div></fieldset>`).join("")}
   <div id="res" aria-live="polite"></div>
   ${c.sig ? `<h2>Continuar con los mismos datos</h2>${lista(c.sig.map(id => CALCS.find(x => x.id === id)))}` : ""}
-  <h2>Limitaciones</h2><p>${c.lim}</p><h2>Fuentes</h2><ul>${c.refs.map(([t, u]) => `<li>${u ? `<a href="${u}" target="_blank" rel="noopener">${t}</a>` : t}</li>`).join("")}</ul>
+  <h2>Limitaciones</h2><p>${c.lim}</p>
   <h2>Mis anotaciones</h2><textarea id="anot" aria-label="Mis anotaciones" placeholder="Perlas, protocolo de tu servicio, dosis que usas…"></textarea><p class="mut">Se guardan en este dispositivo. No escribas datos de pacientes.</p>
-  <div class="acc"><button data-fav="${c.id}" data-txt="1"></button></div>`;
+  ${fuentes(c.refs)}<div class="acc centro"><button data-fav="${c.id}" data-txt="1"></button></div>`;
   $("#anot").value = anot[c.id] ?? "";
   for (const k of c.campos) $("#p-" + k).value = pac[k] || LISTAS[k]?.[2] || "";
   if (c.lector) $("#g-txt").value = gas;
@@ -181,7 +183,7 @@ function pintarAntidotos() {
   const kg = leer(pac.peso, CAMPOS.peso[2], CAMPOS.peso[3]), inr = leer(anti.inr, 0.5, 20), t = norm(anti.q).split(/\s+/).filter(Boolean);
   const mal = [kg === null && `Peso: escribe un valor entre ${CAMPOS.peso[2]} y ${CAMPOS.peso[3]} kg.`, inr === null && "INR: escribe un valor entre 0,5 y 20."].filter(Boolean);
   const hay = Farmacos.ANTIDOTOS.filter(c => { const s = norm([c.n, c.a, c.tags].join(" ")); return t.every(w => s.includes(w)); });
-  const ver = c => `<details class="plegable antidoto" data-ant="${c.id}"${anti.ab.includes(c.id) || hay.length === 1 ? " open" : ""}><summary><b>${c.n}</b><span>${c.a}</span></summary>${coma(c.d(kg ?? undefined, inr ?? undefined).map(x => `<div class="dato"><b>${x[0]}</b><b>${x[1]}</b><span class="mut">${x[2]}</span></div>`).join("") + `<ul>${c.notas.map(x => `<li>${x}</li>`).join("")}</ul>`)}${c.calc ? `<p><a href="#calc-${c.calc}">Abrir ${CALCS.find(x => x.id === c.calc).n}</a></p>` : ""}<p class="mut fuentes">Fuentes: ${c.refs.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join("; ")}</p></details>`;
+  const ver = c => `<details class="plegable antidoto" data-ant="${c.id}"${anti.ab.includes(c.id) || hay.length === 1 ? " open" : ""}><summary><b>${c.n}</b><span>${c.a}</span></summary>${coma(c.d(kg ?? undefined, inr ?? undefined).map(x => `<div class="dato"><b>${x[0]}</b><b>${x[1]}</b><span class="mut">${x[2]}</span></div>`).join("") + `<ul>${c.notas.map(x => `<li>${x}</li>`).join("")}</ul>`)}${c.calc ? `<p><a href="#calc-${c.calc}">Abrir ${CALCS.find(x => x.id === c.calc).n}</a></p>` : ""}${fuentes(c.refs)}</details>`;
   $("#ant-res").innerHTML = (mal.length ? `<div class="res error">${mal.map(x => `<p>${x}</p>`).join("")}</div>` : `<p class="mut">${kg ? `Dosis para ${String(kg).replace(".", ",")} kg.` : "Sin peso verás la dosis por kilo."}</p>`) + (Farmacos.GRUPOS_ANT.map(g => { const xs = hay.filter(c => c.g === g); return xs.length ? `<h2>${g}</h2>${xs.map(ver).join("")}` : ""; }).join("") || `<p class="mut">Sin resultados.</p>`);
 }
 /* Un gas pegado reemplaza al anterior: lo que no traiga queda vacío para no mezclar muestras. */
