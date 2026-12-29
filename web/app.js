@@ -81,15 +81,15 @@ const favs = () => fav.map(id => CALCS.find(c => c.id === id)).filter(Boolean);
 const fino = t => esc(t).replace(/(?<= )(y|e|de|del|la|los|las|en|con|and) /g, "<i>$1</i>&nbsp;");
 const titulo = (t, volver = true, ic = "") => { $("#titulo").innerHTML = (ic && linea(ic) + "&nbsp;") + fino(t); $("#volver").hidden = !volver; };
 
-const PIE = () => `<p class="mut credito" lang="en">Made with ${linea("corazon", "love")} and ${linea("cafe", "coffee")} by Joe A. Lambert</p>`;
+/* Pie de página: vive fuera de la vista, por eso sale en todas las páginas. */
+$("#pie").innerHTML = `<p class="mut credito" lang="en">Made with ${linea("corazon", "love")} and ${linea("cafe", "coffee")} by Joe A. Lambert</p>`;
 const icono = id => `<i class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONOS[id] ?? ICONOS.libreta}"/></svg></i>`;
 const EN_PARA = "vent"; // sistema que vive en la pestaña Paraclínica y no en el inicio
 const MARCA = `<span class="marca">${linea("esteto")} Scores <i>and</i> tools</span>`;
 function inicio() {
   titulo("", false); $("#titulo").innerHTML = MARCA;
   V.innerHTML = `<div class="busca"><input id="buscar" type="search" placeholder="Buscar: dolor torácico, TEP, dosis…" aria-label="Buscar calculadora"><button class="limpiar" data-limpiar>Limpiar</button></div><div id="hallado"></div>
-  <div id="portada"><a class="favs" href="#favoritos"><b>${linea("estrella")} Favoritos</b><span>${favs().length || "Ninguno"}</span></a><h2>Sistemas</h2>${rejilla(SISTEMAS.filter(s => s[0] !== EN_PARA).map(([id, n]) => ({ h: "sis-" + id, ic: id, n, k: CALCS.filter(c => c.sis.includes(id)).length })))}
-  ${PIE()}</div>`;
+  <div id="portada"><a class="favs" href="#favoritos"><b>${linea("estrella")} Favoritos</b><span>${favs().length || "Ninguno"}</span></a><h2>Sistemas</h2>${rejilla(SISTEMAS.filter(s => s[0] !== EN_PARA).map(([id, n]) => ({ h: "sis-" + id, ic: id, n, k: CALCS.filter(c => c.sis.includes(id)).length })))}</div>`;
 }
 function buscar(q) {
   const t = norm(q).split(/\s+/).filter(Boolean); $("#portada").hidden = !!t.length;
@@ -395,8 +395,7 @@ function ajustes() {
   titulo("Ajustes", true, "controles");
   V.innerHTML = `${cuentaHtml()}<h2>Pantalla</h2><div class="ops">${TEMAS.map(([k, n]) => `<button data-asp="tema" data-v="${k}" aria-pressed="${apar.tema === k}">${n}</button>`).join("")}</div>
   <h2>Color</h2><div class="ops">${COLORES.map(([k, n, i]) => `<button data-asp="color" data-v="${k}" aria-pressed="${apar.color === k}">${linea(i)} ${n}</button>`).join("")}</div>
-  <h2>Copia de seguridad</h2><p class="mut">Incluye libretas, notas, ideas, anotaciones, favoritos y tus mezclas. Los documentos no van aquí: compártelos desde su apartado. Cópiala y guárdala en otro lugar; para restaurar, pégala aquí.</p><textarea id="copia" aria-label="Copia de seguridad"></textarea><div class="acc"><button id="exportar">Copiar respaldo</button><button id="importar">Restaurar lo pegado</button></div>
-  <h2>Acerca de</h2>${PIE()}`;
+  <h2>Copia de seguridad</h2><p class="mut">Incluye libretas, notas, ideas, anotaciones, favoritos y tus mezclas. Los documentos no van aquí: compártelos desde su apartado. Cópiala y guárdala en otro lugar; para restaurar, pégala aquí.</p><textarea id="copia" aria-label="Copia de seguridad"></textarea><div class="acc"><button id="exportar">Copiar respaldo</button><button id="importar">Restaurar lo pegado</button></div>`;
 }
 const calcActual = () => CALCS.find(c => location.hash === "#calc-" + c.id), notaActual = () => notas.find(n => location.hash === "#nota-" + n.id), libActual = () => libretas.find(l => location.hash === "#libreta-" + l.id);
 const procActual = () => PROCS.find(c => location.hash === "#proc-" + c.id);
