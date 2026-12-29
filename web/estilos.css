@@ -102,7 +102,7 @@ dialog form{margin-top:14px}dialog form .error{margin:8px 0 0}
 .pares{gap:8px;margin:10px 0}.pares button{flex:1 1 auto;padding-inline:8px;font-size:16px}
 /* Copiar: relleno suave; el último que se tocó queda destacado con un visto */
 .copia{background:color-mix(in srgb,var(--ac) 14%,var(--sup));border-color:transparent;font-weight:700}.copia[aria-pressed=true]{background:var(--ac);color:var(--sac)}.copia[aria-pressed=true]::before{content:"✓\00a0"}
-/* Farmacología */
+/* Vademécum */
 .antidoto{padding-bottom:4px}.antidoto summary{min-height:58px}.antidoto summary{flex-wrap:wrap;align-content:center;gap:0 12px;padding:9px 0}.antidoto summary b{flex:1 1 calc(100% - 40px)}.antidoto summary span{flex:1 1 100%;margin-left:28px;font-size:14px;font-weight:400}.antidoto .dato{align-items:baseline}.antidoto .dato b+b{text-align:right;max-width:46vw;color:var(--ac)}.fuentes{font-size:13px;padding-bottom:10px}#g-mezcla{align-items:center}#ant-res h2{margin-top:22px}
 .plegable.destacada .ico{background:var(--ac);color:var(--sac)}.futuro{color:var(--ac);font-weight:800;margin:0 0 8px}
 /* Con seis pestañas, en pantallas muy angostas solo la activa muestra su nombre */

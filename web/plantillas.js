@@ -66,5 +66,5 @@ Una pantalla para usar durante la reanimación:
 - Causas reversibles (H y T) para marcar.
 - Resumen con horas al terminar, listo para copiar en la nota.
 
-Por decidir: cómo entrar rápido, si suena o vibra, y si se integra con Procedimientos o Farmacología.` };
+Por decidir: cómo entrar rápido, si suena o vibra, y si se integra con Procedimientos o Vademécum.` };
 if (typeof module !== "undefined") module.exports = { NOTAS_PROC, espacios, llenar, IDEA_PARO };

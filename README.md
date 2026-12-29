@@ -10,7 +10,7 @@ Webapp para adultos: scores, dosis, goteos, antídotos y notas, por sistemas. Fu
 - `web/app.js`, `web/estilos.css`, `web/index.html`: interfaz.
 - `web/paraclinica.js`: pestaña Paraclínica: gases arteriales y venosos, y hemodinamia por ecocardiografía.
 - `web/procedimientos.js`: pestaña Procedimientos, listas de SIR, CVC, tubo de tórax, toracocentesis, paracentesis, punción lumbar y cardioversión.
-- `web/farmacologia.js`: pestaña Farmacología: goteos (dosis y mL/h en ambos sentidos) y reversión y antídotos.
+- `web/farmacologia.js`: pestaña Vademécum: goteos (dosis y mL/h en ambos sentidos) y reversión y antídotos.
 - `web/plantillas.js`: notas de procedimientos que se llenan, con espacios `{Campo}` y `{Campo: a/b}`, y la idea del modo paro.
 - `web/config.js`: proyecto de Supabase para las cuentas. Solo la clave pública.
 - `web/cuentas.js`: entrada con usuario y contraseña, y sincronización. Crear una cuenta: en Supabase, Authentication, Users, Add user, con el correo `usuario@emergency.jlamber29.workers.dev` y "Auto Confirm User". `supabase/tablas.sql` crea la tabla.

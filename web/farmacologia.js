@@ -1,4 +1,4 @@
-/* Pestaña Farmacología.
+/* Pestaña Vademécum.
    GOTEOS: infusiones con bomba. u = unidad de la dosis, m = unidad de la mezcla, masa/vol = mezcla de partida (concentración estándar ASHP), pasos = dosis de la tabla rápida.
    Cada goteo entra a CALCS (tipo "goteo") para tener buscador, favoritos y anotaciones.
    ANTIDOTOS: { id, g: grupo, n, a: antídoto, tags, d: (kg, inr) => [[nombre, valor, detalle]], notas, refs }. */

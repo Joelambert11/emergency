@@ -166,9 +166,9 @@ function mezclar(c, que) {
   const x = ext[c.id]; dilu = { ...dilu }; if (que === "guardar") dilu[c.id] = [leer(x.masa, 0.01, 1e6), leer(x.vol, 1, 5000)]; else { delete dilu[c.id]; [x.masa, x.vol] = mezclaDe(c); $("#x-masa").value = x.masa; $("#x-vol").value = x.vol; }
   persistir("diluciones", dilu); pintar(c); aviso(que === "guardar" ? "Mezcla guardada en este dispositivo" : "Mezcla estándar");
 }
-/* Pestaña Farmacología */
+/* Pestaña Vademécum */
 function farmacologia() {
-  titulo("Farmacología", false, "farma"); const gs = CALCS.filter(c => c.goteo);
+  titulo("Vademécum", false, "farma"); const gs = CALCS.filter(c => c.goteo);
   V.innerHTML = `<div class="para">${rejilla([{ h: "antidotos", ic: "escudo", n: "Reversión y antídotos", k: Farmacos.ANTIDOTOS.length, d: true }])}</div>` + Farmacos.GRUPOS.map(g => `<h2>${g}</h2>${rejilla(gs.filter(c => c.goteo.g === g).sort((a, b) => porNombre(a.n, b.n)).map(c => ({ h: "calc-" + c.id, ic: "farma", n: c.n })))}`).join("");
 }
 function antidotos(id) {
