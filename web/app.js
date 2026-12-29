@@ -251,10 +251,11 @@ function nota(n) {
 /* Lo pegado son datos de un paciente: vive solo en memoria, nunca en el dispositivo. */
 function reportador() {
   titulo("Reportador de paraclínicos e imágenes", false, "tubo");
-  V.innerHTML = `<label>Pega aquí los paraclínicos o la lectura de la imagen<textarea id="r-txt"></textarea></label><p class="mut">Para adicionar resultados, pégalos debajo de lo que ya está. Si es una foto, copia antes su texto con Texto en vivo del iPhone.</p><div class="ops" role="group" aria-label="Texto del reporte"><button data-may="no" aria-pressed="${!repMay}">Normal</button><button data-may="si" aria-pressed="${repMay}">MAYÚSCULA</button></div><div id="rep-res" aria-live="polite"></div>`;
+  V.innerHTML = `<label>Pega aquí los paraclínicos o la lectura de la imagen<textarea id="r-txt"></textarea></label><p class="mut">Para adicionar resultados, pégalos debajo de lo que ya está. Si es una foto, copia antes su texto con Texto en vivo del iPhone.</p><div class="ops" role="group" aria-label="Texto del reporte"><button data-may="no" aria-pressed="${!repMay}">Normal</button><button data-may="si" aria-pressed="${repMay}">MAYÚSCULA</button></div><button class="ancho" id="r-limpiar">${linea("papelera")} Limpiar todo</button><div id="rep-res" aria-live="polite"></div>`;
   $("#r-txt").value = rep; pintarReporte();
 }
 function pintarReporte() {
+  $("#r-limpiar").hidden = !rep;
   const r = reporteDe(rep, repMay);
   const lista = (t, xs) => (xs.length ? `<div class="revisa"><b>${t}</b><ul>${xs.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "");
   $("#rep-res").innerHTML = !r.texto && !r.dudas.length ? "" : `${lista("Revisa antes de copiar", r.avisos)}${lista("No entró al reporte", r.dudas)}${r.texto ? `<div class="res"><p class="texto">${esc(r.texto)}</p><button class="pri ancho" data-rep="1">Copiar reporte</button></div>
@@ -384,6 +385,8 @@ document.addEventListener("click", ev => {
   else if (d.definitivo) { const x = papelera.find(y => y.id === d.definitivo); if (x) confirmar("¿Eliminar para siempre?", `“${x.t || "Sin título"}” no se podrá recuperar.`, "Eliminar", () => { papelera = papelera.filter(y => y.id !== x.id); persistir("papelera", papelera); verPapelera(); aviso("Nota eliminada"); }); }
   else if (b.id === "vaciar") confirmar("¿Vaciar la papelera?", papelera.length > 1 ? `Las ${papelera.length} notas no se podrán recuperar.` : "La nota no se podrá recuperar.", "Vaciar", () => { papelera = []; persistir("papelera", papelera); verPapelera(); aviso("Papelera vacía"); });
   else if (d.rep) copiar(reporteDe(rep, repMay).texto);
+  else if (b.id === "r-limpiar") { rep = ""; $("#r-txt").value = ""; pintarReporte(); $("#r-txt").focus({ preventScroll: true }); scrollTo(0, 0); }
+  else if (b.id === "subir") { scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
   else if (d.may) { repMay = d.may === "si"; persistir("rep-mayus", repMay); const y = scrollY; pagina(); scrollTo(0, y); }
   else if (d.ir) location.hash = d.ir;
   else if (b.id === "crear-lib") crearLibreta();
@@ -405,6 +408,8 @@ document.addEventListener("click", ev => {
       anot = { ...anot, ...o.anot }; unirGases(); unificar(); persistir("libretas", libretas);
       persistir("fav", fav); persistir("anot", anot); persistir("notas", notas); persistir("papelera", papelera); depurar(); pagina(); aviso("Respaldo restaurado"); } catch { aviso("El respaldo no es válido"); } }
 });
+/* Botón flotante para volver arriba: aparece al bajar. */
+addEventListener("scroll", () => { $("#subir").hidden = scrollY < 300; }, { passive: true });
 document.addEventListener("input", ev => {
   const e = ev.target, c = calcActual(), n = notaActual();
   if (e.id === "buscar") buscar(e.value);
