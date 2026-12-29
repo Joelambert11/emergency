@@ -127,11 +127,17 @@ function libreta(l) {
   V.innerHTML = `<label>Nombre<input id="l-n" maxlength="60"></label><div class="acc"><button id="l-borrar">Eliminar libreta</button></div><p class="mut">Al eliminarla, sus notas se conservan y pasan a "Sin libreta".</p>`;
   $("#l-n").value = l.n;
 }
+/* Las notas abren en solo lectura; editando guarda el id de la única nota con la edición habilitada. */
+let editando = null;
+const altoNota = () => { const c = $("#n-c"); c.style.height = "auto"; c.style.height = c.scrollHeight + 2 + "px"; };
 function nota(n) {
+  const ed = editando === n.id;
   titulo("Nota");
-  V.innerHTML = `<label>Título<input id="n-t"></label><label>Libreta<select id="n-lib"><option value="">Sin libreta</option>${todasLib().map(l => `<option value="${l.id}">${esc(l.n)}</option>`).join("")}</select></label>
-  <label>Texto<textarea id="n-c"></textarea></label><div class="acc"><button class="pri" id="n-copiar">Copiar</button><button id="n-may">Copiar en MAYÚSCULAS</button><button id="n-borrar">Eliminar</button></div>`;
+  V.innerHTML = `<div class="acc"><button class="pri" id="n-copiar">Copiar nota</button><button id="n-may">Copiar en MAYÚSCULAS</button><button id="n-editar">${ed ? "Deshabilitar edición" : "Habilitar edición"}</button></div>
+  <p class="mut">${ed ? "Edición habilitada: los cambios se guardan solos." : "Solo lectura."}</p><label>Título<input id="n-t"></label><label>Libreta<select id="n-lib"><option value="">Sin libreta</option>${todasLib().map(l => `<option value="${l.id}">${esc(l.n)}</option>`).join("")}</select></label>
+  <label>Texto<textarea id="n-c"></textarea></label>${ed ? `<div class="acc"><button id="n-borrar">Eliminar nota</button></div>` : ""}`;
   $("#n-t").value = n.t; $("#n-c").value = n.c; $("#n-lib").value = nomLib(n) ? n.lib : "";
+  $("#n-t").readOnly = $("#n-c").readOnly = $("#n-lib").disabled = !ed; altoNota();
 }
 /* Lo pegado son datos de un paciente: vive solo en memoria, nunca en el dispositivo. */
 function reportador() {
@@ -158,6 +164,7 @@ const calcActual = () => CALCS.find(c => location.hash === "#calc-" + c.id), not
 const trasNota = () => /^sis-/.test(antes) ? antes : "notas";
 function pagina() {
   const h = location.hash.slice(1), c = calcActual(), n = notaActual(), l = libActual(), s = SISTEMAS.find(x => h === "sis-" + x[0]); borrar = null;
+  if (n?.id !== editando) editando = null;
   if (c) calculadora(c); else if (n) nota(n); else if (l) libreta(l); else if (h === "notas") listaNotas(); else if (h === "ajustes") ajustes(); else if (h === "reportador") reportador();
   else if (s) { titulo(s[1]); const cs = CALCS.filter(x => x.sis.includes(s[0])).sort((a, b) => !!b.pri - !!a.pri || porNombre(a.n, b.n)); V.innerHTML = (cs.length ? lista(cs) : `<p>Todavía no hay herramientas en este sistema.</p>`) + grupo("Mis notas", enLibreta(s[0])); }
   else if (h === "favoritos") { titulo("Favoritos", false); V.innerHTML = fav.length ? lista(favs()) : `<p>Toca la estrella de una calculadora para tenerla aquí.</p>`; }
@@ -181,8 +188,9 @@ document.addEventListener("click", ev => {
   else if (b.id === "volver") { const s = c && c.sis[0]; location.hash = n ? trasNota() : libActual() ? "notas" : s && antes === "sis-" + s ? antes : antes && antes !== location.hash.slice(1) && !/^(calc|nota)-/.test(antes) ? antes : "inicio"; }
   else if (d.nuevo) { pac = {}; sel = {}; ext = {}; ruta = {}; rep = ""; gas = ""; pagina(); aviso("Datos del paciente borrados"); }
   else if (b.id === "revisar") { if (rev[c.id]) delete rev[c.id]; else rev[c.id] = new Date().toLocaleDateString("es-CO"); persistir("rev", rev); pintar(c); }
-  else if (d.crear !== undefined) { const id = "n" + Date.now().toString(36); notas = [{ id, t: "", c: "", lib: d.crear }, ...notas]; persistir("notas", notas); location.hash = "nota-" + id; }
+  else if (d.crear !== undefined) { const id = "n" + Date.now().toString(36); notas = [{ id, t: "", c: "", lib: d.crear }, ...notas]; persistir("notas", notas); editando = id; location.hash = "nota-" + id; }
   else if (b.id === "n-copiar") copiar(n.c); else if (b.id === "n-may") copiar(mayusculas(n.c));
+  else if (b.id === "n-editar") { editando = editando === n.id ? null : n.id; borrar = null; nota(n); $("#n-editar").focus(); }
   else if (b.id === "n-borrar") { if (borrar !== n.id) { borrar = n.id; b.textContent = "Tocar otra vez para eliminar"; } else { notas = notas.filter(x => x !== n); persistir("notas", notas); location.hash = trasNota(); } }
   else if (d.rep) copiar(reporteDe(rep, repMay).texto);
   else if (d.may) { repMay = d.may === "si"; persistir("rep-may", repMay); const y = scrollY; pagina(); scrollTo(0, y); }
@@ -211,7 +219,7 @@ document.addEventListener("input", ev => {
   else if (n && e.id === "n-lib") { n.lib = e.value; persistir("notas", notas); }
   else if (e.id === "anot") { anot[c.id] = e.value; persistir("anot", anot); }
   else if (n && e.id === "n-t") { n.t = e.value; persistir("notas", notas); }
-  else if (n && e.id === "n-c") { n.c = e.value; persistir("notas", notas); }
+  else if (n && e.id === "n-c") { n.c = e.value; altoNota(); persistir("notas", notas); }
   else if (c && e.id.startsWith("p-")) { pac[e.id.slice(2)] = e.value; pintar(c); }
   else if (c && e.id.startsWith("x-")) { const k = e.id.slice(2), x = ext[c.id];
     if (k === "ok") x.ok = e.checked;
