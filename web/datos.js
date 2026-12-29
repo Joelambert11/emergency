@@ -18,6 +18,7 @@ const CAMPOS = {
 /* Datos de lista: [nombre, opciones, valor por defecto] */
 const LISTAS = { lugar: ["Lugar", ["Bogotá", "Nivel del mar"], "Bogotá"], modo: ["Modo ventilatorio", ["Volumen control", "Presión control"], ""] };
 const SISTEMAS = [
+  ["anest", "Anestesiología"],
   ["cardio", "Cardiovascular"], ["resp", "Respiratorio"], ["trauma", "Trauma"], ["neuro", "Neurológico"],
   ["qx", "Digestivo y quirúrgico"], ["sepsis", "Sepsis y choque"], ["renal", "Renal y metabólico"],
   ["via", "Vía aérea y sedación"], ["tox", "Toxicología"], ["gine", "Gineco-obstetricia"], ["palia", "Paliativos"], ["vent", "Ventilación mecánica"],
@@ -159,7 +160,7 @@ const CALCS = [
     lim: "Corte de 12 sin potasio; el normal depende del laboratorio. Se asume albúmina normal de 4 g/dL.",
     refs: [["Figge J. Crit Care Med 1998;26:1807", "https://doi.org/10.1097/00003246-199811000-00019"]] },
 
-  { id: "rsi", n: "Secuencia rápida de intubación", sub: "Dosis de inductor y relajante por peso", sis: ["via"], tags: "sir isr rsi iot intubacion etomidato ketamina propofol rocuronio succinilcolina dosis", tipo: "dosis",
+  { id: "rsi", n: "Secuencia rápida de intubación", sub: "Dosis de inductor y relajante por peso", sis: ["via", "anest"], tags: "sir isr rsi iot intubacion etomidato ketamina propofol rocuronio succinilcolina dosis", tipo: "dosis",
     campos: ["sexo", "peso", "talla"], items: [], conc: RSI,
     calc: v => { const ideal = pesoIdeal(v.p);
       return { valor: r(ideal), unidad: "kg de peso ideal", nivel: "info", titulo: `Peso real: ${String(r(v.p.peso)).replace(".", ",")} kg`,

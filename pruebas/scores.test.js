@@ -84,3 +84,13 @@ test("ventilación mecánica", () => {
   const t = ev("vmtiempo", {}, { fr: "15", peep: "5" }, { ti: "1", pt: "12" }).res; assert.equal(t.valor, "1:3"); assert.equal(f(t, "Auto-PEEP"), "7 cmH₂O"); assert.equal(t.nivel, "alto");
   assert.equal(ev("vmesfuerzo", {}, { ppico: "20", peep: "10" }, { po: "12" }).res.filas[0][1], "18 cmH₂O"); assert.equal(ev("vminicio", {}, { talla: "170", sexo: "M" }, { e: "SDRA" }).res.valor, 396);
 });
+
+test("sangrado permitido intraoperatorio", () => {
+  const q = (p, x) => ev("sangrado", {}, p, x), b = { peso: "70", sexo: "M" }, x = { hi: "14", hf: "7" };
+  let r = q(b, x).res; assert.equal(r.valor, 3500); assert.equal(r.filas[0][1], "5250 mL"); assert.equal(r.filas[1][1], "2630 mL");
+  assert.equal(q({ ...b, sexo: "F" }, x).res.valor, 3030);
+  r = q(b, { ...x, perd: "3500" }).res; assert.equal(r.nivel, "alto"); assert.equal(r.filas[2][1], "7 g/dL");
+  assert.match(q(b, { ...x, perd: "1000" }).res.titulo, /2500 mL/);
+  assert.equal(q({ peso: "120", sexo: "M", talla: "170" }, x).res.filas[0][1], "6110 mL");
+  assert.ok(q(b, { hi: "8", hf: "8" }).error.length); assert.equal(q({ peso: "70" }, x).res, null);
+});
