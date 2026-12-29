@@ -99,6 +99,9 @@ const enSistema = id => notas.filter(n => SISTEMAS.some(s => s[0] === n.sis) ? n
 const nomSis = n => SISTEMAS.find(s => s[0] === n.sis)?.[1], nomLib = n => libretas.find(l => l.id === n.lib)?.n;
 const filasNotas = ns => `<div class="lista">${[...ns].sort((a, b) => porNombre(a.t || "Sin título", b.t || "Sin título")).map(n => `<div class="fila"><a href="#nota-${n.id}"><b>${esc(n.t || "Sin título")}</b><span class="mut">${esc([nomSis(n), nomLib(n)].filter(Boolean).join(" · ") || "Sin clasificar")}</span></a></div>`).join("")}</div>`;
 const grupo = (t, ns) => ns.length ? `<h2>${t}</h2>${filasNotas(ns)}` : "";
+/* Grupo desplegable; recuerda en el dispositivo cuáles quedaron abiertos. */
+let abiertos = cargar("notas-abiertas", []);
+const plegable = (id, t, ns) => ns.length ? `<details class="plegable" data-grupo="${id}"${abiertos.includes(id) ? " open" : ""}><summary>${t}<span>${ns.length}</span></summary>${filasNotas(ns)}</details>` : "";
 const cuantas = k => k === 1 ? "1 nota" : k + " notas";
 function listaNotas() {
   titulo("Notas", false);
@@ -112,9 +115,9 @@ function pintarNotas(q) {
   if (t.length) { const h = notas.filter(n => { const s = norm([n.t, n.c, nomSis(n), nomLib(n)].join(" ")); return t.every(w => s.includes(w)); });
     $("#notas-res").innerHTML = grupo("Resultados", h) || `<p class="mut">Sin resultados.</p>`; return; }
   $("#notas-res").innerHTML = vistaNotas === "sis"
-    ? (SISTEMAS.map(([id, n]) => grupo(n, enSistema(id))).join("") + grupo("Sin sistema", enSistema())) || `<p class="mut">Aún no tienes notas.</p>`
+    ? (SISTEMAS.map(([id, n]) => plegable(id, n, enSistema(id))).join("") + plegable("sin-sis", "Sin sistema", enSistema())) || `<p class="mut">Aún no tienes notas.</p>`
     : `<h2>Mis libretas</h2>${libretas.length ? `<div class="sis">${[...libretas].sort((a, b) => porNombre(a.n, b.n)).map(l => `<a href="#libreta-${l.id}">${esc(l.n)}<span>${cuantas(enLibreta(l.id).length)}</span></a>`).join("")}</div>` : `<p class="mut">Aún no tienes libretas.</p>`}
-      <div class="nueva"><input id="l-nueva" maxlength="60" placeholder="Nombre de la libreta" aria-label="Nombre de la nueva libreta"><button id="crear-lib">Crear libreta</button></div>${grupo("Sin libreta", enLibreta())}`;
+      <div class="nueva"><input id="l-nueva" maxlength="60" placeholder="Nombre de la libreta" aria-label="Nombre de la nueva libreta"><button id="crear-lib">Crear libreta</button></div>${plegable("sin-lib", "Sin libreta", enLibreta())}`;
 }
 function libreta(l) {
   titulo(l.n); const ns = enLibreta(l.id);
@@ -215,6 +218,8 @@ document.addEventListener("input", ev => {
       if (k === "droga") for (const q of ["dosis", "masa", "vol"]) { x[q] = ""; $("#x-" + q).value = ""; } }
     pintar(c); }
 });
+document.addEventListener("toggle", ev => { const g = ev.target.dataset?.grupo; if (!g || ev.target.open === abiertos.includes(g)) return;
+  abiertos = ev.target.open ? [...abiertos, g] : abiertos.filter(x => x !== g); guardar("notas-abiertas", abiertos); }, true);
 let antes = "", actual = location.hash.slice(1);
 addEventListener("hashchange", () => { antes = actual; actual = location.hash.slice(1); pagina(); });
 const hot = window.claude?.hot;
