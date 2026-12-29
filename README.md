@@ -10,7 +10,7 @@ Webapp para adultos: scores, dosis, infusiones, algoritmos y notas, por sistemas
 - `web/config.js`: proyecto de Supabase para las cuentas. Solo la clave pública.
 - `web/cuentas.js`: entrada y sincronización. `supabase/tablas.sql` crea la tabla.
 - `web/sw.js`: uso sin conexión. Sube `VERSION` en cada publicación.
-- Publicar en Cloudflare Workers: `npx wrangler deploy` (requiere `CLOUDFLARE_API_TOKEN`).
+- Publicación: cada cambio en la rama conectada a Cloudflare (proyecto `emergency`) se publica solo en https://emergency.jlamber29.workers.dev. A mano: `npx wrangler deploy`.
 - Pruebas: `node --test pruebas/formulas.test.js pruebas/scores.test.js`
 
 Los datos del paciente no se guardan. Notas y favoritos quedan en el dispositivo y, si se entra con una cuenta, también en ella.
