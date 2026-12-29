@@ -96,3 +96,5 @@ dialog form{margin-top:14px}dialog form .error{margin:8px 0 0}
 #subir{position:fixed;z-index:2;right:max(16px,env(safe-area-inset-right),calc(50% - 364px));bottom:calc(96px + env(safe-area-inset-bottom));width:48px;height:48px;padding:0;display:grid;place-items:center;border-radius:50%;background:var(--ac);color:var(--sac);border-color:transparent;box-shadow:0 6px 20px rgb(0 0 0/.28)}#subir .lin{width:24px;height:24px}#subir[hidden],.fuera #subir{display:none}#r-limpiar{margin-top:10px}#r-limpiar[hidden]{display:none}
 .acc button{white-space:nowrap}dialog .acc:has([value=otro]){flex-direction:column-reverse}
 .pares{gap:8px;margin:10px 0}.pares button{flex:1 1 auto;padding-inline:8px;font-size:16px}
+/* Copiar: relleno suave; el último que se tocó queda destacado con un visto */
+.copia{background:color-mix(in srgb,var(--ac) 14%,var(--sup));border-color:transparent;font-weight:700}.copia[aria-pressed=true]{background:var(--ac);color:var(--sac)}.copia[aria-pressed=true]::before{content:"✓\00a0"}
