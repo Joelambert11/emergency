@@ -101,7 +101,7 @@ function Cuentas({ guardar, cargar, leer, poner, alCambiar, defecto, red = (...a
   async function salir(forzar) {
     if (!forzar) { await sincronizar(); const s = sinc(); if (s) { apuntar(s, registros(leer())); const n = Object.keys(s.pend).length; if (n) return n; } }
     const s = sesion(); clearTimeout(reloj); clearTimeout(anota);
-    for (const k of ["sesion", "sinc", "fav", "notas", "libretas", "anot", "papelera", "rev", "notas-abiertas"]) localStorage.removeItem("urg-" + k);
+    for (const k of ["sesion", "sinc", "fav", "notas", "libretas", "anot", "papelera", "rev", "notas-abiertas", "borrador"]) localStorage.removeItem("urg-" + k);
     if (s && !s.vencida) await pedir("/auth/v1/logout?scope=local", { method: "POST", token: s.token }).catch(() => {});
     return 0;
   }

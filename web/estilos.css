@@ -94,3 +94,5 @@ dialog form{margin-top:14px}dialog form .error{margin:8px 0 0}
 .fila .abre{flex:1;min-width:0;padding:14px 4px 14px 18px;border:0;background:none;text-align:left;font-weight:400}.abre b{overflow-wrap:anywhere}.visor{width:min(760px,calc(100% - 24px));padding:12px}.visor img{display:block;max-width:100%;max-height:70vh;margin:auto;border-radius:14px}
 /* Volver arriba */
 #subir{position:fixed;z-index:2;right:max(16px,env(safe-area-inset-right),calc(50% - 364px));bottom:calc(96px + env(safe-area-inset-bottom));width:48px;height:48px;padding:0;display:grid;place-items:center;border-radius:50%;background:var(--ac);color:var(--sac);border-color:transparent;box-shadow:0 6px 20px rgb(0 0 0/.28)}#subir .lin{width:24px;height:24px}#subir[hidden],.fuera #subir{display:none}#r-limpiar{margin-top:10px}#r-limpiar[hidden]{display:none}
+.acc button{white-space:nowrap}dialog .acc:has([value=otro]){flex-direction:column-reverse}
+.pares{gap:8px;margin:10px 0}.pares button{flex:1 1 auto;padding-inline:8px;font-size:16px}

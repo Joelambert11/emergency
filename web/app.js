@@ -198,11 +198,12 @@ function verPapelera() {
 }
 const pedirEliminar = (n, luego) => confirmar("¿Eliminar esta nota?", `“${n.t || "Sin título"}” irá a la papelera durante ${DIAS_PAPELERA} días.`, "Eliminar", () => { const x = notas.find(y => y.id === n.id); if (x && aPapelera(x)) luego(); });
 /* Pregunta antes de una acción; hacer() corre solo si la persona acepta. */
-function confirmar(pregunta, detalle, boton, hacer) {
+/* "otro" es una tercera salida opcional: [texto del botón, qué hacer]. */
+function confirmar(pregunta, detalle, boton, hacer, ic = "papelera", otro) {
   const d = document.createElement("dialog"); d.setAttribute("aria-labelledby", "conf-t");
-  d.innerHTML = `${icono("papelera")}<h2 id="conf-t">${esc(pregunta)}</h2><p>${esc(detalle)}</p><div class="acc"><button value="no" autofocus>Cancelar</button><button class="pri" value="si">${boton}</button></div>`;
+  d.innerHTML = `${icono(ic)}<h2 id="conf-t">${esc(pregunta)}</h2><p>${esc(detalle)}</p><div class="acc"><button value="no" autofocus>${otro ? "Seguir editando" : "Cancelar"}</button>${otro ? `<button value="otro">${otro[0]}</button>` : ""}<button class="pri" value="si">${boton}</button></div>`;
   d.addEventListener("click", ev => { const b = ev.target.closest("button"); if (b) d.close(b.value); else if (ev.target === d) d.close("no"); });
-  d.addEventListener("close", () => { d.remove(); if (d.returnValue === "si") hacer(); }); document.body.append(d); d.showModal();
+  d.addEventListener("close", () => { d.remove(); if (d.returnValue === "si") hacer(); else if (d.returnValue === "otro") otro[1](); }); document.body.append(d); d.showModal();
 }
 /* Ventana flotante para ponerle nombre a una libreta nueva. */
 function crearLibreta() {
@@ -236,16 +237,26 @@ function libreta(l) {
   V.innerHTML = `<label>Nombre<input id="l-n" maxlength="60"></label><div class="acc"><button id="l-borrar">Eliminar libreta</button></div><p class="mut">Para eliminarla debe estar vacía: antes mueve sus notas a otra libreta o elimínalas.</p>`;
   $("#l-n").value = l.n;
 }
-/* Las notas abren en solo lectura; editando guarda el id de la única nota con la edición habilitada. */
-let editando = null;
+/* Las notas abren en solo lectura. Al editar se trabaja sobre "borr", una copia que solo pasa a la nota al confirmar Guardar;
+   también queda en el dispositivo para no perderla si el teléfono cierra la app. */
+let borr = cargar("borrador", null);
+const ponBorr = x => { borr = x; if (x) guardar("borrador", x); else localStorage.removeItem("urg-borrador"); };
+const sinGuardar = () => { const n = borr && notas.find(x => x.id === borr.id); return !!n && ["t", "c", "lib"].some(k => borr[k] !== n[k]); };
+/* Termina la edición. Una nota nueva que quedó vacía no se conserva. */
+function dejarEdicion() { const n = borr && notas.find(x => x.id === borr.id); ponBorr(null); if (n && !n.t.trim() && !n.c.trim()) { notas = notas.filter(x => x !== n); persistir("notas", notas); } }
+function guardarNota() {
+  const previas = notas, { id, t, c, lib } = borr; notas = notas.map(x => (x.id === id ? { ...x, t: tituloCompleto(t), c, lib } : x));
+  if (!guardar("notas", notas)) { notas = previas; aviso("No hay espacio en este dispositivo: no se guardó"); return false; }
+  persistir("notas", notas); dejarEdicion(); aviso("Nota guardada"); return true;
+}
 const altoNota = () => { const c = $("#n-c"); c.style.height = "auto"; c.style.height = c.scrollHeight + 2 + "px"; };
 function nota(n) {
-  const ed = editando === n.id;
+  const ed = borr?.id === n.id, x = ed ? borr : n;
   titulo("Nota", true, "libreta");
-  V.innerHTML = `<div class="acc"><button class="pri" id="n-copiar">Copiar</button><button id="n-may">Copiar en MAYÚSCULAS</button><button id="n-editar">${ed ? "Deshabilitar edición" : "Habilitar edición"}</button></div>
-  <p class="mut">${ed ? "Edición habilitada: los cambios se guardan solos." : "Solo lectura."}</p><label>Título<input id="n-t"></label><label>Libreta<select id="n-lib">${todasLib().map(l => `<option value="${l.id}">${esc(l.n)}</option>`).join("")}</select></label>
-  <label>Texto<textarea id="n-c"></textarea></label>${ed ? `<div class="acc">${enMayuscula(n.c) ? `<button id="n-min">Pasar a minúscula</button>` : ""}<button id="n-borrar">Eliminar nota</button></div>` : ""}`;
-  $("#n-t").value = n.t; $("#n-c").value = n.c; $("#n-lib").value = n.lib;
+  V.innerHTML = `<div class="acc pares"><button${ed ? "" : ` class="pri"`} id="n-copiar">Copiar normal</button><button id="n-may">Copiar en MAYÚSCULAS</button></div><div class="acc pares">${ed ? `<button class="pri" id="n-guardar">Guardar</button><button id="n-cancelar">Cancelar</button>` : `<button id="n-editar">Habilitar edición</button>`}</div>
+  <p class="mut">${ed ? "Edición habilitada: toca Guardar para conservar los cambios." : "Solo lectura."}</p><label>Título<input id="n-t"></label><label>Libreta<select id="n-lib">${todasLib().map(l => `<option value="${l.id}">${esc(l.n)}</option>`).join("")}</select></label>
+  <label>Texto<textarea id="n-c"></textarea></label>${ed ? `<div class="acc">${enMayuscula(x.c) ? `<button id="n-min">Pasar a minúscula</button>` : ""}<button id="n-borrar">Eliminar nota</button></div>` : ""}`;
+  $("#n-t").value = x.t; $("#n-c").value = x.c; $("#n-lib").value = x.lib;
   $("#n-t").readOnly = $("#n-c").readOnly = $("#n-lib").disabled = !ed; altoNota();
 }
 /* Lo pegado son datos de un paciente: vive solo en memoria, nunca en el dispositivo. */
@@ -344,7 +355,6 @@ const trasNota = () => /^sis-/.test(antes) ? antes : "notas";
 function pagina() {
   const fuera = !!cuentas && !cuentas.sesion(); document.body.classList.toggle("fuera", fuera); if (fuera) return entrada();
   const h = location.hash.slice(1), c = calcActual(), n = notaActual(), l = libActual(), s = SISTEMAS.find(x => h === "sis-" + x[0]); borrar = null;
-  if (n?.id !== editando) editando = null;
   if (c) calculadora(c); else if (n) nota(n); else if (l) libreta(l); else if (h === "notas") listaNotas(); else if (h === "papelera") verPapelera(); else if (procActual()) procedimiento(procActual());
   else if (h === "procedimientos") { titulo("Procedimientos", false, "proc"); V.innerHTML = listaProc(PROCS); }
   else if (h === "ajustes") ajustes(); else if (h === "ideas") verIdeas(); else if (h === "reportador") reportador();
@@ -375,11 +385,14 @@ document.addEventListener("click", ev => {
   else if (b.id === "volver") { const s = c && c.sis[0]; location.hash = location.hash === "#sis-" + EN_PARA ? "paraclinica" : procActual() ? (antes === "inicio" ? antes : "procedimientos") : n ? trasNota() : libActual() || location.hash === "#papelera" ? "notas" : s && antes === "sis-" + s ? antes : antes && antes !== location.hash.slice(1) && !/^(calc|nota)-/.test(antes) ? antes : "inicio"; }
   else if (d.desmarcar) { hecho[d.desmarcar] = {}; V.querySelectorAll("[data-hecho]").forEach(x => { x.checked = false; }); aviso("Lista sin marcas"); }
   else if (d.nuevo) { hecho = {}; pac = {}; sel = {}; ext = {}; ruta = {}; rep = ""; gas = ""; pagina(); aviso("Datos del paciente borrados"); }
-  else if (d.crear !== undefined) { const id = "n" + Date.now().toString(36); notas = [{ id, t: "", c: "", lib: d.crear }, ...notas]; persistir("notas", notas); editando = id; location.hash = "nota-" + id; }
-  else if (b.id === "n-copiar") copiar(n.c); else if (b.id === "n-may") copiar(mayusculas(n.c));
-  else if (b.id === "n-min") { n.c = minusculas(n.c); persistir("notas", notas); nota(n); aviso("Revisa siglas y nombres propios"); }
-  else if (b.id === "n-editar") { editando = editando === n.id ? null : n.id; borrar = null; nota(n); $("#n-editar").focus(); }
-  else if (b.id === "n-borrar") pedirEliminar(n, () => { location.hash = trasNota(); });
+  else if (d.crear !== undefined) { const id = "n" + Date.now().toString(36); notas = [{ id, t: "", c: "", lib: d.crear }, ...notas]; persistir("notas", notas); ponBorr({ id, t: "", c: "", lib: d.crear }); location.hash = "nota-" + id; }
+  else if (b.id === "n-copiar") copiar($("#n-c").value); else if (b.id === "n-may") copiar(mayusculas($("#n-c").value));
+  else if (b.id === "n-min") { ponBorr({ ...borr, c: minusculas(borr.c) }); nota(n); aviso("Revisa siglas y nombres propios"); }
+  else if (b.id === "n-editar") { ponBorr({ id: n.id, t: n.t, c: n.c, lib: n.lib }); nota(n); $("#n-c").focus({ preventScroll: true }); }
+  else if (b.id === "n-guardar") { const cerrar = () => { dejarEdicion(); const y = notaActual(); y ? nota(y) : location.hash = "notas"; };
+    if (!sinGuardar()) { cerrar(); aviso("No había cambios"); } else confirmar("¿Guardar los cambios?", "Reemplazarán el texto anterior de la nota.", "Guardar", () => { if (guardarNota()) { const y = notaActual(); y ? nota(y) : location.hash = "notas"; } }, "libreta"); }
+  else if (b.id === "n-cancelar") { const cerrar = () => { dejarEdicion(); const y = notaActual(); y ? nota(y) : location.hash = "notas"; }; sinGuardar() ? confirmar("¿Descartar los cambios?", "La nota quedará como estaba.", "Descartar", cerrar) : cerrar(); }
+  else if (b.id === "n-borrar") pedirEliminar(n, () => { ponBorr(null); location.hash = trasNota(); });
   else if (d.eliminar) { const x = notas.find(y => y.id === d.eliminar); if (x) pedirEliminar(x, () => { const q = $("#buscar-nota")?.value; if (q !== undefined) pintarNotas(q); else { const y = scrollY; pagina(); scrollTo(0, y); } }); }
   else if (d.restaurar) { const x = papelera.find(y => y.id === d.restaurar); if (x) restaurar(x); verPapelera(); }
   else if (d.definitivo) { const x = papelera.find(y => y.id === d.definitivo); if (x) confirmar("¿Eliminar para siempre?", `“${x.t || "Sin título"}” no se podrá recuperar.`, "Eliminar", () => { papelera = papelera.filter(y => y.id !== x.id); persistir("papelera", papelera); verPapelera(); aviso("Nota eliminada"); }); }
@@ -418,10 +431,10 @@ document.addEventListener("input", ev => {
   else if (e.id === "g-txt") leerPegado(c, e.value);
   else if (e.id === "buscar-nota") pintarNotas(e.value);
   else if (e.id === "l-n") { const l = libActual(), t = e.value.trim(); if (l && t) { l.n = t; persistir("libretas", libretas); } }
-  else if (n && e.id === "n-lib") { n.lib = e.value; persistir("notas", notas); }
+  else if (n && e.id === "n-lib") ponBorr({ ...borr, lib: e.value });
   else if (e.id === "anot") { anot[c.id] = e.value; persistir("anot", anot); }
-  else if (n && e.id === "n-t") { n.t = e.value; persistir("notas", notas); }
-  else if (n && e.id === "n-c") { n.c = e.value; altoNota(); persistir("notas", notas); }
+  else if (n && e.id === "n-t") ponBorr({ ...borr, t: e.value });
+  else if (n && e.id === "n-c") { ponBorr({ ...borr, c: e.value }); altoNota(); }
   else if (e.dataset.hecho) { const o = hecho[procActual().id]; if (e.checked) o[e.dataset.hecho] = true; else delete o[e.dataset.hecho]; }
   else if (procActual() && e.id.startsWith("p-")) { pac[e.id.slice(2)] = e.value; pintarProc(procActual()); }
   else if (c && e.id.startsWith("p-")) { pac[e.id.slice(2)] = e.value; pintar(c); }
@@ -435,9 +448,12 @@ document.addEventListener("toggle", ev => { const g = ev.target.dataset?.grupo; 
   abiertos = ev.target.open ? [...abiertos, g] : abiertos.filter(x => x !== g); guardar("notas-abiertas", abiertos); }, true);
 /* Al terminar de escribir el título se completa con nombre y sigla. */
 const completarTitulos = () => { let hubo = false; notas = notas.map(n => { const t = tituloCompleto(n.t); if (t === n.t) return n; hubo = true; return { ...n, t }; }); if (hubo) persistir("notas", notas); };
-document.addEventListener("change", ev => { if (ev.target.id === "n-t") { completarTitulos(); ev.target.value = notaActual()?.t ?? ""; } });
 let antes = "", actual = location.hash.slice(1), origen = /^(ajustes|ideas)$/.test(actual) ? "" : actual;
-addEventListener("hashchange", () => { antes = actual; actual = location.hash.slice(1); if (!/^(ajustes|ideas)$/.test(actual)) origen = actual; completarTitulos(); pagina(); });
+addEventListener("hashchange", () => {
+  /* Salir de una nota con cambios sin guardar: se vuelve a ella y se pregunta. */
+  if (borr && actual === "nota-" + borr.id && location.hash !== "#" + actual) { if (sinGuardar()) { const va = location.hash; history.replaceState(null, "", "#" + actual); if (document.querySelector("dialog[open]")) return;
+    confirmar("Tienes cambios sin guardar", "¿Qué hacemos con ellos?", "Guardar", () => { if (guardarNota()) location.hash = va; }, "libreta", ["Descartar", () => { dejarEdicion(); location.hash = va; }]); return; } dejarEdicion(); }
+  antes = actual; actual = location.hash.slice(1); if (!/^(ajustes|ideas)$/.test(actual)) origen = actual; completarTitulos(); pagina(); });
 document.addEventListener("submit", async ev => { ev.preventDefault(); const f = ev.target, b = f.querySelector("button:not([type])"), e = f.querySelector(".error"); e.textContent = "";
   if (f.id === "f-entrar") { b.disabled = true; const mal = await cuentas.entrar($("#c-usuario").value, $("#c-clave").value); b.disabled = false; e.textContent = mal; if (!mal) { pagina(); aviso("Entraste a tu cuenta"); } }
   else if (f.id === "f-clave") { if ($("#c-nueva").value !== $("#c-repite").value) { e.textContent = "Las contraseñas no coinciden."; return; }
@@ -459,6 +475,7 @@ cuentas = typeof Cuentas === "function" ? Cuentas({ guardar, cargar, alCambiar: 
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ pac, sel, ext, ruta, rep, gas }));
 const arrancar = d => { if (d?.pac) { ({ pac, sel, ext, ruta } = d); rep = typeof d.rep === "string" ? d.rep : ""; gas = typeof d.gas === "string" ? d.gas : ""; } depurar(); pagina(); };
+if (borr) { if (sinGuardar()) { history.replaceState(null, "", "#nota-" + borr.id); actual = "nota-" + borr.id; aviso("Recuperé cambios sin guardar"); } else dejarEdicion(); }
 hot?.ready ? hot.ready(arrancar) : arrancar(hot?.data);
 if ("serviceWorker" in navigator && !window.claude) navigator.serviceWorker.register("sw.js").catch(() => {});
 }
