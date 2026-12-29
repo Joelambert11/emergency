@@ -28,8 +28,6 @@ function inicio() {
   V.innerHTML = `<input id="buscar" type="search" placeholder="Buscar: dolor torácico, TEP, dosis…" aria-label="Buscar calculadora"><div id="hallado"></div>
   <div id="portada"><h2>Favoritos</h2>${fav.length ? lista(favs()) : `<p class="mut">Toca la estrella de una calculadora para tenerla aquí.</p>`}
   <h2>Sistemas</h2><div class="sis">${SISTEMAS.map(([id, n]) => { const k = CALCS.filter(c => c.sis.includes(id)).length; return `<a href="#sis-${id}" class="${k ? "" : "vacio"}">${n}<span>${k ? k + (k > 1 ? " herramientas" : " herramienta") : "Por agregar"}</span></a>`; }).join("")}</div>
-  <h2>Pantalla</h2><div class="ops">${TEMAS.map(([k, n]) => `<button data-asp="tema" data-v="${k}" aria-pressed="${apar.tema === k}">${n}</button>`).join("")}</div>
-  <h2>Color</h2><div class="ops">${COLORES.map(([k, n]) => `<button data-asp="color" data-v="${k}" aria-pressed="${apar.color === k}">${n}</button>`).join("")}</div>
   <p class="mut">Solo adultos. Apoya tu criterio clínico, no lo reemplaza.</p></div>`;
 }
 function buscar(q) {
@@ -47,7 +45,7 @@ function calculadora(c) {
     <div class="campos"><label><span id="u-dosis"></span><input id="x-dosis" inputmode="decimal" autocomplete="off"></label><label><span id="u-masa"></span><input id="x-masa" inputmode="decimal" autocomplete="off"></label><label>Volumen total (mL)<input id="x-vol" inputmode="decimal" autocomplete="off"></label></div>`;
   if (c.conc) extra = `<h2>Concentraciones (mg/mL)</h2><div class="campos">${c.conc.map(d => `<label>${d.n}<input id="x-${d.id}" inputmode="decimal" autocomplete="off"></label>`).join("")}</div><label class="check"><input type="checkbox" id="x-ok">Las comparé con las ampollas que tengo</label>`;
   V.innerHTML = `<p class="mut">${c.sub}</p><p class="borrador" id="estado"></p>
-  ${c.campos.length ? `<div class="campos">${c.campos.map(campo).join("")}</div>` : ""}${extra}
+  ${c.campos.length ? `<div class="campos">${c.campos.map(campo).join("")}</div><button class="borrar" data-nuevo="1">Borrar datos del paciente</button>` : ""}${extra}
   ${c.items.map(i => `<fieldset data-item="${i.id}"><legend>${i.txt}<small></small></legend>${i.nota ? `<p class="mut">${i.nota}</p>` : ""}<div class="ops">${i.ops.map((o, k) => `<button data-i="${i.id}" data-k="${k}">${o[1]}${o[0] === null ? "" : ` (${coma(o[0])})`}</button>`).join("")}</div></fieldset>`).join("")}
   <div id="res" aria-live="polite"></div>
   <h2>Limitaciones</h2><p>${c.lim}</p><h2>Fuentes</h2><ul>${c.refs.map(([t, u]) => `<li>${u ? `<a href="${u}" target="_blank" rel="noopener">${t}</a>` : t}</li>`).join("")}</ul>
@@ -83,22 +81,32 @@ function algoritmo(c) {
 function listaNotas() {
   titulo("Notas", false);
   V.innerHTML = `<p class="mut">Plantillas y apuntes propios, guardados en este dispositivo. No escribas datos de pacientes.</p><button class="pri" id="crear">Nueva nota</button>
-  <h2>Mis notas</h2><div class="lista">${notas.map(n => `<div class="fila"><a href="#nota-${n.id}"><b>${esc(n.t || "Sin título")}</b><span class="mut">${esc(n.c.replace(/\s+/g, " ").slice(0, 80))}</span></a></div>`).join("") || `<p class="mut">Aún no tienes notas.</p>`}</div>
-  <h2>Copia de seguridad</h2><p class="mut">Incluye notas, anotaciones, favoritos y revisiones. Cópiala y guárdala en otro lugar; para restaurar, pégala aquí.</p><textarea id="copia" aria-label="Copia de seguridad"></textarea><div class="acc"><button id="exportar">Copiar respaldo</button><button id="importar">Restaurar lo pegado</button></div>`;
+  <h2>Mis notas</h2><div class="lista">${notas.map(n => `<div class="fila"><a href="#nota-${n.id}"><b>${esc(n.t || "Sin título")}</b><span class="mut">${esc(n.c.replace(/\s+/g, " ").slice(0, 80))}</span></a></div>`).join("") || `<p class="mut">Aún no tienes notas.</p>`}</div>`;
 }
 function nota(n) {
   titulo("Nota");
   V.innerHTML = `<label>Título<input id="n-t"></label><p></p><label>Texto<textarea id="n-c" style="min-height:320px;color:var(--ink)"></textarea></label><div class="acc"><button class="pri" id="n-copiar">Copiar</button><button id="n-may">Copiar en MAYÚSCULAS</button><button id="n-borrar">Eliminar</button></div>`;
   $("#n-t").value = n.t; $("#n-c").value = n.c;
 }
+/* Cada ajuste nuevo es una sección más de esta pantalla. */
+function ajustes() {
+  titulo("Ajustes"); const hechas = CALCS.filter(c => rev[c.id]).length, faltan = CALCS.filter(c => !rev[c.id]);
+  V.innerHTML = `<h2>Pantalla</h2><div class="ops">${TEMAS.map(([k, n]) => `<button data-asp="tema" data-v="${k}" aria-pressed="${apar.tema === k}">${n}</button>`).join("")}</div>
+  <h2>Color</h2><div class="ops">${COLORES.map(([k, n]) => `<button data-asp="color" data-v="${k}" aria-pressed="${apar.color === k}">${n}</button>`).join("")}</div>
+  <h2>Datos del paciente</h2><p class="mut">Se comparten entre calculadoras y no se guardan al cerrar la app.</p><div class="acc"><button data-nuevo="1">Borrar datos del paciente</button></div>
+  <h2>Revisión clínica</h2><p>${hechas} de ${CALCS.length} herramientas revisadas por ti.</p>${faltan.length ? `<details><summary>Ver pendientes</summary>${lista(faltan)}</details>` : ""}
+  <h2>Copia de seguridad</h2><p class="mut">Incluye notas, anotaciones, favoritos y revisiones. Cópiala y guárdala en otro lugar; para restaurar, pégala aquí.</p><textarea id="copia" aria-label="Copia de seguridad"></textarea><div class="acc"><button id="exportar">Copiar respaldo</button><button id="importar">Restaurar lo pegado</button></div>
+  <h2>Acerca de</h2><p class="mut">Solo adultos. Apoya tu criterio clínico, no lo reemplaza.</p>`;
+}
 const calcActual = () => CALCS.find(c => location.hash === "#calc-" + c.id), notaActual = () => notas.find(n => location.hash === "#nota-" + n.id);
 function pagina() {
   const h = location.hash.slice(1), c = calcActual(), n = notaActual(), s = SISTEMAS.find(x => h === "sis-" + x[0]); borrar = null;
-  if (c) calculadora(c); else if (n) nota(n); else if (h === "notas") listaNotas();
+  if (c) calculadora(c); else if (n) nota(n); else if (h === "notas") listaNotas(); else if (h === "ajustes") ajustes();
   else if (s) { titulo(s[1]); const cs = CALCS.filter(x => x.sis.includes(s[0])); V.innerHTML = cs.length ? lista(cs) : `<p>Todavía no hay herramientas en este sistema.</p>`; }
   else if (h === "favoritos") { titulo("Favoritos", false); V.innerHTML = fav.length ? lista(favs()) : `<p>Toca la estrella de una calculadora para tenerla aquí.</p>`; }
   else inicio();
-  const act = h === "favoritos" ? h : /^nota/.test(h) ? "notas" : "inicio";
+  $("#ajustes").toggleAttribute("aria-current", h === "ajustes");
+  const act = h === "ajustes" ? "" : h === "favoritos" ? h : /^nota/.test(h) ? "notas" : "inicio";
   document.querySelectorAll("nav a").forEach(a => a.hash === "#" + act ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   scrollTo(0, 0);
 }
@@ -111,8 +119,10 @@ document.addEventListener("click", ev => {
   else if (d.copia) { const t = resumen(c, evaluar(c, sel[c.id], pac, datosExtra(c))); copiar(d.copia === "m" ? t.toUpperCase() : t); }
   else if (d.paso) { ruta[c.id].push(+d.paso); pintar(c); }
   else if (d.atras) { ruta[c.id].splice(-d.atras); pintar(c); }
+  else if (b.id === "ajustes") { if (location.hash !== "#ajustes") location.hash = "ajustes"; }
+  else if (b.id === "volver" && location.hash === "#ajustes") location.hash = antes && antes !== "ajustes" ? antes : "inicio";
   else if (b.id === "volver") { const s = c && c.sis[0]; location.hash = n ? "notas" : s && antes === "sis-" + s ? antes : antes && antes !== location.hash.slice(1) && !/^(calc|nota)-/.test(antes) ? antes : "inicio"; }
-  else if (b.id === "nuevo") { pac = {}; sel = {}; ext = {}; ruta = {}; pagina(); aviso("Datos del paciente borrados"); }
+  else if (d.nuevo) { pac = {}; sel = {}; ext = {}; ruta = {}; pagina(); aviso("Datos del paciente borrados"); }
   else if (b.id === "revisar") { if (rev[c.id]) delete rev[c.id]; else rev[c.id] = new Date().toLocaleDateString("es-CO"); persistir("rev", rev); pintar(c); }
   else if (b.id === "crear") { const id = "n" + Date.now().toString(36); notas = [{ id, t: "", c: "" }, ...notas]; persistir("notas", notas); location.hash = "nota-" + id; }
   else if (b.id === "n-copiar") copiar(n.c); else if (b.id === "n-may") copiar(n.c.toUpperCase());
