@@ -2,6 +2,7 @@
    campos:  datos numéricos compartidos del paciente (ver CAMPOS)
    items:   preguntas con opciones [puntos, texto]; auto(p) devuelve el índice sugerido o undefined
    extra:   datos propios de la calculadora: {id, n, u, min, max, opc: opcional, ops: lista de opciones}
+   opc:     campos que pueden faltar;  sig: herramientas para continuar con los mismos datos;  lector: acepta texto pegado
    calc(v): v.p = datos del paciente, v.s = puntos por item, v.x = datos propios de la calculadora
    Devuelve {valor, unidad, nivel: ok|medio|alto|info, titulo, conducta:[], filas:[[nombre, valor, detalle]]} */
 const CAMPOS = {
@@ -10,12 +11,16 @@ const CAMPOS = {
   fr: ["FR", "rpm", 4, 80], spo2: ["SpO₂", "%", 40, 100],
   creat: ["Creatinina", "mg/dL", 0.1, 25], bun: ["BUN", "mg/dL", 1, 250],
   na: ["Sodio", "mEq/L", 90, 200], cl: ["Cloro", "mEq/L", 50, 160], hco3: ["HCO₃", "mEq/L", 1, 60],
-  alb: ["Albúmina", "g/dL", 0.5, 7],
+  alb: ["Albúmina", "g/dL", 0.5, 7], temp: ["Temperatura", "°C", 25, 44],
+  ph: ["pH", "", 6.5, 7.9], pco2: ["PaCO₂", "mmHg", 8, 200], po2: ["PaO₂", "mmHg", 15, 650], fio2: ["FiO₂", "%", 21, 100], lact: ["Lactato", "mmol/L", 0.1, 40],
+  vt: ["Volumen corriente", "mL", 100, 1500], peep: ["PEEP", "cmH₂O", 0, 40], pplat: ["Presión meseta", "cmH₂O", 5, 80], ppico: ["Presión pico", "cmH₂O", 5, 120], flujo: ["Flujo inspiratorio", "L/min", 10, 150],
 };
+/* Datos de lista: [nombre, opciones, valor por defecto] */
+const LISTAS = { lugar: ["Lugar", ["Bogotá", "Nivel del mar"], "Bogotá"], modo: ["Modo ventilatorio", ["Volumen control", "Presión control"], ""] };
 const SISTEMAS = [
   ["cardio", "Cardiovascular"], ["resp", "Respiratorio"], ["trauma", "Trauma"], ["neuro", "Neurológico"],
   ["qx", "Digestivo y quirúrgico"], ["sepsis", "Sepsis y choque"], ["renal", "Renal y metabólico"],
-  ["via", "Vía aérea y sedación"], ["tox", "Toxicología"], ["gine", "Gineco-obstetricia"], ["palia", "Paliativos"],
+  ["via", "Vía aérea y sedación"], ["tox", "Toxicología"], ["gine", "Gineco-obstetricia"], ["palia", "Paliativos"], ["vent", "Ventilación mecánica"],
 ].sort((a, b) => a[1].localeCompare(b[1], "es")); // siempre en orden alfabético
 const sn = (id, txt, pts, auto) => ({ id, txt, ops: [[0, "No"], [pts, "Sí"]], auto });
 const si = (dato, cond) => (dato === undefined ? undefined : cond ? 1 : 0);
@@ -244,13 +249,14 @@ const leer = (txt, min, max) => {
 const evaluar = (c, sel, crudo, x) => {
   const p = { sexo: crudo.sexo || undefined }, falta = [], error = [];
   for (const k in CAMPOS) { const [n, u, a, b] = CAMPOS[k], v = leer(crudo[k], a, b);
-    if (v === null) { if (c.campos.includes(k)) error.push(`${n}: escribe un valor entre ${a} y ${b} ${u}.`); } else p[k] = v; }
+    if (v === null) { if (c.campos.includes(k)) error.push(`${n}: escribe un valor entre ${a} y ${b}${u ? " " + u : ""}.`); } else p[k] = v; }
+  for (const k in LISTAS) p[k] = crudo[k] || LISTAS[k][2] || undefined;
   const s = {}, idx = {}, auto = {};
-  for (const i of c.items) { let k = sel[i.id]; if (k === undefined && i.auto) { k = i.auto(p); auto[i.id] = k !== undefined; }
+  for (const i of c.items) { let k = sel[i.id]; if (k === undefined && i.auto) { k = i.auto(p); if (Number.isNaN(k)) k = undefined; auto[i.id] = k !== undefined; }
     if (k === undefined) falta.push(i.txt); else { idx[i.id] = k; s[i.id] = i.ops[k][0]; } }
-  if (!c.items.length) for (const k of c.campos) if (p[k] === undefined) {
+  for (const k of c.items.length ? c.req ?? [] : c.campos.filter(k => !c.opc?.includes(k))) if (p[k] === undefined) {
     if (c.id === "infusion" && INFUSIONES[x.droga ?? 0].u !== "mcg/kg/min") continue;
-    falta.push(k === "sexo" ? "Sexo" : CAMPOS[k][0]); }
+    falta.push(k === "sexo" ? "Sexo" : (CAMPOS[k] ?? LISTAS[k])[0]); }
   if (c.id === "infusion") for (const [k, n] of [["dosis", "Dosis"], ["masa", "Cantidad de fármaco"], ["vol", "Volumen total"]]) if (!(x[k] > 0)) falta.push(n);
   if (c.extra) { const y = {};
     for (const e of c.extra) { const v = e.ops ? x[e.id] || undefined : leer(x[e.id], e.min, e.max);
@@ -260,4 +266,4 @@ const evaluar = (c, sel, crudo, x) => {
   if (res?.error) return { idx, auto, falta, error: [res.error], res: null };
   return { idx, auto, falta, error, res };
 };
-if (typeof module !== "undefined") module.exports = { CALCS, SISTEMAS, CAMPOS, INFUSIONES, evaluar, mlHora, pesoIdeal };
+if (typeof module !== "undefined") module.exports = { CALCS, SISTEMAS, CAMPOS, LISTAS, INFUSIONES, evaluar, mlHora, pesoIdeal };

@@ -1,0 +1,81 @@
+// node --test pruebas/scores.test.js
+const test = require("node:test"), assert = require("node:assert");
+const D = require("../web/datos.js"), { CITAS } = require("../web/scores.js"), { interpretar, leerGases } = require("../web/gases.js");
+const { CALCS, SISTEMAS, CAMPOS, LISTAS, evaluar } = D, C = id => CALCS.find(c => c.id === id);
+const ev = (id, sel = {}, p = {}, x = {}) => evaluar(C(id), sel, p, x);
+const cerca = (a, b, t = 0.05) => assert.ok(Math.abs(a - b) <= t, `${a} ≠ ${b}`);
+const NM = "Nivel del mar", gas = p => evaluar(C("gases"), {}, Object.fromEntries(Object.entries(p).map(([k, v]) => [k, String(v)])), {}).res;
+const ext = (id, op, p) => { const c = C(id), s = {}; for (const i of c.items) s[i.id] = i.ops.map((o, k) => [Number(o[0]) || 0, k]).sort((a, b) => op * (b[0] - a[0]))[0][1]; return ev(id, s, p).res?.valor; };
+
+test("catálogo íntegro", () => {
+  assert.equal(new Set(CALCS.map(c => c.id)).size, CALCS.length);
+  for (const c of CALCS) { assert.ok(c.lim && c.refs.length, c.id); for (const s of c.sis) assert.ok(SISTEMAS.some(x => x[0] === s), c.id);
+    for (const k of c.campos) assert.ok(k === "sexo" || CAMPOS[k] || LISTAS[k], c.id + k); for (const id of c.sig ?? []) assert.ok(C(id), c.id + " → " + id); }
+  assert.ok(CITAS.every(x => CALCS.some(c => c.refs.some(r => r[0] === x.t && r[1].includes("pubmed")))), "cita sin PMID");
+});
+test("puntajes mínimo y máximo publicados", () => {
+  for (const [id, min, max] of [["timi", 0, 7], ["timist", 0, 14], ["chads", 0, 9], ["hasbled", 0, 9], ["csrs", -3, 11], ["tisdale", 0, 21], ["wellstvp", -2, 9], ["geneva", 0, 22], ["spesi", 0, 6], ["decaf", 0, 6], ["macocha", 0, 12], ["sofa", 0, 24], ["news2", 0, 20], ["mews", 0, 14], ["lrinec", 0, 13], ["mascc", 0, 26], ["isth", 0, 8], ["t4", 0, 8], ["plasmic", 0, 7], ["rts", 0, 12], ["abc", 0, 4], ["nihss", 0, 42], ["ich", 0, 6], ["abcd2", 0, 7], ["four", 0, 16], ["gbs", 0, 23], ["rockall", 0, 11], ["aims65", 0, 5], ["oakland", 0, 35], ["bisap", 0, 5], ["ranson", 0, 11], ["child", 5, 15], ["air", 0, 12], ["ciwa", 0, 67], ["cows", 0, 48], ["bishop", 0, 13], ["puqe", 3, 15], ["esas", 0, 90], ["painad", 0, 10], ["bova", 0, 7], ["edacs", -8, 38], ["grace", 1, 372]]) {
+    assert.equal(ext(id, -1), min, id + " mínimo"); assert.equal(ext(id, 1), max, id + " máximo"); }
+});
+test("todas las combinaciones dan un resultado completo", () => {
+  let semilla = 7; const az = n => (semilla = (semilla * 48271) % 2147483647) % n;
+  for (const c of CALCS.filter(c => c.items.length)) for (let k = 0; k < 300; k++) { const s = Object.fromEntries(c.items.map(i => [i.id, az(i.ops.length)])), p = { edad: String(18 + az(80)), sexo: az(2) ? "F" : "M", tas: "120" }, { res, error } = evaluar(c, s, p, {});
+    if (!res) { assert.ok(error.length || c.req, c.id); continue; } assert.ok(res.titulo && ["ok", "medio", "alto", "info"].includes(res.nivel) && Array.isArray(res.conducta), c.id); assert.ok(!/undefined|NaN/.test(JSON.stringify(res)), c.id); }
+});
+test("autocompletado de los scores", () => {
+  const i = (id, p) => ev(id, {}, p).idx;
+  assert.equal(i("news2", { fr: "25" }).i0, 4); assert.equal(i("news2", { tas: "90" }).i3, 0); assert.equal(i("news2", { tas: "91" }).i3, 1); assert.equal(i("news2", { temp: "38,1" }).i6, 3);
+  assert.equal(i("child", { alb: "2,7" }).i1, 0); assert.equal(i("child", { alb: "3,5" }).i1, 1); assert.equal(i("child", { alb: "3,6" }).i1, 2);
+  assert.equal(i("gbs", { bun: "18,2" }).i0, 1); assert.equal(i("psi", { spo2: "95" }).i16, undefined); assert.equal(i("psi", { spo2: "89" }).i16, 1); assert.equal(i("sirs", { fr: "18" }).i2, undefined);
+  assert.equal(ev("bova", { i1: 0, i2: 0 }, { tas: "85", fc: "80" }).res, null);
+});
+test("PSI, PESI y CHA₂DS₂-VASc", () => {
+  const no = id => Object.fromEntries(C(id).items.map(i => [i.id, 0]));
+  assert.match(ev("psi", no("psi"), { edad: "45", sexo: "M" }).res.titulo, /Clase I:/); const v = ev("psi", no("psi"), { edad: "80", sexo: "F" }).res; assert.equal(v.valor, 70); assert.match(v.titulo, /Clase II:/);
+  assert.equal(ev("pesi", { ...no("pesi"), i0: 1 }, { edad: "70", sexo: "M" }).res.valor, 80); assert.equal(ev("pesi", no("pesi"), {}).res, null);
+  assert.equal(ev("chads", no("chads"), { sexo: "F" }).res.valor, 0); assert.equal(ev("chads", { ...no("chads"), i6: 1 }).res.nivel, "ok");
+});
+test("fórmulas con valores conocidos", () => {
+  cerca(ev("ckdepi", {}, { edad: "50", sexo: "M", creat: "1" }).res.valor, 92, 1); cerca(ev("ckdepi", {}, { edad: "50", sexo: "F", creat: "1" }).res.valor, 69, 1);
+  assert.equal(ev("fena", {}, { na: "140", creat: "2" }, { una: "20", ucr: "100" }).res.valor, 0.29);
+  assert.equal(ev("osm", {}, { na: "140", bun: "14" }, { glu: "90", med: "320" }).res.filas[0][1], "30 mOsm/kg");
+  assert.equal(ev("nacorr", {}, { na: "130" }, { glu: "600" }).res.valor, 138); assert.equal(ev("cacorr", {}, { alb: "2" }, { ca: "8" }).res.valor, 9.6);
+  assert.equal(ev("agua", {}, { na: "160", peso: "70", sexo: "M", edad: "40" }).res.valor, 6); assert.equal(ev("rumack", {}, {}, { t: "8", n: "80" }).res.valor, 75);
+  assert.equal(ev("iss", {}, {}, { a: "3", b: "0", c: "4", d: "2", e: "1", f: "0" }).res.valor, 29); assert.equal(ev("maddrey", {}, {}, { pt: "20", ctl: "12", bili: "10" }).res.valor, 46.8);
+  assert.equal(ev("parkland", {}, { peso: "70" }, { sct: "30" }).res.filas[1][1], "8400 mL en 24 h"); assert.match(ev("parkland", {}, { peso: "70" }, { sct: "30", h: "2" }).res.filas[1][2], /700 mL\/h/);
+  assert.equal(ev("abc2", {}, {}, { a: "4", b: "3", c: "5" }).res.valor, 30); assert.equal(ev("rox", {}, { spo2: "92", fio2: "50", fr: "30" }).res.valor, 6.13);
+  assert.equal(ev("meld", {}, { sexo: "M", creat: "1", na: "137", alb: "3,5" }, { bili: "1", inr: "1", dial: "No" }).res.valor, 6); assert.equal(ev("cad", {}, { ph: "6,9", hco3: "12" }, { men: "Alerta" }).res.valor, "Grave");
+});
+test("gases: Bogotá por defecto y nivel del mar", () => {
+  assert.equal(gas({ ph: 7.43, pco2: 33, po2: 66, fio2: 21 }).nivel, "ok"); assert.match(gas({ ph: 7.43, pco2: 33 }).filas[0][1], /Bogotá/);
+  assert.equal(gas({ lugar: NM, ph: 7.40, pco2: 40, hco3: 24, po2: 95, fio2: 21, edad: 30 }).nivel, "ok");
+  assert.equal(gas({ ph: 7.40, pco2: 42 }).valor, "Acidosis respiratoria"); assert.equal(gas({ lugar: NM, ph: 7.40, pco2: 42 }).valor, "Sin trastorno evidente");
+  assert.equal(gas({ lugar: NM, ph: 7.45, pco2: 33 }).valor, "Alcalosis respiratoria");
+});
+test("gases: trastornos y compensación", () => {
+  const g = (ph, pco2, hco3, m = {}) => gas({ lugar: NM, ph, pco2, hco3, ...m });
+  assert.equal(g(7.2, 24, 9.1).titulo, "Acidosis respiratoria agregada".replace(/^/, "Además: ")); // Winter: 21,7 ± 2
+  assert.equal(g(7.24, 22, 9.2).titulo, "Trastorno único según estos datos"); assert.match(g(7.33, 18, 9.2).titulo, /Alcalosis respiratoria agregada/);
+  assert.match(g(7.25, 65, 27).filas.find(f => f[0] === "HCO₃ esperado")[2], /agudo/); assert.match(g(7.35, 60, 32).filas.find(f => f[0] === "HCO₃ esperado")[2], /crónico/);
+  assert.equal(g(7.1, 50, 15).valor, "Acidosis mixta"); assert.equal(g(7.6, 30, 29).valor, "Alcalosis mixta"); assert.equal(g(7.5, 46, 35).valor, "Alcalosis metabólica");
+  assert.match(g(7.4, 40, 24, { na: 150, cl: 100 }).titulo, /oculta/); assert.match(g(7.24, 22, 9.2, { na: 140, cl: 120, alb: 4 }).conducta[0], /anión gap normal/);
+  assert.equal(evaluar(C("gases"), {}, { ph: "7,30", pco2: "40", hco3: "10" }, {}).res, null); assert.equal(evaluar(C("gases"), {}, { ph: "7,4", pco2: "40", po2: "200", fio2: "21" }, {}).res, null);
+  const b = gas({ ph: 7.24, pco2: 19, hco3: 7.9 }).filas.find(f => f[0] === "PaCO₂ esperada"); assert.equal(b[1], "14 a 18 mmHg");
+});
+test("lector de gases", () => {
+  const d = t => leerGases(t).datos;
+  assert.deepEqual(d("pH 7,32 pCO2 28 mmHg pO2 61 HCO3- 14,2 Na+ 138 Cl- 104 Lac 3,1 FiO2 0,5"), { ph: "7,32", pco2: "28", po2: "61", hco3: "14,2", na: "138", cl: "104", lact: "3,1", fio2: "50" });
+  assert.deepEqual(d("pCO2 at 37°C\t34.2\nPaO2/FiO2 320\npO2(A-a) 30\npO2 68\nHCO3 std 23.1\nHCO3 21.0"), { pco2: "34,2", po2: "68", hco3: "21" });
+  assert.equal(d("PaCO₂: 5.3 kPa").pco2, "39,8"); assert.ok(leerGases("gases venosos pH 7.3").venosa); assert.deepEqual(d("Paciente con SO2 95"), {});
+});
+test("ventilación mecánica", () => {
+  const b = { talla: "170", sexo: "M", modo: "Volumen control", vt: "400", fr: "20", peep: "10", pplat: "25", ppico: "35", flujo: "60", pco2: "45", po2: "80", fio2: "50", ph: "7,3" }, f = (r, n) => r.filas.find(x => x[0] === n)[1];
+  assert.equal(ev("vmdp", {}, b).res.valor, 15); assert.equal(f(ev("vmdp", {}, b).res, "Distensibilidad estática"), "27 mL/cmH₂O");
+  assert.equal(ev("vmpoder", {}, b).res.valor, 21.6); assert.equal(ev("vmpoder", {}, { ...b, modo: "Presión control", ppico: "25" }).res.valor, 19.6); // 0,098 × 20 × 0,4 × (35 − 7,5) y × 25
+  const v = ev("vmpanel", {}, b).res; assert.equal(f(v, "Volumen por peso predicho"), "6.1 mL/kg"); assert.equal(f(v, "Resistencia"), "10 cmH₂O/L/s"); assert.equal(f(v, "Razón ventilatoria"), "1.45"); assert.equal(f(v, "PaFi"), "160");
+  assert.equal(ev("vmpanel", {}, { ...b, ppico: "", flujo: "", pco2: "", po2: "", modo: "" }).res.valor, 15); assert.equal(ev("vmdp", {}, { ...b, pplat: "9" }).res, null); assert.equal(ev("vmpoder", {}, { ...b, pplat: "" }).res, null);
+  const a = ev("vmajuste", {}, { ...b, pco2: "60", ph: "7,2" }, { mc: "40", mo: "65" }).res; assert.equal(a.valor, 30); assert.equal(f(a, "pH esperado"), "7.38"); assert.equal(f(a, "FiO₂ estimada"), "41 %");
+  assert.equal(ev("vmpeep", {}, { fio2: "45" }).res.valor, "8 a 10"); assert.equal(ev("vmrsbi", {}, {}, { fe: "30", ve: "300" }).res.valor, 100); assert.equal(ev("vmio", {}, b, { pm: "15" }).res.valor, 9.4);
+  const t = ev("vmtiempo", {}, { fr: "15", peep: "5" }, { ti: "1", pt: "12" }).res; assert.equal(t.valor, "1:3"); assert.equal(f(t, "Auto-PEEP"), "7 cmH₂O"); assert.equal(t.nivel, "alto");
+  assert.equal(ev("vmesfuerzo", {}, { ppico: "20", peep: "10" }, { po: "12" }).res.filas[0][1], "18 cmH₂O"); assert.equal(ev("vminicio", {}, { talla: "170", sexo: "M" }, { e: "SDRA" }).res.valor, 396);
+});
