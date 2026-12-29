@@ -2,7 +2,7 @@
    Nunca recibe datos del paciente: app.js solo le entrega fav, notas, libretas y anot.
    En el dispositivo: "urg-sesion" (entrada) y "urg-sinc" { uid, cursor, base: lo último igual al servidor, pend: cambios por subir }. */
 function Cuentas({ guardar, cargar, leer, poner, alCambiar, defecto, red = (...a) => fetch(...a), conf = SUPABASE }) {
-  if (!conf.url || !conf.clave) return null;
+  if (conf.activo === false || !conf.url || !conf.clave) return null;
   let estado = "", ocupado = false, otra = false, reloj;
   const MENSAJES = { invalid_credentials: "El usuario o la contraseña no coinciden.", email_not_confirmed: "Esta cuenta aún no está confirmada. Actívala en Supabase.", user_banned: "Esta cuenta está desactivada.",
     over_request_rate_limit: "Demasiados intentos. Espera unos minutos.", weak_password: "Esa contraseña es muy fácil de adivinar. Prueba una más larga.", same_password: "Esa ya es tu contraseña actual.", reauthentication_needed: "Por seguridad, cierra sesión, entra de nuevo y repite el cambio." };
