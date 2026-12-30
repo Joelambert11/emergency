@@ -32,7 +32,6 @@ const ICONOS = {
   cuadros: "M4 4h6v6H4ZM14 4h6v6h-6ZM4 14h6v6H4ZM14 14h6v6h-6Z",
   renglones: "M4 6h.01M9 6h11M4 12h.01M9 12h11M4 18h.01M9 18h11",
   papelera: "M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 11v6M14 11v6",
-  idea: "M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5M9 18h6M10 22h4",
   pegar: "M9 3h6v4H9ZM15 5h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h3M12 11v6M9.5 14.5 12 17l2.500-2.500",
   lapiz: "M21.2 6.8a2.8 2.8 0 0 0-4-4L3.8 16.2a2 2 0 0 0-.5.8L2 21.4a.5.5 0 0 0 .6.6L7 20.7a2 2 0 0 0 .8-.5ZM15 5l4 4",
   copia: "M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2ZM4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2",
@@ -60,7 +59,8 @@ const COLORES = [["clasico", "Clásico", "gota"], ["lila", "Lila", "corazon"], [
 let apar = { color: "clasico", tema: "auto", vista: "a", ...cargar("aspecto", {}) };
 const esNoche = () => { const h = new Date().getHours(); return h >= 19 || h < 6; };
 const vestir = () => { const e = document.documentElement; e.dataset.color = apar.color; e.dataset.tema = apar.tema === "noche" || (apar.tema === "auto" && esNoche()) ? "noche" : "dia";
-  $("[name=theme-color]").content = getComputedStyle(e).getPropertyValue("--bg").trim(); };
+  $("[name=theme-color]").content = getComputedStyle(e).getPropertyValue("--bg").trim();
+  const l = $("#luz"); l.title = e.dataset.tema === "noche" ? "Encender la luz" : "Apagar la luz"; l.setAttribute("aria-label", l.title); };
 vestir(); setInterval(vestir, 60000); document.addEventListener("visibilitychange", vestir);
 const aviso = t => { $("#aviso").textContent = t; clearTimeout(reloj); reloj = setTimeout(() => $("#aviso").textContent = "", 2600); };
 const persistir = (k, v) => { const bien = guardar(k, v); if (!bien) aviso("No se pudo guardar en este dispositivo"); else if (["fav", "notas", "libretas", "anot", "papelera"].includes(k)) cuentas?.hubo(); };
@@ -339,7 +339,7 @@ const almacen = (modo, f) => new Promise((si, no) => { const a = indexedDB.open(
   a.onsuccess = () => { const db = a.result, t = db.transaction("docs", modo), r = f(t.objectStore("docs")); t.oncomplete = () => { db.close(); si(r.result); }; t.onerror = t.onabort = () => { db.close(); no(t.error); }; }; });
 const peso = n => (n < 1e6 ? Math.max(1, Math.round(n / 1e3)) + " KB" : (n / 1e6).toFixed(1).replace(".", ",") + " MB"), cuando = f => new Date(f).toLocaleDateString("es-CO", { day: "2-digit", month: "2-digit", year: "numeric" });
 function verIdeas() {
-  titulo("Ideas y documentos", true, "idea");
+  titulo("Ideas y documentos", true, "lapiz");
   V.innerHTML = `<label>Idea o nota corta<textarea id="idea-t" placeholder="Escribe o pega un texto…"></textarea></label><div class="acc" id="idea-acc"></div><div id="ideas-res"></div>
   <h2>Documentos</h2><button class="ancho" id="doc-mas">${linea("clip")} Adjuntar documento</button><input type="file" id="doc-f" multiple hidden><div id="docs-res"></div>
   <p class="mut">Se guardan solo en este dispositivo. No subas datos de pacientes.</p>`;
@@ -445,6 +445,7 @@ document.addEventListener("click", ev => {
   else if (d.paso) { ruta[c.id].push(+d.paso); pintar(c); }
   else if (d.atras) { ruta[c.id].splice(-d.atras); pintar(c); }
   else if (b.id === "ajustes") { if (location.hash !== "#ajustes") location.hash = "ajustes"; }
+  else if (b.id === "luz") { apar = { ...apar, tema: document.documentElement.dataset.tema === "noche" ? "dia" : "noche" }; persistir("aspecto", apar); vestir(); V.querySelectorAll("[data-asp=tema]").forEach(x => x.setAttribute("aria-pressed", x.dataset.v === apar.tema)); }
   else if (b.id === "ideas") { if (location.hash !== "#ideas") location.hash = "ideas"; }
   else if (b.id === "volver" && /^#(ajustes|ideas)$/.test(location.hash)) location.hash = origen || "inicio";
   else if (d.idea || d.doc || /^(idea|doc)-/.test(b.id)) tocarIdeas(b, d);

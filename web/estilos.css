@@ -23,7 +23,7 @@ button{cursor:pointer;font-weight:600}input,select,textarea{width:100%}textarea{
 input:focus,select:focus,textarea:focus{border-color:var(--ac);outline:3px solid color-mix(in srgb,var(--ac) 35%,transparent);outline-offset:0}
 :focus-visible{outline:3px solid var(--ac);outline-offset:2px}
 button.pri{background:var(--ac);color:var(--sac);border-color:var(--ac);font-weight:700}
-#volver,#ajustes,#ideas,#vista-sis{flex:none;width:46px;padding:0;display:grid;place-content:center;border:0;border-radius:50%;background:var(--sup);color:var(--ac);box-shadow:var(--som)}#ajustes[aria-current],#ideas[aria-current]{background:var(--ac);color:var(--sac)}h1 .lin{color:var(--ac)}
+#volver,#ajustes,#ideas,#vista-sis,#luz{flex:none;width:46px;padding:0;display:grid;place-content:center;border:0;border-radius:50%;background:var(--sup);color:var(--ac);box-shadow:var(--som)}#ajustes[aria-current],#ideas[aria-current]{background:var(--ac);color:var(--sac)}h1 .lin{color:var(--ac)}
 #buscar,#buscar-nota{min-height:54px;border-radius:18px;border-color:transparent;box-shadow:var(--som);padding-inline:18px}[data-tema=noche] :is(#buscar,#buscar-nota){border-color:var(--bor)}
 .busca{display:flex;gap:8px;align-items:center;}.busca input{flex:1;min-width:0}
 /* "Limpiar" aparece solo cuando hay texto; reemplaza la x del navegador. */
@@ -74,7 +74,7 @@ ul{padding-left:20px;margin:12px 0}li{margin:5px 0}
 .lin{width:1.2em;height:1.2em;vertical-align:-.22em;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .favs .lin,.estrella[aria-pressed=true] .lin,.es-fav .lin{fill:currentColor}.es-fav .lin{color:var(--oro)}.credito .lin{color:var(--ac)}.credito .lin:first-child{fill:currentColor}.estrella .lin{width:24px;height:24px;display:block;margin:auto}#volver .lin{width:24px;height:24px}
 /* Títulos centrados en todo el sitio */
-h1,h2{text-align:center;letter-spacing:-.03em;text-wrap:balance}h1{grid-column:1/-1;grid-row:2;font-size:clamp(21px,6.4vw,28px)}#volver{grid-column:1;grid-row:1}#vista-sis{grid-column:3;grid-row:1}#ideas{grid-column:4;grid-row:1}#ajustes{grid-column:5;grid-row:1}:is(#ideas,#vista-sis) .lin{width:24px;height:24px}
+h1,h2{text-align:center;letter-spacing:-.03em;text-wrap:balance}h1{grid-column:1/-1;grid-row:2;font-size:clamp(21px,6.4vw,28px)}#volver{grid-column:1;grid-row:1}#vista-sis{grid-column:3;grid-row:1}#ideas{grid-column:4;grid-row:1}#luz{grid-column:5;grid-row:1}#ajustes{grid-column:6;grid-row:1}:is(#ideas,#vista-sis,#luz) .lin{width:24px;height:24px}
 /* Sin zoom con los dedos, igual que Rutinas */
 html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}button,a,summary{touch-action:manipulation}
 /* Herramienta destacada (campo destaca) */
@@ -118,8 +118,8 @@ dialog form{margin-top:14px}dialog form .error{margin:8px 0 0}
 :root[data-color=clasico][data-tema=noche]{--ac:#8fcbda;--sac:#0c2229}
 body{font-variant-numeric:tabular-nums}b{font-weight:650}
 /* Encabezado: íconos sueltos, sin círculos */
-header{gap:0 2px;padding-bottom:10px;grid-template-columns:44px 1fr 44px 44px 44px}
-#volver,#ajustes,#ideas,#vista-sis{width:44px;min-height:44px;height:44px;background:none;color:var(--mut)}#volver{margin-left:-10px;color:var(--ac)}#ajustes{margin-right:-10px}
+header{gap:0 2px;padding-bottom:10px;grid-template-columns:44px 1fr repeat(4,44px)}
+#volver,#ajustes,#ideas,#vista-sis,#luz{width:44px;min-height:44px;height:44px;background:none;color:var(--mut)}#volver{margin-left:-10px;color:var(--ac)}#ajustes{margin-right:-10px}
 #ajustes[aria-current],#ideas[aria-current]{background:var(--sua);color:var(--ac)}
 h1,.marca{font-weight:700}h1{font-size:clamp(20px,6vw,25px);letter-spacing:-.022em}.marca{font-size:min(27px,6.5vw);letter-spacing:-.028em}:is(h1,h2) i{font-weight:400;opacity:1;color:var(--mut)}h1>.lin,.marca .lin{width:.95em;height:.95em;stroke-width:1.7}
 h2{font-size:17px;font-weight:700;letter-spacing:-.01em;margin:30px 0 12px}.sis+h2{margin-top:28px}
@@ -153,3 +153,6 @@ nav a[aria-current]{background:color-mix(in srgb,var(--ac) 14%,transparent);colo
 #crear-lib{background:none;box-shadow:none}:is(.fuentes,.antidoto .fuentes) summary{border-color:var(--lin);font-weight:600;font-size:15px}.credito .lin{color:var(--mut)}
 .sis.enlista a,.sis.enlista a.destacada{padding-inline:0}#ajustes,#ideas{scroll-margin-top:120px}
 #r-pegar{margin:10px 0}
+/* Bombillo: encendido de día, apagado de noche */
+[data-tema=dia] #luz .lin{fill:var(--orof);color:var(--oro)}
+.acc{justify-content:center}#g-mezcla .mut{flex:1 1 100%;text-align:center}
