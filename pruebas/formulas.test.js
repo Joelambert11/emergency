@@ -235,3 +235,11 @@ test("reportador: Sistema AGFA no va en las imágenes", () => {
     const r = f(t); assert.equal(r.texto.split("\n").pop(), fin); assert.deepEqual(r.dudas, []); assert.ok(r.omitidas.includes("Sistema AGFA")); }
   assert.match(f("TAC DE TORAX\nSistema nervioso central normal.").texto, /Sistema nervioso central normal/);
 });
+
+test("reportador: Fecha de reporte y Especialidad no salen en las imágenes", () => {
+  const { reporteDe, sinIdentidad } = require("../web/reportes.js"), cab = "Fecha de reporte:\t2026/12/30\nEspecialidad:\tRadiologia E Imagenes Diagnosticas\n", h = "HALLAZGOS:\nSin derrame pleural.\nCONCLUSION: Normal.\n", fin = "TAC de tórax: Sin derrame pleural. Conclusión: Normal.";
+  for (const t of [cab + "TAC DE TORAX\n" + h, "TAC DE TORAX\n" + cab + h, "TAC DE TORAX\n" + h + cab, "TAC DE TORAX\nHALLAZGOS:\nSin derrame pleural.\n" + cab + "CONCLUSION: Normal.", "TAC DE TORAX\nFecha de reporte: | 2026/12/30, Especialidad: | Radiologia E Imagenes Diagnosticas\n" + h]) {
+    const r = reporteDe(t, false); assert.equal(r.texto, "IMAGEN\n> 30/12/2026:\n" + fin); assert.deepEqual(r.dudas, []); assert.match(r.avisos[0], /fecha del reporte/); assert.equal(reporteDe(sinIdentidad(t), false).texto, r.texto); }
+  assert.equal(reporteDe("TAC DE TORAX\nFecha: 29/12/2026\n" + cab + h, false).texto, "IMAGEN\n> 29/12/2026:\n" + fin); // manda la del estudio
+  assert.equal(reporteDe(cab + "RADIOGRAFIA DE TORAX\nSin derrame.\n" + cab.replace("12/30", "12/28") + "TAC DE CRANEO\nNormal.", false).texto, "IMAGEN\n> 28/12/2026:\nTAC de cráneo: Normal.\n> 30/12/2026:\nRadiografía de tórax: Sin derrame.");
+});

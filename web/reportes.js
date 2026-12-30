@@ -97,7 +97,7 @@ const R_IDENT = /^(?:(?:nombres?|apellidos?|paciente|documento|identificacion|ce
 const R_ADMIN = /^>?\s*(?:orden medica|numero de|nota \d+|importado|validado por|estudio labcore|resultado critico|valor (?:prioritario|critico)|bacteriolog[oa]|registro medico|histograma|dispersograma|estado de(?:l)? resultado|metodo(?:logia)?(?![a-z])|unidades:|valores de ref|(?:rangos?|intervalos?|valor(?:es)?)(?: biologicos?| normal(?:es)?)?(?: de)? ref)/;
 const R_ENCAB = /^(?:nombre examen|examen(?:es)?|prueba|analito|parametro|resultados?|unidad(?:es)?|v\.? ?ref\.?(?:\/ ?p\.? ?corte)?|p\.? ?corte|valor(?:es)?(?: de referencia)?|referencia|rango|laboratorio clinico|metodo|paraclinicos|[\s|\-_=*:.<>\/])+$/;
 const R_GRUPO = /^((?:citoquimico(?: de| del)? )?(?:liquido [a-z]+(?:[ -]raquideo)?|lcr)|electrolitos (?:en orina|urinarios)|orina de 24 horas|hemograma(?: completo| tipo [iv]+| i[iv]*)?|cuadro hematico(?: completo)?|quimica sanguinea|(?:quimica|hematologia|inmunologia|microbiologia|endocrinologia|toxicologia|hormonas|serologia|marcadores tumorales|biologia molecular|coagulacion)(?: [a-z]+){0,2}|electrolitos|ionograma|funcion renal|perfil hepatico|perfil lipidico|coagulacion|tiempos de coagulacion|pruebas de coagulacion|inmunologia|microbiologia|hematologia|gases(?: arteriales| venosos)?|gasometria(?: arterial| venosa)?|uroanalisis|parcial de orina|examen de orina|orinas?|sedimento(?: urinario)?|coproscopico|coprologico|coproanalisis|examen de materia fecal|(?:tamizaje de |panel de |pruebas? de )?drogas de abuso|examen (?:fisico|quimico|microscopico))\s*[:.]?$/;
-const DIA = String.raw`(\d{1,2}[\/-]\d{1,2}[\/-](?:\d{4}|\d{2})|\d{4}-\d{2}-\d{2})(?!\d)`;
+const DIA = String.raw`(\d{1,2}[\/-]\d{1,2}[\/-](?:\d{4}|\d{2})|\d{4}[\/-]\d{2}[\/-]\d{2})(?!\d)`;
 const R_FECHA = new RegExp(String.raw`^>?\s*${DIA}(?:[\sT,|-]+\d{1,2}:\d{2}(?::\d{2})?(?:\s*[ap]\.?\s?m\.?)?)?\s*:?$`, "i"), R_FECHAS = new RegExp(String.raw`fecha([^:\d]{0,30}):?\s*${DIA}`, "gi");
 /* Estudios con informe que no son imágenes: van bajo "OTROS ESTUDIOS", con el mismo formato. */
 const OTROS_EST = "electrocardiograma|ekg|ecg|holter|mapa|prueba de esfuerzo|electroencefalograma|electromiografia|espirometria|pletismografia|polisomnografia|endoscopia|esofagogastroduodenoscopia|evda|colonoscopia|rectosigmoidoscopia|broncoscopia|fibrobroncoscopia|cistoscopia|laringoscopia|histeroscopia|coronariografia|cateterismo|estudio electrofisiologico|biopsia|patologia|histopatologia|citologia|inmunohistoquimica|urodinamia|audiometria";
@@ -140,12 +140,15 @@ const CORTOS = new Map(); for (const e of SANGRE) if (e.a.length > 20) { const k
 const completar = l => { const x = /^(?:\*+ ?)?/.exec(l)[0].length, t = plano(l).slice(x); for (const [k, es] of CORTOS) if (t.startsWith(k) && !/^[a-z0-9]/.test(t.slice(k.length)) && !SANGRE.some(e => e.a.length > k.length && t.startsWith(e.a)) && new Set(es.map(e => e.g + e.n)).size === 1 && !SANGRE.some(e => e.a === k && e.n !== es[0].n)) return l.slice(0, x) + es[0].a + l.slice(x + k.length); return l; };
 /* Marca del visor de imágenes: "Sistema AGFA" no va en el reporte, venga sola o dentro de una frase. */
 const R_VISOR = /[ \t]*[-–|,(]?[ \t]*(?:(?:(?:estudio|examen|im[aá]genes)[ \t]+)?(?:(?:le[ií]d|realizad|adquirid|procesad|visualizad|evaluad)[oa]s?[ \t]+)?(?:en|con|por)[ \t]+(?:el[ \t]+)?)?(?<!\p{L})sistema[ \t]*:?[ \t]*agfa(?!\p{L})[ \t]*\)?[ \t]*(\.?)/giu;
-const sinVisor = t => String(t ?? "").replace(R_VISOR, (x, punto, i, s) => (/[^\s.:]$/.test(s.slice(0, i).replace(/[ \t]+$/, "")) ? punto : "") + (/^[\p{L}\d]/u.test(s.slice(i + x.length)) ? " " : ""));
+/* Encabezado de los informes de imagen: la especialidad no va, y la fecha de reporte solo sirve si no hay otra fecha. */
+const R_ESPEC = /(?:^[ \t|]*especialidad[ \t]*:[^\n]*|[ \t|,;-]*(?<!\p{L})especialidad[ \t]*:[ \t|]*radiolog[ií]a(?:[ \t]+e[ \t]+im[aá]genes(?:[ \t]+diagn[oó]sticas)?)?(?!\p{L})\.?)/gimu;
+const R_REPORTE = new RegExp(String.raw`[ \t|,;-]*(?<![a-z])fecha (?:del? )?(?:reporte|informe|lectura)[ \t]*:?[ \t|]*${DIA}(?:[ \t|T,-]+\d{1,2}:\d{2}(?::\d{2})?(?:[ \t]*[ap]\.?[ \t]?m\.?)?)?[ \t|,;.]*`, "gi");
+const sinVisor = t => String(t ?? "").replace(R_ESPEC, " ").replace(R_VISOR, (x, punto, i, s) => (/[^\s.:]$/.test(s.slice(0, i).replace(/[ \t]+$/, "")) ? punto : "") + (/^[\p{L}\d]/u.test(s.slice(i + x.length)) ? " " : ""));
 function analizar(texto) {
-  const visor = sinVisor(texto) !== String(texto ?? ""), ls = sinVisor(texto).split(/\r?\n/).map(l => l.replace(/[\u00a0\u200b]/g, " ").replace(/\t+| {2,}/g, " | ").replace(/ +/g, " ").replace(/^[\s|]+|[\s|]+$/g, "")
+  const quitado = [["Sistema AGFA", R_VISOR], ["Especialidad", R_ESPEC], ["Fecha de reporte", R_REPORTE]].filter(([, r]) => String(texto ?? "").search(r) >= 0).map(([n]) => n), ls = sinVisor(texto).replace(R_REPORTE, "\n@reporte $1\n").split(/\r?\n/).map(l => l.replace(/[\u00a0\u200b]/g, " ").replace(/\t+| {2,}/g, " | ").replace(/ +/g, " ").replace(/^[\s|]+|[\s|]+$/g, "")
     .replace(R_CORTADO, "$1$2 ").replace(/^(\*+ ?)?pct\s*\(plaquet[^)|:\d]*\)?/i, "$1Plaquetocrito ").trim()).map(completar).filter(Boolean);
-  const dias = new Map(), omitidas = visor ? ["Sistema AGFA"] : [], dudas = [], avisos = new Set(); let fecha = "", rango = 0, ctx = { c: "", tipo: "" }, auto = false, bl = null, im = null, vb = null, saltaRef = false, hecho = false, soloVal = false;
-  const hoy = () => { if (!dias.has(fecha)) dias.set(fecha, { labs: [], hechas: [], est: [], img: [] }); if (rango === 1) soloVal = true; return dias.get(fecha); };
+  const dias = new Map(), omitidas = quitado, dudas = [], avisos = new Set(); let fecha = "", rango = 0, ctx = { c: "", tipo: "" }, auto = false, bl = null, im = null, vb = null, saltaRef = false, hecho = false, soloVal = false, soloRep = false;
+  const hoy = () => { if (!dias.has(fecha)) dias.set(fecha, { labs: [], hechas: [], est: [], img: [] }); if (rango === 1) soloVal = true; if (rango === .5) soloRep = true; return dias.get(fecha); };
   const orina = () => ctx.c === "uro" || ctx.c === "sed";
   const pon = (xs, l) => { for (const x of xs) {
     let { g, n } = x;
@@ -178,7 +181,8 @@ function analizar(texto) {
   const cierra = () => { cierraBloque(); cierraImagen(); cierraTexto(); saltaRef = false; };
 
   for (let i = 0; i < ls.length; i++) {
-    const l = ls[i], t = plano(l), f = R_FECHA.exec(t);
+    const l = ls[i], t = plano(l), f = R_FECHA.exec(t), rp = /^@reporte (.+)$/.exec(l);
+    if (rp) { if (im?.t && ls[i + 1] && R_IMG.test(plano(ls[i + 1]))) cierra(); if (rango <= .5) { if (!im) cierra(); fecha = dia(rp[1]); rango = .5; } continue; }
     /* Fecha: manda la de la nota, la toma o la realización; luego la de recepción; la de validación solo si no hay otra. */
     const fs = [...l.matchAll(R_FECHAS)].filter(m => !/nacim|impres|ingreso|orden|solicit|procedimiento|egreso|vencim/i.test(m[1]));
     if (/^nota \d+/.test(t)) { cierra(); rango = 0; hecho = false; ctx = { c: "", tipo: "" }; }
@@ -256,6 +260,7 @@ function analizar(texto) {
   /* El nombre del paciente o de quien firma se repite en cada hoja: una línea repetida, solo con palabras, no es un resultado. */
   const rep = dudas.filter((l, i) => !/\d/.test(l) && /^\p{Lu}[\p{L}.]+(?: \p{Lu}[\p{L}.]+){1,6}$/u.test(l) && !/muestra|suero|plasma|hemoli|coagul|lipem|icteri|insuficien|critic|rechaz|pendiente|repetir|confirm|contamin|crecimiento/.test(plano(l)) && dudas.indexOf(l) !== dudas.lastIndexOf(l) && !R_CUALI.test(plano(l.split(" ").at(-1))));
   omitidas.push(...rep); dudas.splice(0, dudas.length, ...dudas.filter(l => !rep.includes(l)));
+  if (soloRep) avisos.add("Solo venía la fecha del reporte: confirma la del estudio.");
   if (soloVal) avisos.add("Solo venía la fecha de validación: confirma la del estudio.");
   return { dias, omitidas, dudas, avisos };
 }
@@ -338,7 +343,7 @@ function gasesDe(xs, v, avisos) {
 }
 function reporteDe(texto, may) {
   const a = analizar(texto), M = may ? mayusculas : x => x, fs = [...a.dias.keys()].sort((x, y) => clave(x).localeCompare(clave(y)));
-  if (!fs.some(f => a.dias.get(f).labs.some(x => x.g !== "crudo") || a.dias.get(f).hechas.length || a.dias.get(f).est.length || a.dias.get(f).img.length)) return { texto: M(sinVisor(texto).trim() && frase2(sinVisor(texto).trim())), omitidas: [], dudas: [], avisos: [], n: 0 };
+  if (!fs.some(f => a.dias.get(f).labs.some(x => x.g !== "crudo") || a.dias.get(f).hechas.length || a.dias.get(f).est.length || a.dias.get(f).img.length)) return { texto: M(frase2(sinVisor(texto).replace(R_REPORTE, " ").trim())), omitidas: [], dudas: [], avisos: [], n: 0 };
   const lab = [], est = [], img = [];
   for (const f of fs) { const d = a.dias.get(f), h = f ? [`> ${f}:`] : [], ls = lineasDe(d, a.avisos); if (ls.length) lab.push([...h, ...ls].join("\n")); if (d.est.length) est.push([...h, ...d.est].join("\n")); if (d.img.length) img.push([...h, ...d.img].join("\n")); }
   if (a.dias.has("")) a.avisos.add("Hay resultados sin fecha: agrégala arriba, por ejemplo 29/12/2026.");
@@ -403,7 +408,7 @@ function paraScores(texto, sexo) {
 /* ---------- Reporte con IA ---------- */
 /* Quita del texto lo que identifica a personas antes de enviarlo. De esas líneas solo quedan las fechas de los estudios. */
 function sinIdentidad(texto) {
-  const ls = sinVisor(texto).split(/\r?\n/), quien = new Set(), nombre = l => /^\s*\p{Lu}[\p{L}.]+(?:[ ^,]+\p{Lu}[\p{L}.]+){1,6}\s*$/u.test(l), veces = new Map();
+  const ls = sinVisor(texto).replace(R_REPORTE, "\nFecha de reporte: $1\n").split(/\r?\n/), quien = new Set(), nombre = l => /^\s*\p{Lu}[\p{L}.]+(?:[ ^,]+\p{Lu}[\p{L}.]+){1,6}\s*$/u.test(l), veces = new Map();
   for (const l of ls) { const m = /^\W*(?:nombres?|apellidos?|paciente)(?! examen)[^:]{0,25}:\s*(.*)$/.exec(plano(l)); if (m) for (const w of m[1].split(/(?:^|\s)(?:documento|identificacion|c\.?c|edad|sexo|hc|historia|eps)(?![a-z])/)[0].split(/[^a-z]+/)) if (w.length > 1) quien.add(w); veces.set(l.trim(), (veces.get(l.trim()) ?? 0) + 1); }
   const omit = new Set(analizar(texto).omitidas), out = [], w = [...quien].join("|"), junto = w && new RegExp(`(?<![a-z])(?:${w})(?:[\\s^,]+(?:${w})(?![a-z]))+`, "g");
   ls.forEach((l, i) => {

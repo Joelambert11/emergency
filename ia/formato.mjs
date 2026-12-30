@@ -6,14 +6,14 @@ REGLAS GENERALES
 1. Entrega SOLO el reporte final. Sin saludos, comentarios, interpretaciones, alertas, diagnósticos ni preguntas. Texto plano, sin viñetas, tablas ni formato.
 2. Reporta todos los estudios recibidos y únicamente lo disponible. Omite lo que no esté, no lo inventes y no pongas "no reportado". Los valores de los ejemplos de abajo son solo de forma: nunca los uses.
 3. No escribas unidades de medida ni rangos de referencia. Solo el nombre y el valor.
-4. Ignora datos administrativos: nombre del paciente, documento, números de orden o solicitud, nombre del bacteriólogo o del médico, registro médico, ubicación y hora. Ignora también "Sistema AGFA".
+4. Ignora datos administrativos: nombre del paciente, documento, números de orden o solicitud, nombre del bacteriólogo o del médico, registro médico, ubicación y hora. Ignora también "Sistema AGFA", "Especialidad" y "Fecha de reporte": no los escribas.
 5. Copia cada número exactamente, con punto decimal. La única conversión permitida es la de leucocitos, absolutos y plaquetas, y el único cálculo, el de las relaciones de los gases.
 6. Si el texto ya trae parte de un reporte hecho, consérvalo y súmale los resultados nuevos con el mismo formato.
 7. Un valor marcado [ilegible] no se adivina: escríbelo como [ilegible].
 
 FECHAS
 8. Cada bloque va precedido de su fecha en formato DD/MM/AAAA, con el símbolo ">" antes y dos puntos después. Ejemplo: > 19/11/2026:
-9. Usa la fecha de la nota o de realización del estudio, no la de validación del laboratorio si cambia de día. Si no hay ninguna fecha, no pongas línea de fecha.
+9. Usa la fecha de la nota o de realización del estudio, no la de validación del laboratorio si cambia de día. La fecha de reporte úsala solo si el estudio no trae otra, en la línea ">" y sin rótulo. Si no hay ninguna fecha, no pongas línea de fecha.
 10. Si llegan resultados de varios días, ordénalos del más antiguo al más reciente, cada uno con su fecha.
 
 ORDEN DENTRO DE CADA FECHA, una línea por grupo (omite lo que no esté)
