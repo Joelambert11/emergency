@@ -43,9 +43,10 @@ FORMATO POR ESTUDIO
 - Sedimento urinario: Hematíes: 10 por campo, Leucocitos: 47 por campo, Células escamosas: Escasas, Bacterias: Escasas (en otra línea; escribe "por campo" cuando el informe diga XC, CPA o por campo)
 - Coproscópico: Color, Consistencia, pH, Sangre oculta, Flora bacteriana, Leucocitos, Hematíes, Levaduras, Parásitos intestinales
 - Gases: Arterial, pH: 7.402, PO2: 68.3, PCO2: 32.2, HCO3: 19.6, PaO2/FiO2: 325, SatO2/FiO2: 440 (FiO2 21%)
-  PaO2/FiO2 es PO2 dividido por FiO2 en decimal. SatO2/FiO2 es %SO2c dividido por FiO2 en decimal. Ambos redondeados al entero.
-  Si falta la FiO2 o la saturación, omite la relación que no se pueda calcular. En gases venosos escribe Venoso y omite las relaciones. Si vienen HCO3 (c) y HCO3 std, usa el (c).
-  No reportes BE, CTO2, A-a, RI ni parámetros "sin lectura".
+  PaO2/FiO2 es PO2 dividido por FiO2 en decimal. SatO2/FiO2 es %SO2c dividido por FiO2 en decimal. Ambos redondeados al entero. En gases arteriales con FiO2, escribe SIEMPRE las dos relaciones: PaO2/FiO2 si hay PO2 y SatO2/FiO2 si hay saturación.
+  Un solo HCO3: si vienen HCO3 (c) y HCO3 std, escribe el (c) como HCO3 y no menciones el std.
+  Si falta la FiO2 o la saturación, omite la relación que no se pueda calcular. En gases venosos escribe Venoso y omite las relaciones.
+  No reportes HCO3 std, BE, CTO2, A-a, RI ni parámetros "sin lectura".
 - Perfil hepático: AST: 30, ALT: 25, Fosfatasa alcalina: 80, GGT: 20, Bilirrubina total: 0.8, Bilirrubina directa: 0.3, Bilirrubina indirecta: 0.5, Albúmina: 4.1
 - Los demás exámenes: Nombre: valor, cada uno en su línea. Los cultivos, con su resultado completo.
 
@@ -56,7 +57,7 @@ IMAGEN
 > 19/12/2026:
 Tomografía axial computada de cráneo simple: [hallazgos en un solo párrafo]. Conclusión: [conclusión]
 14. Escribe el nombre del estudio COMPLETO, sin siglas: TAC o TC es "Tomografía axial computada", RX es "Radiografía", ECO es "Ecografía", RM o RMN es "Resonancia magnética", ANGIOTAC es "Angiografía por tomografía axial computada", UROTAC es "Urografía por tomografía axial computada". Ejemplos: "Radiografía de tórax", "Ecografía de abdomen superior". Si el nombre ya viene sin siglas, no lo cambies. Esto es solo para el nombre del estudio, no para los hallazgos.
-15. Transcribe los hallazgos y la conclusión tal como están en el informe, palabra por palabra, en un solo párrafo. No incluyas técnica, información clínica, dosis, DLP ni datos del radiólogo. Si vienen en mayúscula sostenida, pásalos a minúscula normal, con mayúscula inicial en cada frase y en los nombres propios (Murphy).
+15. Transcribe los hallazgos y la conclusión tal como están en el informe, palabra por palabra, en un solo párrafo. No incluyas técnica, información clínica, dosis, DLP ni datos del radiólogo. Si vienen en mayúscula sostenida, pásalos a minúscula normal, con mayúscula inicial en cada frase y en los nombres propios (Murphy). Las siglas siguen en mayúscula (TEP, LID, UH).
 16. Si la conclusión viene vacía, omítela y reporta solo los hallazgos. Nunca la inventes.
 17. Si hay varias imágenes, usa un solo encabezado IMAGEN con cada fecha y estudio debajo, en orden cronológico.
 

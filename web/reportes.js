@@ -434,7 +434,7 @@ function sinIdentidad(texto) {
 }
 /* Detalles de forma del reporte de la IA; no toca ningún valor. */
 const pulirIA = t => { let img = false; return String(t).trim().split("\n").map(l => { if (/^imagen/i.test(l.trim())) img = true;
-  return img ? l.replace(/((?:^|[^\s.\d][.:])\s*)(?<=^|\s)(\p{Ll})/gu, (_, a, b) => a + b.toUpperCase()) : l.replace(/^coagulaci[oó]n:\s*(?=TP|INR|TPT)/i, "").replace(/^(Etanol:)\s*<\s*/i, "$1 Menor a "); }).join("\n"); };
+  return img ? l.replace(/((?:^|[^\s.\d][.:])\s*)(?<=^|\s)(\p{Ll})/gu, (_, a, b) => a + b.toUpperCase()) : l.replace(/^Hemograma:.*/, h => h.replace(/\b(Hb|VCM|HCM|HTO|PLQ|[NLME]): /g, "$1 ")).replace(/^coagulaci[oó]n:\s*(?=TP|INR|TPT)/i, "").replace(/^(Etanol:)\s*<\s*/i, "$1 Menor a "); }).join("\n"); };
 /* Compara el reporte de la IA con el de las reglas y con el texto de origen. Devuelve lo que la persona debe mirar. */
 function compararReportes(reglas, ia, fuente) {
   const pto = t => t.replace(/(\d),(?=\d)/g, "$1."), corto = n => (n.includes(".") ? n.replace(/\.?0+$/, "") : n), nums = t => [...pto(String(t)).matchAll(/\d+(?:\.\d+)*/g)].map(m => m[0]), palabras = t => plano(t).match(/[a-z]+|\d+(?:[.,]\d+)*/g)?.map(pto) ?? [];
