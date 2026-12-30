@@ -481,7 +481,7 @@ const cuentaHtml = () => { if (!cuentas) return ""; const s = cuentas.sesion();
   : `<p>Entraste como <b>${esc(cuentas.usuario())}</b></p><p class="mut" id="c-estado" role="status">${esc(cuentas.estado() || "Sincronizando…")}</p><div class="acc"><button id="c-sinc">Sincronizar ahora</button><button id="c-salir">Cerrar sesión</button></div>
     <details><summary>Cambiar contraseña</summary><form id="f-clave"><input type="text" autocomplete="username" value="${esc(cuentas.usuario())}" hidden><label>Nueva contraseña, mínimo 8 caracteres<input id="c-nueva" type="password" autocomplete="new-password" minlength="8" required></label><label>Repítela<input id="c-repite" type="password" autocomplete="new-password" minlength="8" required></label><p class="error" role="alert"></p><div class="acc"><button>Cambiar contraseña</button></div></form></details>`); };
 /* Se muestra en Ajustes. El número es el de VERSION en sw.js: cambia los dos en cada publicación. */
-const EDICION = { n: 118, fecha: "30 de diciembre de 2026" };
+const EDICION = { n: 119, fecha: "30 de diciembre de 2026" };
 function ajustes() {
   titulo("Ajustes", true, "controles");
   V.innerHTML = `${cuentaHtml()}<h2>Pantalla</h2><div class="ops">${TEMAS.map(([k, n]) => `<button data-asp="tema" data-v="${k}" aria-pressed="${apar.tema === k}">${n}</button>`).join("")}</div>
@@ -647,7 +647,7 @@ addEventListener("hashchange", () => {
   if (borr && actual === "nota-" + borr.id && location.hash !== "#" + actual && location.hash !== "#paro") { if (sinGuardar()) { const va = location.hash; history.replaceState(null, "", "#" + actual); if (document.querySelector("dialog[open]")) return;
     confirmar("Tienes cambios sin guardar", "¿Qué hacemos con ellos?", "Guardar", () => { if (guardarNota()) location.hash = va; }, "libreta", ["Descartar", () => { dejarEdicion(); location.hash = va; }]); return; } dejarEdicion(); }
   antes = actual; actual = location.hash.slice(1); if (!/^(ajustes$|ideas$|estudios(-|$))/.test(actual)) origen = actual; completarTitulos(); pagina(); });
-document.addEventListener("submit", async ev => { ev.preventDefault(); if (Ia.enviar(ev.target)) return; const f = ev.target, b = f.querySelector("button:not([type])"), e = f.querySelector(".error"); e.textContent = "";
+document.addEventListener("submit", async ev => { ev.preventDefault(); const f = ev.target, b = f.querySelector("button:not([type])"), e = f.querySelector(".error"); e.textContent = "";
   if (f.id === "f-entrar") { b.disabled = true; const mal = await cuentas.entrar($("#c-usuario").value, $("#c-clave").value); b.disabled = false; e.textContent = mal; if (!mal) { pagina(); aviso("Entraste a tu cuenta"); } }
   else if (f.id === "f-clave") { if ($("#c-nueva").value !== $("#c-repite").value) { e.textContent = "Las contraseñas no coinciden."; return; }
     b.disabled = true; const mal = await cuentas.cambiarClave($("#c-nueva").value); b.disabled = false; e.textContent = mal; if (!mal) { f.reset(); aviso("Contraseña cambiada"); } } });
@@ -673,7 +673,7 @@ if (vista) {
   acomodar();
 }
 const Paginas = PantallaPaginas({ rejilla, $, V, esc, coma, norm, titulo, fuentes, linea, icono, fino, campo, datosExtra, pintarReporte, get pac() { return pac; }, get sel() { return sel; }, get ext() { return ext; }, get rep() { return repVivo(); }, get antes() { return antes; } });
-const Ia = PantallaIA({ $, V, esc, linea, titulo, aviso, cargar, guardar, pintarReporte, confirmar, ops: opsRep });
+const Ia = PantallaIA({ $, V, esc, linea, titulo, aviso, pintarReporte, confirmar, ops: opsRep });
 const paro = PantallaParo({ $, V, guardar, cargar, quitar: k => { try { localStorage.removeItem("urg-" + k); } catch { /* nada que quitar */ } }, copiar, mayusculas, confirmar, aviso, linea, titulo, fuentes, icono, peso: () => leer(pac.peso, CAMPOS.peso[2], CAMPOS.peso[3]) });
 if (paro.activo()) { history.replaceState(null, "", "#paro"); actual = "paro"; }
 /* Lo que cambió otra pestaña u otro dispositivo se vuelve a leer del almacenamiento. */

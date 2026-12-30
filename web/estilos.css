@@ -210,5 +210,5 @@ input[type=checkbox][type=checkbox]:focus{outline:0}input[type=checkbox][type=ch
 /* Reportador con foto. */
 a.boton{text-decoration:none}.boton.ancho{width:100%;margin:12px 0 0}.boton.pri{min-height:60px;background:var(--ac);color:var(--sac);border-color:var(--ac)}
 .ia-editor,.ia-fotos{scroll-margin-top:76px}.ia-marco{margin:0 -20px;padding:16px 20px;touch-action:none;cursor:crosshair}.ia-marco canvas{display:block;max-width:100%;max-height:60vh;margin:auto;border:1px solid var(--lin);border-radius:6px}
-.ia-editor .pri+.ancho,#ia-f-clave .ancho,#ia-limpiar{margin-top:12px}#ia-txt{min-height:220px}
-.ia-fotos img{display:block;max-width:100%;margin:12px auto;border-radius:12px}#ia-estado:empty{display:none}#ia-estado{margin:14px 0}.ia-clave{margin-top:28px}.ia-clave li{margin:6px 0}
+.ia-editor .pri+.ancho,#ia-limpiar{margin-top:12px}#ia-txt{min-height:220px}
+.ia-fotos img{display:block;max-width:100%;margin:12px auto;border-radius:12px}#ia-estado:empty{display:none}#ia-estado{margin:14px 0}

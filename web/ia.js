@@ -1,11 +1,11 @@
 /* Reportador con foto: la persona tapa y recorta, /api/leer (ia/worker.mjs) la pasa a texto y reportes.js arma el reporte en el teléfono.
-   Foto y texto viven solo en memoria. La clave de lectura queda en "urg-ia-clave", solo en este dispositivo y fuera del respaldo. */
-function PantallaIA({ $, V, esc, linea, titulo, aviso, cargar, guardar, pintarReporte, confirmar, ops }) {
-  const ERRORES = { clave: "La clave no coincide. Revísala abajo, en Clave de lectura.", "sin-clave": "Falta crear la clave en Cloudflare. Mira los pasos abajo, en Clave de lectura.", cupo: "Se acabó el cupo gratis de hoy. Vuelve a las 7 p. m., hora de Colombia. Mientras tanto, usa el reportador clásico.",
+   Foto y texto viven solo en memoria. */
+function PantallaIA({ $, V, esc, linea, titulo, aviso, pintarReporte, confirmar, ops }) {
+  const ERRORES = { pausa: "Van muchas lecturas seguidas. Espera un minuto e intenta de nuevo.", cupo: "Se acabó el cupo gratis de hoy. Vuelve a las 7 p. m., hora de Colombia. Mientras tanto, usa el reportador clásico.",
     grande: "La foto pesa demasiado. Recórtala un poco más.", "sin-resultados": "No encontré resultados en la foto. Prueba con una más cercana y sin reflejos." };
   const FALLA = "No se pudo leer la foto. Intenta de nuevo o usa el reportador clásico.";
   let txt = "", fotos = [], img = null, cambios = [], modo = "tapar", estado = "", leyendo = false, falta = false, cortado = false, vez = 0;
-  const aqui = () => location.hash === "#reportador", clave = () => cargar("ia-clave", "");
+  const aqui = () => location.hash === "#reportador";
 
   /* La foto original más los cambios, en orden. Lo tapado y lo recortado no sale del teléfono; tampoco los datos ocultos de la foto. */
   function armar() {
@@ -41,14 +41,12 @@ function PantallaIA({ $, V, esc, linea, titulo, aviso, cargar, guardar, pintarRe
     <div class="ops" role="group" aria-label="Qué hace el dedo"><button data-ia-modo="tapar" aria-pressed="${modo === "tapar"}">Tapar</button><button data-ia-modo="recortar" aria-pressed="${modo === "recortar"}">Recortar</button><button id="ia-deshacer"${cambios.length ? "" : " disabled"}>Deshacer</button></div>
     <div class="ia-marco"><canvas id="ia-lienzo" role="img" aria-label="Foto por leer"></canvas></div>
     <button class="pri ancho" id="ia-leer"${leyendo ? " disabled" : ""}>${leyendo ? "Leyendo…" : "Leer con IA"}</button><button class="ancho" id="ia-quitar">Quitar esta foto</button><p class="mut">Al leer, la foto como se ve aquí se envía a Cloudflare.</p></section>`;
-  const claveHtml = () => `<details class="ia-clave"${clave() ? "" : " open"}><summary>Clave de lectura${clave() ? "" : ": falta"}</summary><form id="ia-f-clave"><p class="mut">Se escribe una sola vez en cada dispositivo. Evita que otras personas gasten tu cupo.</p><label>Clave<input id="ia-clave" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required minlength="12"></label><button class="ancho">Guardar clave</button></form>
-    <details><summary>Cómo crearla en Cloudflare</summary><ol><li>Entra a dash.cloudflare.com y abre Workers y Pages (Compute).</li><li>Abre el proyecto <b>emergency</b> y entra a Configuración (Settings), Variables y secretos (Variables and Secrets).</li><li>Agrega una variable de tipo <b>Secreto</b> (Secret) con el nombre <b>CLAVE_IA</b>.</li><li>En el valor, inventa una clave de 12 caracteres o más que no uses en otro lugar. Guarda e implementa (Deploy).</li><li>Escribe esa misma clave aquí arriba.</li></ol></details></details>`;
 
   function pintar() {
     titulo("Reportador de paraclínicos", false, "tubo");
     V.innerHTML = `<a class="boton ancho" href="#reportador-clasico">${linea("pegar")}&nbsp;Reportador clásico</a>${img ? editor() : botonFoto(fotos.length ? "Agregar otra foto" : "Foto de los paraclínicos")}<p class="error" id="ia-estado" role="alert">${esc(estado)}</p>
     ${fotos.length ? `<details class="ia-fotos" open><summary>${fotos.length > 1 ? `Fotos leídas (${fotos.length})` : "Foto leída"}</summary>${fotos.map((f, i) => `<img src="${f}" alt="Foto leída ${i + 1}">`).join("")}</details>` : ""}
-    <div id="ia-texto"${txt || fotos.length ? "" : " hidden"}><label>Texto leído: corrige aquí lo que no coincida<textarea id="ia-txt" spellcheck="false"></textarea></label>${ops()}<button class="ancho" id="ia-limpiar">${linea("papelera")} Limpiar todo</button></div><div id="rep-res" aria-live="polite"></div>${claveHtml()}`;
+    <div id="ia-texto"${txt || fotos.length ? "" : " hidden"}><label>Texto leído: corrige aquí lo que no coincida<textarea id="ia-txt" spellcheck="false"></textarea></label>${ops()}<button class="ancho" id="ia-limpiar">${linea("papelera")} Limpiar todo</button></div><div id="rep-res" aria-live="polite"></div>`;
     $("#ia-txt").value = txt; if (img) { lienzo ??= armar(); pintarFoto(); dedo($("#ia-lienzo")); } pintarReporte();
   }
   const repintar = () => { if (!aqui()) return; const y = scrollY; pintar(); scrollTo(0, y); };
@@ -60,11 +58,10 @@ function PantallaIA({ $, V, esc, linea, titulo, aviso, cargar, guardar, pintarRe
   }
   async function leer(segura) {
     if (leyendo || !img) return;
-    if (!clave()) { estado = "Primero escribe la clave de lectura, abajo."; repintar(); $("#ia-clave").focus(); return; }
     if (!cambios.length && !segura) return confirmar("¿La foto no muestra datos del paciente?", "No la has tapado ni recortado. Si se ve el nombre o el documento, vuelve y tápalos.", "Leer", () => leer(true), "camara");
     const foto = lienzo.toDataURL("image/jpeg", .85), mia = ++vez; leyendo = true; estado = ""; repintar();
     let r = null, d = null, caido = false;
-    try { r = await fetch("/api/leer", { method: "POST", headers: { "Content-Type": "text/plain", "X-Clave": encodeURIComponent(clave()) }, body: foto }); d = await r.json(); } catch { caido = !r; }
+    try { r = await fetch("/api/leer", { method: "POST", headers: { "Content-Type": "text/plain" }, body: foto }); d = await r.json(); } catch { caido = !r; }
     if (mia !== vez) return; leyendo = false;
     if (r?.ok && d?.texto) { txt = txt.trim() ? txt.trimEnd() + "\n" + d.texto : d.texto; fotos.push(foto); img = lienzo = null; cambios = []; falta = true; cortado ||= !!d.cortado; }
     else estado = caido ? "No hay conexión. La lectura con IA necesita internet; el reportador clásico no." : ERRORES[d?.error] ?? FALLA;
@@ -83,6 +80,5 @@ function PantallaIA({ $, V, esc, linea, titulo, aviso, cargar, guardar, pintarRe
   }
   function escribir(e) { if (e.id !== "ia-txt") return false; txt = e.value; pintarReporte(); return true; }
   document.addEventListener("change", e => { if (e.target.id === "ia-foto" && e.target.files[0]) abrir(e.target.files[0]); });
-  function enviar(f) { if (f.id !== "ia-f-clave") return false; const k = $("#ia-clave").value.trim(); if (k.length < 12) aviso("La clave tiene 12 caracteres o más"); else if (!guardar("ia-clave", k)) aviso("No se pudo guardar en este dispositivo"); else { estado = ""; repintar(); aviso("Clave guardada"); } return true; }
-  return { pintar, clic, enviar, escribir, limpiar, texto: () => txt, falta: () => falta, cortado: () => cortado, hay: () => !!(txt || fotos.length || img) };
+  return { pintar, clic, escribir, limpiar, texto: () => txt, falta: () => falta, cortado: () => cortado, hay: () => !!(txt || fotos.length || img) };
 }

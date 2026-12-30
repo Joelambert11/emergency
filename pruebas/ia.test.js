@@ -1,15 +1,14 @@
 const test = require("node:test"), assert = require("node:assert/strict");
-const FOTO = "data:image/jpeg;base64,/9j/AAAA", CLAVE = "clave-de-prueba-ñ";
+const FOTO = "data:image/jpeg;base64,/9j/AAAA";
 const cargar = () => import("../ia/worker.mjs");
-const pedir = async (env, { ruta = "/api/leer", metodo = "POST", clave = CLAVE, cuerpo = FOTO, origen } = {}) => (await cargar()).default.fetch(new Request("https://sitio.test" + ruta, { method: metodo, headers: { "X-Clave": encodeURIComponent(clave), ...(origen && { Origin: origen }) }, ...(metodo === "POST" && { body: cuerpo }) }), env);
-const ia = f => { const usos = []; return { usos, env: { CLAVE_IA: CLAVE, AI: { run: async (m, x) => { usos.push([m, x]); return f(m, usos.length); } } } }; };
+const pedir = async (env, { ruta = "/api/leer", metodo = "POST", cuerpo = FOTO, origen = "https://sitio.test" } = {}) => (await cargar()).default.fetch(new Request("https://sitio.test" + ruta, { method: metodo, headers: origen ? { Origin: origen } : {}, ...(metodo === "POST" && { body: cuerpo }) }), env);
+const ia = f => { const usos = []; return { usos, env: { AI: { run: async (m, x) => { usos.push([m, x]); return f(m, usos.length); } } } }; };
 const gemma = (content, finish_reason = "stop") => ({ choices: [{ message: { content }, finish_reason }] });
 
-test("IA: sin la clave correcta no se gasta cupo", async () => {
+test("IA: lo que no viene de la página o pasa el tope no gasta cupo", async () => {
   const { usos, env } = ia(() => gemma("SODIO 138"));
-  assert.equal((await pedir(env, { clave: "otra-clave-larga" })).status, 401);
-  assert.equal((await pedir({ ...env, CLAVE_IA: undefined }, { clave: "undefined" })).status, 503);
-  assert.equal((await pedir({ ...env, CLAVE_IA: "corta" }, { clave: "corta" })).status, 503);
+  assert.equal((await pedir(env, { origen: "" })).status, 403);
+  assert.equal((await pedir({ ...env, TOPE_PERSONA: { limit: async () => ({ success: false }) } })).status, 429);
   assert.equal((await pedir(env, { origen: "https://otro.test" })).status, 403);
   assert.equal((await pedir(env, { cuerpo: "https://otro.test/foto.jpg" })).status, 400);
   assert.equal((await pedir(env, { cuerpo: FOTO + "A".repeat(4e6) })).status, 413);
