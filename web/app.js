@@ -33,6 +33,7 @@ const ICONOS = {
   renglones: "M4 6h.01M9 6h11M4 12h.01M9 12h11M4 18h.01M9 18h11",
   papelera: "M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 11v6M14 11v6",
   idea: "M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5M9 18h6M10 22h4",
+  pegar: "M9 3h6v4H9ZM15 5h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h3M12 11v6M9.5 14.5 12 17l2.500-2.500",
   lapiz: "M21.2 6.8a2.8 2.8 0 0 0-4-4L3.8 16.2a2 2 0 0 0-.5.8L2 21.4a.5.5 0 0 0 .6.6L7 20.7a2 2 0 0 0 .8-.5ZM15 5l4 4",
   copia: "M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2ZM4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2",
   comparte: "M12 2v13M16 6l-4-4-4 4M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8",
@@ -315,7 +316,7 @@ function nota(n) {
 /* Lo pegado son datos de un paciente: vive solo en memoria, nunca en el dispositivo. */
 function reportador() {
   titulo("Reportador de paraclínicos e imágenes", false, "tubo");
-  V.innerHTML = `<label>Pega aquí los paraclínicos o la lectura de la imagen<textarea id="r-txt"></textarea></label><p class="mut">Para adicionar resultados, pégalos debajo de lo que ya está. Si es una foto, copia antes su texto con Texto en vivo del iPhone.</p><div class="ops" role="group" aria-label="Texto del reporte"><button data-may="no" aria-pressed="${!repMay}">Normal</button><button data-may="si" aria-pressed="${repMay}">MAYÚSCULA</button></div><button class="ancho" id="r-limpiar">${linea("papelera")} Limpiar todo</button><div id="rep-res" aria-live="polite"></div>`;
+  V.innerHTML = `<label>Pega aquí los paraclínicos o la lectura de la imagen<textarea id="r-txt"></textarea></label><button class="ancho pri" id="r-pegar">${linea("pegar")} Pegar</button><p class="mut">Si ya hay resultados, los nuevos se pegan debajo. Si es una foto, copia antes su texto con Texto en vivo del iPhone.</p><div class="ops" role="group" aria-label="Texto del reporte"><button data-may="no" aria-pressed="${!repMay}">Normal</button><button data-may="si" aria-pressed="${repMay}">MAYÚSCULA</button></div><button class="ancho" id="r-limpiar">${linea("papelera")} Limpiar todo</button><div id="rep-res" aria-live="polite"></div>`;
   $("#r-txt").value = rep; pintarReporte();
 }
 function pintarReporte() {
@@ -324,6 +325,13 @@ function pintarReporte() {
   const lista = (t, xs) => (xs.length ? `<div class="revisa"><b>${t}</b><ul>${xs.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "");
   $("#rep-res").innerHTML = !r.texto && !r.dudas.length ? "" : `${lista("Revisa antes de copiar", r.avisos)}${lista("No entró al reporte", r.dudas)}${r.texto ? `<div class="res"><p class="texto">${esc(r.texto)}</p><button class="copia ancho" data-rep="1">Copiar reporte</button></div>
   <p class="mut">Compara con el original antes de copiar.</p>` : ""}${r.omitidas.length ? `<details><summary>Omitido a propósito: ${r.omitidas.length}</summary><p class="mut texto">${esc(r.omitidas.join("\n"))}</p></details>` : ""}`;
+}
+/* Pega lo copiado; si ya hay texto, lo agrega debajo. El iPhone pide confirmar con su propio aviso "Pegar". */
+async function pegarReporte() {
+  let t; try { t = (await navigator.clipboard.readText()).trim(); } catch { return aviso("No se pudo leer lo copiado. Pégalo en la caja"); }
+  const caja = $("#r-txt"); if (!caja) return;
+  if (!t) return aviso("No hay texto copiado"); if (rep.trimEnd().endsWith(t)) return aviso("Ese texto ya está pegado");
+  rep = rep.trim() ? rep.trimEnd() + "\n" + t : t; caja.value = rep; pintarReporte(); aviso("Pegado");
 }
 /* Ideas y documentos. Las ideas van en localStorage y en el respaldo; los documentos, en IndexedDB, solo en este dispositivo. */
 const MAX_DOC = 50;
@@ -456,6 +464,7 @@ document.addEventListener("click", ev => {
   else if (d.definitivo) { const x = papelera.find(y => y.id === d.definitivo); if (x) confirmar("¿Eliminar para siempre?", `“${x.t || "Sin título"}” no se podrá recuperar.`, "Eliminar", () => { papelera = papelera.filter(y => y.id !== x.id); persistir("papelera", papelera); verPapelera(); aviso("Nota eliminada"); }); }
   else if (b.id === "vaciar") confirmar("¿Vaciar la papelera?", papelera.length > 1 ? `Las ${papelera.length} notas no se podrán recuperar.` : "La nota no se podrá recuperar.", "Vaciar", () => { papelera = []; persistir("papelera", papelera); verPapelera(); aviso("Papelera vacía"); });
   else if (d.rep) copiar(reporteDe(rep, repMay).texto, b);
+  else if (b.id === "r-pegar") pegarReporte();
   else if (b.id === "r-limpiar") { rep = ""; $("#r-txt").value = ""; pintarReporte(); $("#r-txt").focus({ preventScroll: true }); scrollTo(0, 0); }
   else if (b.id === "subir") { scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
   else if (d.may) { repMay = d.may === "si"; persistir("rep-mayus", repMay); const y = scrollY; pagina(); scrollTo(0, y); }
