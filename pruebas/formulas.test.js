@@ -218,3 +218,9 @@ test("reportador: P embarazo EIA sale como Prueba de embarazo, en femenino", () 
   const { reporteDe } = require("../web/reportes.js"), f = t => reporteDe("29/12/2026\n" + t, false).texto.split("\n")[1];
   assert.equal(f("P EMBARAZO. EIA\tNEGATIVO"), "Prueba de embarazo: Negativa"); assert.equal(f("P embarazo. EIA: Positivo"), "Prueba de embarazo: Positiva"); assert.equal(f("P EMBARAZO. EIA INDETERMINADO"), "Prueba de embarazo: Indeterminada");
 });
+test("reportador: nombres que SAHI corta a 20 letras", () => {
+  const { reporteDe } = require("../web/reportes.js"), f = t => reporteDe("29/12/2026\nSODIO 138\n" + t, false).texto.split("\n").slice(1).filter(l => l !== "Ionograma: Sodio: 138").join("\n");
+  for (const x of ["Nitrogeno ureico (BU: 18", "NITROGENO UREICO (BU\t18\tmg/dL", "NITROGENO UREICO (BU\n18\nmg/dL", "** NITROGENO UREICO (BU\n>Resultado: 18\n>Unidades: mg/dL"]) assert.equal(f(x), "BUN: 18", x);
+  for (const x of ["PCT (plaquetocrito): 0.2", "PCT (PLAQUETOCRITO 0.2", "PCT (PLAQUETOCRITO)\t0.2\t%", "** PCT (PLAQUETOCRITO)\n>Resultado: 0.2\n>Unidades: %"]) assert.equal(f(x), "", x);
+  assert.equal(f("COLESTEROL DE ALTA D 40"), "Perfil lipídico: HDL: 40"); assert.equal(f("PROCALCITONINA 0.5"), "Procalcitonina: 0.5");
+});

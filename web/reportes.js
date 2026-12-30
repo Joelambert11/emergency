@@ -135,9 +135,12 @@ const canon = (n, orina) => { const t = plano(n).replace(/[\s.:]+$/, "").replace
 
 /* SAHI corta estos nombres ("IMG (GRANULOCITOS IN"): se dejan en su sigla, que está en la lista de omitidos. */
 const R_CORTADO = /^(\*+ ?)?(img|nrbc)\s*[#%]?(?![a-z0-9])\s*(?:\((?:granulo|eritro)[^)|:\d]*\)?)?\s*[#%]?/i;
+/* También corta a 20 letras los demás ("NITROGENO UREICO (BU"): se completan solo si no hay duda de cuál examen es. */
+const CORTOS = new Map(); for (const e of SANGRE) if (e.a.length > 20) { const k = e.a.slice(0, 20).trim(); if (!CORTOS.has(k)) CORTOS.set(k, []); CORTOS.get(k).push(e); }
+const completar = l => { const x = /^(?:\*+ ?)?/.exec(l)[0].length, t = plano(l).slice(x); for (const [k, es] of CORTOS) if (t.startsWith(k) && !/^[a-z0-9]/.test(t.slice(k.length)) && !SANGRE.some(e => e.a.length > k.length && t.startsWith(e.a)) && new Set(es.map(e => e.g + e.n)).size === 1 && !SANGRE.some(e => e.a === k && e.n !== es[0].n)) return l.slice(0, x) + es[0].a + l.slice(x + k.length); return l; };
 function analizar(texto) {
   const ls = String(texto ?? "").split(/\r?\n/).map(l => l.replace(/[\u00a0\u200b]/g, " ").replace(/\t+| {2,}/g, " | ").replace(/ +/g, " ").replace(/^[\s|]+|[\s|]+$/g, "")
-    .replace(R_CORTADO, "$1$2 ").trim()).filter(Boolean);
+    .replace(R_CORTADO, "$1$2 ").replace(/^(\*+ ?)?pct\s*\(plaquet[^)|:\d]*\)?/i, "$1Plaquetocrito ").trim()).map(completar).filter(Boolean);
   const dias = new Map(), omitidas = [], dudas = [], avisos = new Set(); let fecha = "", rango = 0, ctx = { c: "", tipo: "" }, auto = false, bl = null, im = null, vb = null, saltaRef = false, hecho = false, soloVal = false;
   const hoy = () => { if (!dias.has(fecha)) dias.set(fecha, { labs: [], hechas: [], est: [], img: [] }); if (rango === 1) soloVal = true; return dias.get(fecha); };
   const orina = () => ctx.c === "uro" || ctx.c === "sed";
