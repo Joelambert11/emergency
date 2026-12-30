@@ -1,5 +1,8 @@
 /* Sube VERSION en cada cambio publicado para que el celular reciba lo nuevo. */
-const VERSION = "urg-68", ARCHIVOS = ["./", "estilos.css", "datos.js", "scores.js", "gases.js", "paraclinica.js", "procedimientos.js", "farmacologia.js", "plantillas.js", "reportes.js", "siglas.js", "config.js", "cuentas.js", "app.js", "manifest.webmanifest", "atkinson.woff2", "icono-192.png", "icono-512.png"];
-self.addEventListener("install", e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(ARCHIVOS)).then(() => self.skipWaiting())));
+const VERSION = "urg-69", ARCHIVOS = ["./", "estilos.css", "datos.js", "scores.js", "gases.js", "paraclinica.js", "procedimientos.js", "farmacologia.js", "plantillas.js", "paro.js", "reportes.js", "siglas.js", "config.js", "cuentas.js", "app.js", "manifest.webmanifest", "atkinson.woff2", "icono-192.png", "icono-512.png"];
+/* La versión nueva espera a que la persona toque Actualizar. Las instalaciones viejas, sin ese aviso (no tienen paro.js), se actualizan solas. */
+const sinAviso = async () => { for (const k of await caches.keys()) if (k.startsWith("urg-") && k !== VERSION && !await (await caches.open(k)).match("paro.js")) return true; return false; };
+self.addEventListener("install", e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(ARCHIVOS)).then(sinAviso).then(x => x && self.skipWaiting())));
+self.addEventListener("message", e => { if (e.data === "actualizar") self.skipWaiting(); });
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("urg-") && k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => { if (e.request.method === "GET" && new URL(e.request.url).origin === location.origin) e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(r => r || fetch(e.request))); });

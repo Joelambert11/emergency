@@ -19,7 +19,7 @@ const aDosis = (d, ml, kg, masa, vol) => ml * (masa / vol) / factor(d, kg);
 const VASO = "Vasoactivos", PRES = "Presión y ritmo", SEDA = "Sedación y analgesia", OTRO = "Metabólicos y otros";
 const GOTEOS = [
   { id: "norepinefrina", g: VASO, n: "Norepinefrina", t: "noradrenalina vasopresor choque sepsis", u: "mcg/kg/min", m: "mg", min: 0.02, max: 1, masa: 4, vol: 250, pasos: [0.05, 0.1, 0.2, 0.3, 0.5], sis: ["sepsis", "cardio"],
-    c: ["Vasopresor de primera línea en choque séptico.", "Vigila el sitio: la extravasación causa necrosis."], l: "La etiqueta dosifica sin peso (8 a 12 mcg/min al inicio y 2 a 4 de mantenimiento); ASHP recomienda usar el peso. El tope de 1 es práctica habitual. Confirma si la ampolla expresa base o bitartrato.", f: "norepinephrine bitartrate injection" },
+    c: ["Vasopresor de primera línea en choque séptico."], l: "La etiqueta dosifica sin peso (8 a 12 mcg/min al inicio y 2 a 4 de mantenimiento); ASHP recomienda usar el peso. El tope de 1 es práctica habitual. Confirma si la ampolla expresa base o bitartrato.", f: "norepinephrine bitartrate injection" },
   { id: "vasopresina", g: VASO, n: "Vasopresina", t: "vasopresor choque sepsis", u: "U/min", m: "U", min: 0.01, max: 0.04, masa: 20, vol: 100, pasos: [0.01, 0.02, 0.03, 0.04], sis: ["sepsis", "cardio"],
     c: ["En choque séptico suele ir fija a 0.03 U/min, sumada a la norepinefrina."], l: "La etiqueta acepta hasta 0.07 U/min en choque séptico y 0.1 después de cirugía cardíaca; aquí se avisa desde 0.04.", f: "vasopressin injection" },
   { id: "epinefrina", g: VASO, n: "Epinefrina", t: "adrenalina vasopresor inotropico choque anafilaxia", u: "mcg/kg/min", m: "mg", min: 0.01, max: 2, masa: 5, vol: 250, pasos: [0.05, 0.1, 0.2, 0.5, 1], sis: ["sepsis", "cardio"],

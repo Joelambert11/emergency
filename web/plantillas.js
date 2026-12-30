@@ -56,15 +56,6 @@ const ESPACIO = /\{([^{}:\n]{1,60})(?::([^{}\n]*))?\}/g;
 const espacios = t => { const m = new Map(); for (const [, n, o] of t.matchAll(ESPACIO)) { const k = n.trim(); if (k && !m.get(k)?.ops) m.set(k, { n: k, ops: o?.split("/").map(x => x.trim()).filter(Boolean) ?? null }); } return [...m.values()]; };
 /* Reemplaza lo llenado; lo pendiente queda como ___ para que se note. */
 const llenar = (t, d) => t.replace(ESPACIO, (_, n) => String(d[n.trim()] ?? "").trim() || "___");
-/* Idea guardada para más adelante. */
-const IDEA_PARO = { id: "modo-paro", dest: true, t: `Modo paro
-
-Una pantalla para usar durante la reanimación:
-- Cronómetro de RCP con aviso cada 2 minutos para revisar ritmo y cambiar compresor.
-- Botón de adrenalina que registra la hora y avisa a los 3 a 5 minutos.
-- Registro de descargas, con energía y ritmo.
-- Causas reversibles (H y T) para marcar.
-- Resumen con horas al terminar, listo para copiar en la nota.
-
-Por decidir: cómo entrar rápido, si suena o vibra, y si se integra con Procedimientos o Vademécum.` };
+/* Reconoce, sin cambios, la idea del modo paro que la app sembró antes de construirlo. */
+const IDEA_PARO = /^Modo paro(, para el futuro\.)?\s+Una pantalla para usar durante la reanimación:[^]*si se integra con Procedimientos o (Vademécum|Farmacología)\.$/;
 if (typeof module !== "undefined") module.exports = { NOTAS_PROC, espacios, llenar, IDEA_PARO };

@@ -32,6 +32,9 @@ const ICONOS = {
   cuadros: "M4 4h6v6H4ZM14 4h6v6h-6ZM4 14h6v6H4ZM14 14h6v6h-6Z",
   renglones: "M4 6h.01M9 6h11M4 12h.01M9 12h11M4 18h.01M9 18h11",
   papelera: "M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 11v6M14 11v6",
+  paro: "M19 14c1.500-1.500 3-3.200 3-5.500A5.500 5.500 0 0 0 16.500 3c-1.800 0-3 .5-4.500 2-1.500-1.500-2.700-2-4.500-2A5.500 5.500 0 0 0 2 8.500c0 2.300 1.500 4 3 5.500l7 7ZM13 7.500 9.500 12.500h5L11 17.500",
+  sonido: "M11 5 6 9H2v6h4l5 4ZM15.500 8.500a5 5 0 0 1 0 7M18.500 5.500a9 9 0 0 1 0 13", mudo: "M11 5 6 9H2v6h4l5 4ZM16 9.500l5 5M21 9.500l-5 5",
+  compas: "M8 3h8l4 18H4ZM12 14l5-8M6 14h12", deshacer: "M9 14 4 9l5-5M4 9h10.500a5.500 5.500 0 0 1 0 11H11",
   pegar: "M9 3h6v4H9ZM15 5h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h3M12 11v6M9.5 14.5 12 17l2.500-2.500",
   lapiz: "M21.2 6.8a2.8 2.8 0 0 0-4-4L3.8 16.2a2 2 0 0 0-.5.8L2 21.4a.5.5 0 0 0 .6.6L7 20.7a2 2 0 0 0 .8-.5ZM15 5l4 4",
   copia: "M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2ZM4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2",
@@ -85,7 +88,7 @@ const fino = t => esc(t).replace(/(?<= )(y|e|de|del|la|los|las|en|con|and) /g, "
 const titulo = (t, volver = true, ic = "") => { $("#titulo").innerHTML = (ic && linea(ic) + "&nbsp;") + fino(t); $("#volver").hidden = !volver; };
 
 /* Pie de página: vive fuera de la vista, por eso sale en todas las páginas. */
-$("#pie").innerHTML = `<p class="mut credito" lang="en">Made with ${linea("corazon", "love")} and ${linea("cafe", "coffee")} by Joe A. Lambert</p>`;
+$("#pie").innerHTML = `<p class="mut credito">Hecho con ${linea("corazon", "amor")} y mucho ${linea("cafe", "café")} por Joe A. Lambert<br>Residente medicina de urgencias PUJ - HUSI</p>`;
 const icono = id => `<i class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONOS[id] ?? ICONOS.libreta}"/></svg></i>`;
 const EN_PARA = "vent"; // sistema que vive en la pestaña Paraclínica y no en el inicio
 const MARCA = `<span class="marca">${linea("esteto")} Scores <i>and</i> tools</span>`;
@@ -99,7 +102,8 @@ function buscar(q) {
   const h = CALCS.filter(c => { const s = norm([c.n, c.sub, c.tags, ...c.sis.map(i => SISTEMAS.find(x => x[0] === i)[1])].join(" ")); return t.every(w => s.includes(w)); });
   const ps = PROCS.filter(c => { const s = norm([c.n, c.sub, c.tags, "procedimiento"].join(" ")); return t.every(w => s.includes(w)); });
   const as = Farmacos.ANTIDOTOS.filter(c => { const s = norm([c.n, c.a, c.tags, "antidoto reversion"].join(" ")); return t.every(w => s.includes(w)); });
-  $("#hallado").innerHTML = !t.length ? "" : `<h2>Resultados</h2>` + (h.length || ps.length || as.length ? (as.length ? `<div class="lista para">${as.map(c => `<div class="fila">${icono("escudo")}<a href="#antidotos-${c.id}"><b>${c.n}</b><span class="mut">Antídoto: ${c.a[0].toLowerCase() + c.a.slice(1)}</span></a></div>`).join("")}</div>` : "") + (ps.length ? listaProc(ps) : "") + (h.length ? lista(h) : "") : `<p class="mut">Sin resultados.</p>`);
+  const mp = t.every(w => "modo paro cardiaco rcp reanimacion cardiopulmonar acls codigo azul fv asistolia aesp desfibrilar adrenalina".includes(w));
+  $("#hallado").innerHTML = !t.length ? "" : `<h2>Resultados</h2>` + (h.length || ps.length || as.length || mp ? (mp ? `<div class="lista para"><div class="fila">${icono("paro")}<a href="#paro"><b>Modo paro</b><span class="mut">Cronómetro y registro de reanimación</span></a></div></div>` : "") + (as.length ? `<div class="lista para">${as.map(c => `<div class="fila">${icono("escudo")}<a href="#antidotos-${c.id}"><b>${c.n}</b><span class="mut">Antídoto: ${c.a[0].toLowerCase() + c.a.slice(1)}</span></a></div>`).join("")}</div>` : "") + (ps.length ? listaProc(ps) : "") + (h.length ? lista(h) : "") : `<p class="mut">Sin resultados.</p>`);
 }
 const campo = (k, opc) => LISTAS[k] ? `<label>${LISTAS[k][0]}${opc ? ", opcional" : ""}<select id="p-${k}">${LISTAS[k][2] ? "" : `<option value="">Elegir</option>`}${LISTAS[k][1].map(o => `<option>${o}</option>`).join("")}</select></label>` : k === "sexo" ? `<label>Sexo<select id="p-sexo"><option value="">Elegir</option><option value="F">Femenino</option><option value="M">Masculino</option></select></label>`
   : `<label>${CAMPOS[k][0]}${opc ? ", opcional" : ""}${CAMPOS[k][1] ? ` (${CAMPOS[k][1]})` : ""}<input id="p-${k}" inputmode="decimal" autocomplete="off"></label>`;
@@ -113,7 +117,7 @@ function procedimiento(c) {
   titulo(c.n); const m = hecho[c.id] ??= {};
   V.innerHTML = `<p class="mut">${c.sub}</p><div class="campos">${c.campos.map(k => campo(k)).join("")}</div><div id="proc-res" aria-live="polite"></div>` + coma(c.sec.map(([t, tipo, xs, niv], i) => `<section class="proc ${niv ?? ""}"><h2>${t}</h2>${tipo === "texto" ? `<ul>${xs.map(x => `<li>${x}</li>`).join("")}</ul>`
     : xs.map((x, k) => `<label class="marca-paso"><input type="checkbox" data-hecho="${i}-${k}"${m[`${i}-${k}`] ? " checked" : ""}>${tipo === "pasos" ? `<b>${k + 1}</b>` : ""}<span>${x}</span></label>`).join("")}</section>`).join("")) +
-    `<div class="acc centro"><button class="pri" data-hacer="${c.id}">${linea("lapiz")} Hacer la nota</button></div><div class="acc centro"><button data-desmarcar="${c.id}">Desmarcar todo</button><button data-nuevo="1">Borrar datos del paciente</button></div>${c.sig.length ? `<h2>Herramientas relacionadas</h2>${lista(c.sig.map(id => CALCS.find(x => x.id === id)))}` : ""}
+    `<div class="acc centro"><button class="pri" data-hacer="${c.id}">${linea("lapiz")} Hacer la nota</button></div><div class="acc centro"><button data-desmarcar="${c.id}">Desmarcar todo</button><button data-nuevo="1">Limpiar datos</button></div>${c.sig.length ? `<h2>Herramientas relacionadas</h2>${lista(c.sig.map(id => CALCS.find(x => x.id === id)))}` : ""}
   <h2>Limitaciones</h2><p>${c.lim}</p>${fuentes(c.refs)}`;
   for (const k of c.campos) $("#p-" + k).value = pac[k] || ""; pintarProc(c);
 }
@@ -134,7 +138,7 @@ function calculadora(c) {
   if (c.conc) extra = `<h2>Concentraciones (mg/mL)</h2><div class="campos">${c.conc.map(d => `<label>${d.n}<input id="x-${d.id}" inputmode="decimal" autocomplete="off"></label>`).join("")}</div><label class="check"><input type="checkbox" id="x-ok">Las comparé con las ampollas que tengo</label>`;
   V.innerHTML = `<p class="mut">${c.sub}</p>
   ${c.lector ? `<label>Pega aquí el resultado, o llena los datos<textarea id="g-txt"></textarea></label><p class="mut" id="g-leido" aria-live="polite"></p>` : ""}
-  ${cajas || c.campos.length ? cajas || `<div class="campos">${c.campos.map(k => campo(k, !c.libre && c.opc?.includes(k))).join("")}</div>` : ""}${c.campos.length || c.extra || c.items.length ? `<button class="borrar" data-nuevo="1">Borrar datos del paciente</button>` : ""}${extra}
+  ${cajas || c.campos.length ? cajas || `<div class="campos">${c.campos.map(k => campo(k, !c.libre && c.opc?.includes(k))).join("")}</div>` : ""}${c.campos.length || c.extra || c.items.length ? `<div class="acc"><button data-nuevo="1">Limpiar datos</button></div>` : ""}${extra}
   ${c.items.map(i => `<fieldset data-item="${i.id}"><legend>${i.txt}<small></small></legend>${i.nota ? `<p class="mut">${i.nota}</p>` : ""}<div class="ops">${i.ops.map((o, k) => `<button data-i="${i.id}" data-k="${k}">${o[1]}${o[0] === null ? "" : ` (${coma(o[0])})`}</button>`).join("")}</div></fieldset>`).join("")}
   <div id="res" aria-live="polite"></div>
   ${c.sig ? `<h2>Continuar con los mismos datos</h2>${lista(c.sig.map(id => CALCS.find(x => x.id === id)))}` : ""}
@@ -173,8 +177,15 @@ function mezclar(c, que) {
 }
 /* Pestaña Vademécum */
 function farmacologia() {
-  titulo("Vademécum", false, "farma"); const gs = CALCS.filter(c => c.goteo);
-  V.innerHTML = `<div class="para">${rejilla([{ h: "antidotos", ic: "escudo", n: "Reversión y antídotos", k: Farmacos.ANTIDOTOS.length, d: true }])}</div>` + Farmacos.GRUPOS.map(g => `<h2>${g}</h2>${rejilla(gs.filter(c => c.goteo.g === g).sort((a, b) => porNombre(a.n, b.n)).map(c => ({ h: "calc-" + c.id, ic: "farma", n: c.n })))}`).join("");
+  titulo("Vademécum", false, "farma");
+  V.innerHTML = `<div class="busca"><input id="buscar-vade" type="search" placeholder="Buscar: norepinefrina, opioides…" aria-label="Buscar en el vademécum" autocomplete="off"><button class="limpiar" data-limpiar>Limpiar</button></div><div id="vade-res"></div>`; pintarVade("");
+}
+/* Sin texto muestra todo por grupos; con texto, los goteos y antídotos que coinciden. */
+function pintarVade(q) {
+  const t = norm(q).split(/\s+/).filter(Boolean), va = (...x) => { const s = norm(x.join(" ")); return t.every(w => s.includes(w)); }, tarjeta = c => ({ h: "calc-" + c.id, ic: "farma", n: c.n });
+  const gs = CALCS.filter(c => c.goteo && va(c.n, c.sub, c.tags, c.goteo.g, "goteo infusion")).sort((a, b) => porNombre(a.n, b.n)), as = t.length ? Farmacos.ANTIDOTOS.filter(c => va(c.n, c.a, c.tags, "antidoto reversion")) : [];
+  $("#vade-res").innerHTML = !t.length ? `<div class="para">${rejilla([{ h: "antidotos", ic: "escudo", n: "Reversión y antídotos", k: Farmacos.ANTIDOTOS.length, d: true }])}</div>` + Farmacos.GRUPOS.map(g => `<h2>${fino(g)}</h2>${rejilla(gs.filter(c => c.goteo.g === g).map(tarjeta))}`).join("")
+    : (gs.length ? `<h2>Goteos</h2>${rejilla(gs.map(tarjeta))}` : "") + (as.length ? `<h2>Antídotos</h2><div class="lista">${as.map(c => `<div class="fila"><a href="#antidotos-${c.id}"><b>${c.n}</b><span class="mut">${c.a}</span></a></div>`).join("")}</div>` : "") || `<p class="mut">Sin resultados.</p>`;
 }
 function antidotos(id) {
   titulo("Reversión y antídotos", true, "escudo"); if (id) { anti.q = ""; anti.ab = [id]; }
@@ -223,7 +234,9 @@ function unificar() {
 }
 /* Una sola vez en cada dispositivo: agrega las notas de procedimientos y la idea para el futuro a lo que ya había. */
 if (cargar("semilla", 0) < 1) { notas = [...notas.map(n => (n.id === "sutura" && (n.lib ?? n.sis) === "trauma" ? { ...n, lib: "procs" } : n)), ...NOTAS_PROC.filter(p => ![...notas, ...papelera].some(n => n.id === p.id))];
-  if (!ideas.some(x => x.id === IDEA_PARO.id)) ideas = [...ideas, { ...IDEA_PARO, f: Date.now() }]; if (guardar("notas", notas) && guardar("ideas", ideas)) guardar("semilla", 1); }
+  if (guardar("notas", notas)) guardar("semilla", 1); }
+/* El modo paro ya existe: se quita la idea que lo recordaba, solo si nadie la editó. */
+if (ideas.some(x => x.id === "modo-paro" && IDEA_PARO.test(x.t))) { ideas = ideas.filter(x => x.id !== "modo-paro"); guardar("ideas", ideas); }
 { const previo = JSON.stringify([notas, libretas]); unificar(); if (JSON.stringify([notas, libretas]) !== previo) { guardar("notas", notas); guardar("libretas", libretas); } }
 const enLibreta = id => notas.filter(n => n.lib === id), nomLib = n => todasLib().find(l => l.id === n.lib)?.n;
 /* Papelera: las notas eliminadas esperan aquí 30 días (del = cuándo se eliminaron) y luego se borran solas. */
@@ -417,12 +430,14 @@ function pagina() {
   const h = location.hash.slice(1), c = calcActual(), n = notaActual(), l = libActual(), s = SISTEMAS.find(x => h === "sis-" + x[0]); borrar = null;
   if (c) calculadora(c); else if (n) nota(n); else if (l) libreta(l); else if (h === "notas") listaNotas(); else if (h === "papelera") verPapelera(); else if (procActual()) procedimiento(procActual());
   else if (h === "procedimientos") { titulo("Procedimientos", false, "proc"); V.innerHTML = `<div class="para">${rejilla([...PROCS].sort((a, b) => !!b.destaca - !!a.destaca || porNombre(a.n, b.n)).map(c => ({ h: "proc-" + c.id, ic: c.ico, n: c.n, d: c.destaca })))}</div>`; }
+  else if (h === "paro") paro.pintar();
   else if (h === "farmacologia") farmacologia(); else if (/^antidotos(-|$)/.test(h)) antidotos(h.slice(10));
   else if (h === "ajustes") ajustes(); else if (h === "ideas") verIdeas(); else if (h === "reportador") reportador();
   else if (h === "paraclinica") { titulo("Paraclínica", false, "onda"); V.innerHTML = `<div class="para">${rejilla([...CALCS.filter(x => x.para).sort((a, b) => !!b.destaca - !!a.destaca || porNombre(a.n, b.n)).map(c => ({ h: "calc-" + c.id, ic: c.para, n: c.n, k: c.cuenta, d: c.destaca, ancha: true })), { h: "sis-" + EN_PARA, ic: EN_PARA, n: SISTEMAS.find(x => x[0] === EN_PARA)[1], k: CALCS.filter(x => x.sis.includes(EN_PARA)).length, d: true, ancha: true }])}</div>`; }
   else if (s) { titulo(s[1], true, s[0]); const cs = CALCS.filter(x => x.sis.includes(s[0])).sort((a, b) => !!b.pri - !!a.pri || porNombre(a.n, b.n)); V.innerHTML = (cs.length ? lista(cs) : `<p>Todavía no hay herramientas en este sistema.</p>`) + grupo("Mis notas", enLibreta(s[0])); }
   else if (h === "favoritos") { titulo("Favoritos", true, "estrella"); V.innerHTML = favs().length ? lista(favs().sort((a, b) => porNombre(a.n, b.n))) : `<p>Toca la estrella ${linea("estrella")} de una herramienta para tenerla aquí.</p>`; }
   else inicio();
+  document.body.classList.toggle("en-paro", h === "paro"); paro.vigilia();
   V.querySelectorAll("h2:not(:has(*))").forEach(e => { e.innerHTML = fino(e.textContent); });
   const vs = $("#vista-sis"); vs.hidden = !V.querySelector(".sis"); vs.innerHTML = linea(enLista() ? "cuadros" : "renglones");
   for (const k of ["ajustes", "ideas"]) $("#" + k).toggleAttribute("aria-current", h === k);
@@ -431,14 +446,14 @@ function pagina() {
   scrollTo(0, 0);
 }
 document.addEventListener("click", ev => {
-  const b = ev.target.closest("button"); if (!b) return; const c = calcActual(), n = notaActual(), d = b.dataset;
+  const b = ev.target.closest("button"); if (!b || paro.clic(b)) return; const c = calcActual(), n = notaActual(), d = b.dataset;
   if (d.fav) { fav = fav.includes(d.fav) ? fav.filter(x => x !== d.fav) : [...fav, d.fav]; persistir("fav", fav);
     if (c) pintar(c); else if ($("#buscar")?.value) buscar($("#buscar").value); else { const y = scrollY; pagina(); scrollTo(0, y); } }
   else if (d.limpiar !== undefined) { const e = b.previousElementSibling; e.value = ""; e.dispatchEvent(new Event("input", { bubbles: true })); e.focus(); }
   else if (d.asp) { apar = { ...apar, [d.asp]: d.v }; persistir("aspecto", apar); vestir(); const y = scrollY; pagina(); scrollTo(0, y); }
   else if (d.i) { const o = sel[c.id]; if (o[d.i] === +d.k) delete o[d.i]; else o[d.i] = +d.k; pintar(c); }
   else if (d.mezcla) mezclar(c, d.mezcla);
-  else if (b.id === "vista-sis") { apar = { ...apar, vistas: { ...apar.vistas, [pesta()]: enLista() ? "a" : "b" } }; persistir("aspecto", apar); const q = $("#buscar")?.value, y = scrollY; pagina(); if (q) { $("#buscar").value = q; buscar(q); } scrollTo(0, y); }
+  else if (b.id === "vista-sis") { apar = { ...apar, vistas: { ...apar.vistas, [pesta()]: enLista() ? "a" : "b" } }; persistir("aspecto", apar); const q = $("#buscar")?.value, qv = $("#buscar-vade")?.value, y = scrollY; pagina(); if (qv) { $("#buscar-vade").value = qv; pintarVade(qv); } if (q) { $("#buscar").value = q; buscar(q); } scrollTo(0, y); }
   else if (d.hacer) { const id = "np-" + d.hacer; if (!notas.some(x => x.id === id)) { papelera = papelera.filter(x => x.id !== id); notas = [...notas, NOTAS_PROC.find(x => x.id === id)]; persistir("papelera", papelera); persistir("notas", notas); } location.hash = "nota-" + id; }
   else if (d.vaciar) { lleno[n.id] = Object.fromEntries(espacios(n.c).map(h => [h.n, ""])); nota(n); }
   else if (d.copia) { const t = resumen(c, evaluar(c, sel[c.id], pac, datosExtra(c))); copiar(d.copia === "m" ? mayusculas(t) : t, b); }
@@ -499,6 +514,7 @@ document.addEventListener("input", ev => {
   else if (e.id === "r-txt") { rep = e.value; pintarReporte(); }
   else if (e.id === "g-txt") leerPegado(c, e.value);
   else if (e.id === "buscar-nota") pintarNotas(e.value);
+  else if (e.id === "buscar-vade") pintarVade(e.value);
   else if (e.id === "ant-q") { anti.q = e.value; pintarAntidotos(); } else if (e.id === "ant-inr") { anti.inr = e.value; pintarAntidotos(); }
   else if (e.id === "p-peso" && $("#ant-res")) { pac.peso = e.value; pintarAntidotos(); }
   else if (n && e.dataset.hueco) { (lleno[n.id] ??= {})[e.dataset.hueco] = e.value; $("#n-c").value = llenar(n.c, valores(n)); V.querySelectorAll(".copia").forEach(x => x.setAttribute("aria-pressed", "false")); altoNota(); }
@@ -523,13 +539,15 @@ const completarTitulos = () => { let hubo = false; notas = notas.map(n => { cons
 let antes = "", actual = location.hash.slice(1), origen = /^(ajustes|ideas)$/.test(actual) ? "" : actual;
 addEventListener("hashchange", () => {
   /* Salir de una nota con cambios sin guardar: se vuelve a ella y se pregunta. */
-  if (borr && actual === "nota-" + borr.id && location.hash !== "#" + actual) { if (sinGuardar()) { const va = location.hash; history.replaceState(null, "", "#" + actual); if (document.querySelector("dialog[open]")) return;
+  if (borr && actual === "nota-" + borr.id && location.hash !== "#" + actual && location.hash !== "#paro") { if (sinGuardar()) { const va = location.hash; history.replaceState(null, "", "#" + actual); if (document.querySelector("dialog[open]")) return;
     confirmar("Tienes cambios sin guardar", "¿Qué hacemos con ellos?", "Guardar", () => { if (guardarNota()) location.hash = va; }, "libreta", ["Descartar", () => { dejarEdicion(); location.hash = va; }]); return; } dejarEdicion(); }
   antes = actual; actual = location.hash.slice(1); if (!/^(ajustes|ideas)$/.test(actual)) origen = actual; completarTitulos(); pagina(); });
 document.addEventListener("submit", async ev => { ev.preventDefault(); const f = ev.target, b = f.querySelector("button:not([type])"), e = f.querySelector(".error"); e.textContent = "";
   if (f.id === "f-entrar") { b.disabled = true; const mal = await cuentas.entrar($("#c-usuario").value, $("#c-clave").value); b.disabled = false; e.textContent = mal; if (!mal) { pagina(); aviso("Entraste a tu cuenta"); } }
   else if (f.id === "f-clave") { if ($("#c-nueva").value !== $("#c-repite").value) { e.textContent = "Las contraseñas no coinciden."; return; }
     b.disabled = true; const mal = await cuentas.cambiarClave($("#c-nueva").value); b.disabled = false; e.textContent = mal; if (!mal) { f.reset(); aviso("Contraseña cambiada"); } } });
+const paro = PantallaParo({ $, V, guardar, cargar, quitar: k => { try { localStorage.removeItem("urg-" + k); } catch { /* nada que quitar */ } }, copiar, mayusculas, confirmar, aviso, linea, titulo, fuentes, icono, peso: () => leer(pac.peso, CAMPOS.peso[2], CAMPOS.peso[3]) });
+if (paro.activo()) { history.replaceState(null, "", "#paro"); actual = "paro"; }
 /* Lo que cambió otra pestaña u otro dispositivo se vuelve a leer del almacenamiento. */
 const releer = () => { fav = cargar("fav", fav); notas = cargar("notas", notas); libretas = cargar("libretas", libretas); anot = cargar("anot", anot); papelera = cargar("papelera", papelera); };
 /* Repinta sin quitarle el teclado a quien está escribiendo. */
@@ -549,5 +567,17 @@ hot?.snapshot?.(() => ({ pac, sel, ext, ruta, rep, gas }));
 const arrancar = d => { if (d?.pac) { ({ pac, sel, ext, ruta } = d); rep = typeof d.rep === "string" ? d.rep : ""; gas = typeof d.gas === "string" ? d.gas : ""; } depurar(); pagina(); };
 if (borr) { if (sinGuardar()) { history.replaceState(null, "", "#nota-" + borr.id); actual = "nota-" + borr.id; aviso("Recuperé cambios sin guardar"); } else dejarEdicion(); }
 hot?.ready ? hot.ready(arrancar) : arrancar(hot?.data);
-if ("serviceWorker" in navigator && !window.claude) navigator.serviceWorker.register("sw.js").catch(() => {});
+/* Versión nueva: se descarga en segundo plano y espera a que la persona toque Actualizar. En un paro no se muestra. */
+if ("serviceWorker" in navigator && !window.claude) {
+  let espera = null, toco = false, luego = null; const sw = navigator.serviceWorker, caja = $("#nueva");
+  const mostrar = w => { if (w) espera = w; caja.hidden = !espera || espera === luego || espera.state === "redundant" || paro.activo() || location.hash === "#paro"; };
+  $("#nueva-si").onclick = () => { const va = () => { toco = true; $("#nueva-si").disabled = true; espera.postMessage("actualizar"); }; caja.hidden = true;
+    rep || gas || Object.keys(pac).length || sinGuardar() ? confirmar("¿Actualizar ahora?", "Se borran los datos del paciente que hayas escrito. Tus notas y favoritos se conservan.", "Actualizar", va, "deshacer") : va(); };
+  $("#nueva-no").onclick = () => { luego = espera; mostrar(); };
+  sw.addEventListener("controllerchange", () => { if (toco) location.reload(); }); addEventListener("hashchange", () => mostrar());
+  sw.register("sw.js").then(r => { const ver = w => w?.addEventListener("statechange", () => { if (w.state === "installed" && sw.controller) mostrar(w); });
+    if (r.waiting && sw.controller) mostrar(r.waiting); ver(r.installing); r.addEventListener("updatefound", () => ver(r.installing));
+    const buscarNueva = () => { if (document.visibilityState === "visible") r.update().then(() => { if (r.waiting && sw.controller) mostrar(r.waiting); }, () => {}); };
+    document.addEventListener("visibilitychange", buscarNueva); setInterval(buscarNueva, 30 * 6e4); }).catch(() => {});
+}
 }

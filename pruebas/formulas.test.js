@@ -179,3 +179,23 @@ test("notas: el buscador entiende sigla y nombre", () => {
   for (const q of ["TEP", "tep", "tromboembolismo pulmonar", "Tromboembolía", "embolia pulmonar", "manejo tep"]) assert.ok(coincide("Manejo de TEP", q), q);
   assert.ok(coincide("Tromboembolismo pulmonar", "TEP")); assert.ok(coincide("Fibrilación auricular", "fa")); assert.ok(!coincide("Estepa", "tep")); assert.ok(!coincide("Familia", "fa")); assert.ok(!coincide("Asma", "tep"));
 });
+test("modo paro: sigue el algoritmo AHA 2025", () => {
+  const { Paro: P } = require("../web/paro.js"), M = 60000, t0 = new Date(2026, 11, 30, 14, 5).getTime(), en = (m, k, x) => [t0 + m * M, k, ...(x === undefined ? [] : [x])], g = (ev, m) => P.guia(P.leer(ev), t0 + m * M).map(x => x[1]);
+  let ev = [en(0, "ini")]; assert.deepEqual(g(ev, 0.5), ["RCP y monitor"]);
+  // No desfibrilable: adrenalina apenas se pueda, luego cada 3 a 5 min
+  const no = [...ev, en(1, "rit", "aesp")]; assert.deepEqual(g(no, 1), ["Adrenalina 1 mg"]);
+  const no2 = [...no, en(1.5, "adr")]; assert.deepEqual(g(no2, 2), ["RCP de calidad"]); assert.deepEqual(g(no2, 3.1), ["Revisa el ritmo"]);
+  const no3 = [...no2, en(3.1, "rit", "asis")]; assert.deepEqual(g(no3, 4), ["RCP de calidad"]); assert.equal(P.guia(P.leer(no3), t0 + 4.6 * M)[0][0], "pronto"); assert.equal(P.guia(P.leer([...no3, en(5, "rit", "asis")]), t0 + 6.6 * M)[0][0], "ya");
+  // Desfibrilable: descarga; adrenalina tras la 2.ª; antiarrítmico tras la 3.ª y segunda dosis tras la 5.ª
+  ev = [en(0, "ini"), en(1, "rit", "fv")]; assert.deepEqual(g(ev, 1), ["Descarga"]);
+  ev.push(en(1.1, "des", 200)); assert.deepEqual(g(ev, 2), ["RCP de calidad"]); assert.deepEqual(g(ev, 2.9), ["Prepara la revisión"]); assert.deepEqual(g(ev, 3.2), ["Revisa el ritmo"]);
+  ev.push(en(3.2, "rit", "fv"), en(3.3, "des", 200)); assert.deepEqual(g(ev, 3.4), ["Adrenalina 1 mg"]);
+  ev.push(en(3.5, "adr"), en(5.4, "rit", "fv"), en(5.5, "des", 0)); assert.deepEqual(g(ev, 5.6), ["Amiodarona 300 mg o lidocaína"]);
+  ev.push(en(5.7, "ami", 300), en(7.6, "rit", "tv"), en(7.7, "des", 200), en(7.8, "adr"), en(9.8, "rit", "fv"), en(9.9, "des", 200)); assert.deepEqual(g(ev, 10), ["Amiodarona 150 mg"]); assert.equal(P.leer(ev).n, 5);
+  ev.push(en(10, "ami", 150), en(10.5, "cau", "hipox"), en(10.6, "cau", "tep"), en(10.7, "cau", "tep"), en(12, "rce")); let s = P.leer(ev); assert.equal(s.fase, "rce"); assert.equal(s.rcp, 720); assert.deepEqual(s.causas, ["hipox"]); assert.deepEqual(P.avisos(s, t0 + 60 * M), []);
+  ev.push(en(20, "rep"), en(22, "rce"), en(30, "pos", "ecg"), en(31, "fin", "rce")); s = P.leer(ev); assert.equal(s.rcp, 840);
+  const r = P.resumen(ev); for (const x of ["Fecha: 30/12/2026", "Inicio: 14:05. Fin: 14:36", "Tiempo de RCP: 14 min 0 s", "Ritmo inicial: FV", "Descargas: 5", "Adrenalina: 2 mg en 2 dosis", "Amiodarona: 450 mg", "revisadas: hipoxia", "Desenlace: recuperó la circulación a las 14:27", "Descarga 3: ___ J", "- ECG de 12 derivaciones"]) assert.ok(r.includes(x), x + "\n" + r); assert.doesNotMatch(r, /undefined|NaN|null|false/);
+  // Avisos: 15 s antes, al cumplir 2 min (se repite cada 20 s) y adrenalina a los 3 y 5 min; nada con descarga pendiente
+  const a = (e, m) => P.avisos(P.leer(e), t0 + m * M).map(x => x[1]); assert.deepEqual(a(no2, 2), []); assert.deepEqual(a(no2, 2.8), ["pronto"]); assert.deepEqual(a(no2, 3.1), ["ritmo"]); assert.deepEqual(a(no2, 4.6), ["ritmo", "adrenalina"]); assert.deepEqual(a([en(0, "ini"), en(0.1, "rit", "fv")], 5), []);
+  assert.equal(new Set([3, 3.4].map(m => P.avisos(P.leer(no2), t0 + m * M)[0][0])).size, 2);
+});
