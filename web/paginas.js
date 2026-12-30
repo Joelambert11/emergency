@@ -25,12 +25,16 @@ function estudios() {
 const estudio = x => `<details class="plegable estudio"><summary><b>${x.n}</b><span class="mut">${x.pregunta}</span><span class="mut"><span class="fallo">${Estudios.VEREDICTO[x.v]}</span> · ${x.anio}</span></summary>
 <p><b>Cómo se hizo:</b> ${coma(x.como)}</p><p><b>Qué encontró:</b> ${coma(x.hallo)}</p><p><b>Para la práctica:</b> ${coma(x.lectura)}</p><p class="mut">${x.cita}</p>
 <p class="enlaces"><a href="https://doi.org/${x.doi}" target="_blank" rel="noopener">Artículo</a><a href="https://pubmed.ncbi.nlm.nih.gov/${x.pmid}/" target="_blank" rel="noopener">PubMed</a></p></details>`;
+const PIE_EST = `<p class="mut credito">Cifras tomadas del resumen de cada artículo en PubMed. Los porcentajes siguen el orden de los grupos. Un estudio no reemplaza la guía.</p>`;
+const temaEst = h => Estudios.TEMAS.find(g => h === "estudios-" + g.id), fichasEst = xs => xs.sort((a, b) => b.anio - a.anio).map(estudio).join("");
+/* Sin búsqueda, un botón por patología; al buscar, los ensayos de todas. */
 function pintarEstudios() {
-  const q = fil.est.trim(), t = partir(q), hay = Estudios.LISTA.filter(x => va(t, x.n, x.tema, x.pregunta, x.como, x.tags, x.anio, Estudios.VEREDICTO[x.v])).sort((a, b) => b.anio - a.anio);
-  $("#est-res").innerHTML = (Estudios.TEMAS.map(g => { const xs = hay.filter(x => x.tema === g); return xs.length ? `<h2>${fino(g)}</h2>${xs.map(estudio).join("")}` : ""; }).join("") || NADA)
-    + (q ? `<p class="pubmed"><a href="${esc(enPubmed(q))}" target="_blank" rel="noopener">Buscar «${esc(q)}» en PubMed</a></p>` : "")
-    + `<p class="mut credito">Cifras tomadas del resumen de cada artículo en PubMed. Los porcentajes siguen el orden de los grupos. Un estudio no reemplaza la guía.</p>`;
+  const q = fil.est.trim(), t = partir(q), nombres = x => Estudios.TEMAS.filter(g => x.temas.includes(g.id)).map(g => g.n);
+  $("#est-res").innerHTML = !t.length ? `<h2>Patologías</h2>${A.rejilla(Estudios.TEMAS.map(g => ({ h: "estudios-" + g.id, ic: g.ic, n: g.n })))}`
+    : (fichasEst(Estudios.LISTA.filter(x => va(t, x.n, ...nombres(x), x.pregunta, x.como, x.tags, x.anio, Estudios.VEREDICTO[x.v]))) || NADA)
+      + `<p class="pubmed"><a href="${esc(enPubmed(q))}" target="_blank" rel="noopener">Buscar «${esc(q)}» en PubMed</a></p>` + PIE_EST;
 }
+function patologia(g) { titulo(g.n, true, g.ic); V.innerHTML = fichasEst(Estudios.LISTA.filter(x => x.temas.includes(g.id))) + PIE_EST; }
 
 /* ---------- ECG ---------- */
 const uno = h => Ecg.LISTA.find(x => h === "ecg-" + x.id), foto = (x, i, pie = true) => `<img src="ecg/${x.img[i][0]}.webp" alt="${pie ? "ECG: " + esc(x.img[i][1]) : ""}" loading="lazy">`;
@@ -113,7 +117,7 @@ function pasar() {
 
 /* ---------- Enlace con app.js ---------- */
 const PAGINAS = { estudios, ecg: galeria, dosis, renal, antibioticos }, REPINTA = { dosis: pintarDosis, renal: pintarRenal, antibioticos: pintarFoco }, aqui = () => location.hash.slice(1);
-const pintar = h => { const x = uno(h), f = Object.hasOwn(PAGINAS, h) && PAGINAS[h]; if (x) ecg(x); else if (f) f(); else return false; return true; };
+const pintar = h => { const g = temaEst(h); if (g) { patologia(g); return true; } const x = uno(h), f = Object.hasOwn(PAGINAS, h) && PAGINAS[h]; if (x) ecg(x); else if (f) f(); else return false; return true; };
 const volver = h => (h === "ecg" ? (A.antes === "inicio" ? A.antes : "paraclinica") : uno(h) ? (A.antes === "inicio" ? A.antes : "ecg") : Object.hasOwn(REPINTA, h) ? (A.antes === "inicio" || A.antes === "reportador" || uno(A.antes) ? A.antes : "farmacologia") : "");
 /* Resultados para los buscadores: en Scores, solo ECG; en el Vademécum, solo medicamentos. */
 function hallar(t, donde) {

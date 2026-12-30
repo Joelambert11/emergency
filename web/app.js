@@ -106,7 +106,7 @@ if (fav.includes("gasesav") || anot.gasesav) { unirGases(); guardar("fav", fav);
 /* La calculadora única de infusiones pasó a un goteo por fármaco. */
 if (fav.includes("infusion") || anot.infusion) { fav = [...new Set(fav.map(id => id === "infusion" ? "g-norepinefrina" : id))]; if (anot.infusion) { const { infusion, ...o } = anot; anot = { ...o, "g-norepinefrina": [o["g-norepinefrina"], infusion].filter(Boolean).join("\n\n") }; } guardar("fav", fav); guardar("anot", anot); }
 /* Vista de las pestañas: A, tarjetas compactas; B, lista. La elige cada persona con el botón junto a Ideas. xs = [{ h: enlace, ic: ícono, n: nombre, k: número de herramientas, d: destacada, ancha }] */
-const cortes = n => n.replace("Dexmedetomidina", "Dexmede&shy;tomidina").replace("ecocardiografía", "ecocardio&shy;grafía");
+const cortes = n => n.replace("Dexmedetomidina", "Dexmede&shy;tomidina").replace("ecocardiografía", "ecocardio&shy;grafía").replace("craneoencefálico", "craneo&shy;encefálico").replace("Tromboembolismo", "Trombo&shy;embolismo");
 /* Cada pestaña recuerda su propia vista; "vista" es la general de antes y sirve de punto de partida. */
 const pesta = () => location.hash.slice(1) || "inicio", enLista = () => (apar.vistas?.[pesta()] ?? apar.vista) === "b";
 const rejilla = xs => { const b = enLista(); return `<div class="sis${b ? " enlista" : ""}">${xs.map(x => `<a href="#${x.h}" class="${x.d ? "destacada " : ""}${x.d && !x.media || x.ancha ? "ancha" : ""}">${icono(x.ic)}<b>${cortes(x.n)}</b>${x.k && (b || x.ancha) ? `<span>${x.k}${b ? "" : " herramientas"}</span>` : ""}</a>`).join("")}</div>`; };
@@ -498,9 +498,10 @@ function pagina() {
   else inicio();
   document.body.classList.toggle("en-paro", h === "paro"); paro.vigilia();
   V.querySelectorAll("h2:not(:has(*))").forEach(e => { e.innerHTML = fino(e.textContent); });
-  const vs = $("#vista-sis"); vs.hidden = !V.querySelector(".sis"); vs.innerHTML = linea(enLista() ? "cuadros" : "renglones");
+  const vs = $("#vista-sis"); vs.hidden = !V.querySelector(".sis") || h === "estudios"; // ahí no cabe junto a la flecha
+  vs.innerHTML = linea(enLista() ? "cuadros" : "renglones");
   for (const k of ["ajustes", "ideas", "estudios"]) $("#" + k).toggleAttribute("aria-current", h === k);
-  const act = /^(ajustes|ideas|estudios)$/.test(h) ? "" : /^proc/.test(h) ? "procedimientos" : /^(farmacologia|antidotos|oftalmologia|dosis$|renal$|antibioticos)/.test(h) || c && esMed(c) ? "farmacologia" : h === "reportador" || h === "paraclinica" ? h : /^ecg(-|$)/.test(h) || h === "sis-" + EN_PARA || c && antes === "sis-" + EN_PARA || c?.para && antes !== "inicio" && !/^sis-|^favoritos/.test(antes) ? "paraclinica" : /^(nota|libreta|papelera)/.test(h) ? "notas" : "inicio";
+  const act = /^(ajustes$|ideas$|estudios(-|$))/.test(h) ? "" : /^proc/.test(h) ? "procedimientos" : /^(farmacologia|antidotos|oftalmologia|dosis$|renal$|antibioticos)/.test(h) || c && esMed(c) ? "farmacologia" : h === "reportador" || h === "paraclinica" ? h : /^ecg(-|$)/.test(h) || h === "sis-" + EN_PARA || c && antes === "sis-" + EN_PARA || c?.para && antes !== "inicio" && !/^sis-|^favoritos/.test(antes) ? "paraclinica" : /^(nota|libreta|papelera)/.test(h) ? "notas" : "inicio";
   if (document.activeElement?.closest("header")) document.activeElement.blur(); // sin círculo sobre el ícono tocado
   document.querySelectorAll("nav a").forEach(a => a.hash === "#" + act ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   scrollTo(0, 0);
@@ -526,6 +527,7 @@ document.addEventListener("click", ev => {
   else if (b.id === "marca") { if (location.hash === "#inicio") pagina(); else location.hash = "inicio"; }
   else if (b.id === "estudios") { if (location.hash !== "#estudios") location.hash = "estudios"; }
   else if (b.id === "ideas") { if (location.hash !== "#ideas") location.hash = "ideas"; }
+  else if (b.id === "volver" && location.hash.startsWith("#estudios-")) location.hash = "estudios";
   else if (b.id === "volver" && /^#(ajustes|ideas|estudios)$/.test(location.hash)) location.hash = origen || "inicio";
   else if (d.idea || d.doc || /^(idea|doc)-/.test(b.id)) tocarIdeas(b, d);
   else if (b.id === "plantilla") { copiar(HISTORIA); b.classList.remove("tocado"); void b.offsetWidth; b.classList.add("tocado"); clearTimeout(b.luego); b.luego = setTimeout(() => b.classList.remove("tocado"), 780); } // parpadea en rojo
@@ -631,18 +633,18 @@ document.addEventListener("toggle", ev => { const a = ev.target.dataset?.ant; if
   abiertos = ev.target.open ? [...abiertos, g] : abiertos.filter(x => x !== g); guardar("notas-abiertas", abiertos); }, true);
 /* Al terminar de escribir el título se completa con nombre y sigla. */
 const completarTitulos = () => { let hubo = false; notas = notas.map(n => { const t = tituloCompleto(n.t); if (t === n.t) return n; hubo = true; return { ...n, t }; }); if (hubo) persistir("notas", notas); };
-let antes = "", actual = location.hash.slice(1), origen = /^(ajustes|ideas|estudios)$/.test(actual) ? "" : actual;
+let antes = "", actual = location.hash.slice(1), origen = /^(ajustes$|ideas$|estudios(-|$))/.test(actual) ? "" : actual;
 addEventListener("hashchange", () => {
   if (location.hash.startsWith("#cargar=")) { location.replace("#notas"); return; }
   /* Salir de una nota con cambios sin guardar: se vuelve a ella y se pregunta. */
   if (borr && actual === "nota-" + borr.id && location.hash !== "#" + actual && location.hash !== "#paro") { if (sinGuardar()) { const va = location.hash; history.replaceState(null, "", "#" + actual); if (document.querySelector("dialog[open]")) return;
     confirmar("Tienes cambios sin guardar", "¿Qué hacemos con ellos?", "Guardar", () => { if (guardarNota()) location.hash = va; }, "libreta", ["Descartar", () => { dejarEdicion(); location.hash = va; }]); return; } dejarEdicion(); }
-  antes = actual; actual = location.hash.slice(1); if (!/^(ajustes|ideas|estudios)$/.test(actual)) origen = actual; completarTitulos(); pagina(); });
+  antes = actual; actual = location.hash.slice(1); if (!/^(ajustes$|ideas$|estudios(-|$))/.test(actual)) origen = actual; completarTitulos(); pagina(); });
 document.addEventListener("submit", async ev => { ev.preventDefault(); const f = ev.target, b = f.querySelector("button:not([type])"), e = f.querySelector(".error"); e.textContent = "";
   if (f.id === "f-entrar") { b.disabled = true; const mal = await cuentas.entrar($("#c-usuario").value, $("#c-clave").value); b.disabled = false; e.textContent = mal; if (!mal) { pagina(); aviso("Entraste a tu cuenta"); } }
   else if (f.id === "f-clave") { if ($("#c-nueva").value !== $("#c-repite").value) { e.textContent = "Las contraseñas no coinciden."; return; }
     b.disabled = true; const mal = await cuentas.cambiarClave($("#c-nueva").value); b.disabled = false; e.textContent = mal; if (!mal) { f.reset(); aviso("Contraseña cambiada"); } } });
-const Paginas = PantallaPaginas({ $, V, esc, coma, norm, titulo, fuentes, linea, icono, fino, campo, datosExtra, pintarReporte, get pac() { return pac; }, get sel() { return sel; }, get ext() { return ext; }, get rep() { return rep; }, get antes() { return antes; } });
+const Paginas = PantallaPaginas({ rejilla, $, V, esc, coma, norm, titulo, fuentes, linea, icono, fino, campo, datosExtra, pintarReporte, get pac() { return pac; }, get sel() { return sel; }, get ext() { return ext; }, get rep() { return rep; }, get antes() { return antes; } });
 const paro = PantallaParo({ $, V, guardar, cargar, quitar: k => { try { localStorage.removeItem("urg-" + k); } catch { /* nada que quitar */ } }, copiar, mayusculas, confirmar, aviso, linea, titulo, fuentes, icono, peso: () => leer(pac.peso, CAMPOS.peso[2], CAMPOS.peso[3]) });
 if (paro.activo()) { history.replaceState(null, "", "#paro"); actual = "paro"; }
 /* Lo que cambió otra pestaña u otro dispositivo se vuelve a leer del almacenamiento. */

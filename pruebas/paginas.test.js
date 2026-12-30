@@ -47,7 +47,7 @@ test("furosemida: FRI, cortes y dosis de la prueba", () => {
   assert.deepEqual(dosis({}, { peso: "80" }), ["80 mg", "120 mg", "20 mg", "40 mg"]); assert.deepEqual(dosis({ lra: "Sí", previa: "Sí" }, { peso: "80" }), ["120 mg"]); limpio(JSON.stringify(f({}).filas));
 });
 test("estudios: completos, sin repetir y con enlace", () => {
-  const E = require("../web/estudios.js"); assert.ok(E.LISTA.length > 50);
-  for (const x of E.LISTA) { assert.ok(E.TEMAS.includes(x.tema) && E.VEREDICTO[x.v], x.n); assert.match(x.doi, /^10\.\d+\//); assert.match(x.pmid, /^\d+$/); assert.match(x.cita, new RegExp(` ${x.anio};\\d+:`)); for (const k of ["pregunta", "como", "hallo", "lectura"]) assert.ok(x[k].length > 10, x.n); limpio(JSON.stringify(x)); }
+  const E = require("../web/estudios.js"); assert.ok(E.LISTA.length > 50); assert.ok(E.TEMAS.every((g, i, a) => E.LISTA.some(x => x.temas.includes(g.id)) && (!i || a[i - 1].n.localeCompare(g.n, "es") < 0)));
+  for (const x of E.LISTA) { assert.ok(x.temas.length && x.temas.every(t => E.TEMAS.some(g => g.id === t)) && E.VEREDICTO[x.v], x.n); assert.match(x.doi, /^10\.\d+\//); assert.match(x.pmid, /^\d+$/); assert.match(x.cita, new RegExp(` ${x.anio};\\d+:`)); for (const k of ["pregunta", "como", "hallo", "lectura"]) assert.ok(x[k].length > 10, x.n); limpio(JSON.stringify(x)); }
   for (const k of ["n", "doi", "pmid"]) assert.equal(new Set(E.LISTA.map(x => x[k])).size, E.LISTA.length);
 });
