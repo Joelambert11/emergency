@@ -3,7 +3,7 @@
 const PantallaPaginas = A => {
 const { $, V, esc, coma, norm, titulo, fuentes, linea, icono, fino, campo, datosExtra, pintarReporte } = A;
 let fil, foco, ren, dos, hecha;
-const nuevo = () => { fil = { ecg: "", renal: "", dosis: "" }; foco = { id: "neumonia", caso: {}, alergia: "no", samr: false, pseudo: false }; ren = { hd: false, cl: "" }; dos = []; hecha = null; };
+const nuevo = () => { fil = { ecg: "", renal: "", dosis: "", est: fil?.est ?? "" }; foco = { id: "neumonia", caso: {}, alergia: "no", samr: false, pseudo: false }; ren = { hd: false, cl: "" }; dos = []; hecha = null; };
 nuevo();
 const VADE = [{ h: "dosis", ic: "gota", n: "Dosis por peso", d: true, media: true }, { h: "renal", ic: "renal", n: "Ajuste renal", d: true, media: true }, { h: "antibioticos", ic: "infectologia", n: "Antibióticos por foco", d: true }];
 const va = (t, ...x) => { const s = norm(x.join(" ")); return t.every(w => s.includes(w)); }, partir = q => norm(q).split(/\s+/).filter(Boolean);
@@ -15,6 +15,22 @@ const marca = (id, txt, v) => `<label class="check"><input type="checkbox" id="$
 /* Mismo botón de las calculadoras: borra todo lo del paciente, también foco, alergia y riesgos. */
 const LIMPIAR = `<div class="acc centro"><button data-nuevo="1">Limpiar datos (otro paciente)</button></div>`;
 const NADA = `<p class="mut">Sin resultados.</p>`;
+
+/* ---------- Estudios y ensayos ---------- */
+const enPubmed = q => "https://pubmed.ncbi.nlm.nih.gov/?term=" + encodeURIComponent(q);
+function estudios() {
+  titulo("Estudios y ensayos", true, "lupa");
+  V.innerHTML = `${busca("est-q", "Buscar: sepsis, ketamina, TEP…", fil.est)}<div id="est-res"></div>`; pintarEstudios();
+}
+const estudio = x => `<details class="plegable estudio"><summary><b>${x.n}</b><span class="mut">${x.pregunta}</span><span class="mut"><span class="fallo">${Estudios.VEREDICTO[x.v]}</span> · ${x.anio}</span></summary>
+<p><b>Cómo se hizo:</b> ${coma(x.como)}</p><p><b>Qué encontró:</b> ${coma(x.hallo)}</p><p><b>Para la práctica:</b> ${coma(x.lectura)}</p><p class="mut">${x.cita}</p>
+<p class="enlaces"><a href="https://doi.org/${x.doi}" target="_blank" rel="noopener">Artículo</a><a href="https://pubmed.ncbi.nlm.nih.gov/${x.pmid}/" target="_blank" rel="noopener">PubMed</a></p></details>`;
+function pintarEstudios() {
+  const q = fil.est.trim(), t = partir(q), hay = Estudios.LISTA.filter(x => va(t, x.n, x.tema, x.pregunta, x.como, x.tags, x.anio, Estudios.VEREDICTO[x.v])).sort((a, b) => b.anio - a.anio);
+  $("#est-res").innerHTML = (Estudios.TEMAS.map(g => { const xs = hay.filter(x => x.tema === g); return xs.length ? `<h2>${fino(g)}</h2>${xs.map(estudio).join("")}` : ""; }).join("") || NADA)
+    + (q ? `<p class="pubmed"><a href="${esc(enPubmed(q))}" target="_blank" rel="noopener">Buscar «${esc(q)}» en PubMed</a></p>` : "")
+    + `<p class="mut credito">Cifras tomadas del resumen de cada artículo en PubMed. Los porcentajes siguen el orden de los grupos. Un estudio no reemplaza la guía.</p>`;
+}
 
 /* ---------- ECG ---------- */
 const uno = h => Ecg.LISTA.find(x => h === "ecg-" + x.id), foto = (x, i, pie = true) => `<img src="ecg/${x.img[i][0]}.webp" alt="${pie ? "ECG: " + esc(x.img[i][1]) : ""}" loading="lazy">`;
@@ -96,7 +112,7 @@ function pasar() {
 }
 
 /* ---------- Enlace con app.js ---------- */
-const PAGINAS = { ecg: galeria, dosis, renal, antibioticos }, REPINTA = { dosis: pintarDosis, renal: pintarRenal, antibioticos: pintarFoco }, aqui = () => location.hash.slice(1);
+const PAGINAS = { estudios, ecg: galeria, dosis, renal, antibioticos }, REPINTA = { dosis: pintarDosis, renal: pintarRenal, antibioticos: pintarFoco }, aqui = () => location.hash.slice(1);
 const pintar = h => { const x = uno(h), f = Object.hasOwn(PAGINAS, h) && PAGINAS[h]; if (x) ecg(x); else if (f) f(); else return false; return true; };
 const volver = h => (h === "ecg" ? (A.antes === "inicio" ? A.antes : "paraclinica") : uno(h) ? (A.antes === "inicio" ? A.antes : "ecg") : Object.hasOwn(REPINTA, h) ? (A.antes === "inicio" || A.antes === "reportador" || uno(A.antes) ? A.antes : "farmacologia") : "");
 /* Resultados para los buscadores: en Scores, solo ECG; en el Vademécum, solo medicamentos. */
@@ -109,7 +125,7 @@ function hallar(t, donde) {
   } else { if (va(t, "ecg electrocardiograma ekg de alto riesgo")) xs.push(f("ecg", "corazon", "ECG de alto riesgo", `${Ecg.LISTA.length} patrones con imagen`)); else for (const x of Ecg.LISTA.filter(x => va(t, x.n, x.sub, x.tags, "ecg electrocardiograma"))) xs.push(f("ecg-" + x.id, "corazon", x.n, "ECG: " + x.sub)); }
   return xs.length ? `<div class="lista para">${xs.join("")}</div>` : "";
 }
-const CAJAS = { "ecg-q": ["ecg", pintarGaleria], "dosis-q": ["dosis", pintarDosis], "ren-q": ["renal", pintarRenal] };
+const CAJAS = { "est-q": ["est", pintarEstudios], "ecg-q": ["ecg", pintarGaleria], "dosis-q": ["dosis", pintarDosis], "ren-q": ["renal", pintarRenal] };
 function escribir(e) {
   const h = aqui(), re = Object.hasOwn(REPINTA, h) && REPINTA[h];
   if (CAJAS[e.id]) { fil[CAJAS[e.id][0]] = e.value; CAJAS[e.id][1](); return true; } if (!re) return false;
