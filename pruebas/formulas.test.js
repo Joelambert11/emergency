@@ -127,12 +127,12 @@ test("reportador: cualquier examen, aunque no esté en la lista", () => {
   assert.match(rep(D28 + "MICROBIOLOGIA\n** UROCULTIVO\n>Resultado:\nMicroorganismo   ESCHERICHIA COLI\nAMPICILINA   >=32   Resistente\n>Unidades:\n"), /Urocultivo: Microorganismo: Escherichia coli\. Antibiograma: Ampicilina >=32 resistente/);
 });
 test("reportador: gases sin inventar relaciones", () => {
-  assert.equal(rep(dia + "Gases venosos\npH 7.30\npO2 40\nFiO2 0.4"), dia + "Gases: Venoso, pH: 7.3, PO2: 40 (FiO2 40%)");
+  assert.equal(rep(dia + "Gases venosos\npH 7.30\npO2 40\nFiO2 0.4"), dia + "Gases: Venoso, pH: 7.30, PO2: 40 (FiO2 40%)");
   const r = reporteDe(dia + "pH 7.30\npO2 60\nFiO2 40", false); assert.doesNotMatch(r.texto, /PaO2/); assert.equal(r.avisos.length, 1);
 });
 test("reportador: imágenes en su sección, sin técnica ni firma", () => {
   assert.equal(rep("TOMOGRAFIA DE CRANEO SIMPLE\nFecha: 19/12/2026\nInformación clínica: cefalea.\nTécnica: cortes axiales.\nHALLAZGOS:\nNo hay hemorragia.\nLínea media centrada\nCONCLUSIÓN: Estudio normal.\nJuan Perez\nMédico radiólogo\nRM 123456"), "IMAGEN\n> 19/12/2026:\nTomografía de cráneo simple: No hay hemorragia. Línea media centrada. Conclusión: Estudio normal.");
-  assert.equal(rep(dia + "RX DE TORAX: CONSOLIDACION BASAL.\nHb 8\nEKG: RITMO SINUSAL."), dia + "Hemograma: Hb 8\n\nOTROS ESTUDIOS\n" + dia + "Electrocardiograma: Ritmo sinusal.\n\nIMAGEN\n" + dia + "Radiografía de tórax: Consolidacion basal.");
+  assert.equal(rep(dia + "RX DE TORAX: CONSOLIDACION BASAL.\nHb 8\nEKG: RITMO SINUSAL."), dia + "Hemograma: Hb 8\n\nOTROS ESTUDIOS\n" + dia + "Electrocardiograma: Ritmo sinusal.\n\nIMAGEN\n" + dia + "Radiografía de tórax: Consolidación basal.");
   assert.equal(rep("NÓDULO DE 8 MM EN LID, 35 UH. SIN TEP."), "Nódulo de 8 mm en LID, 35 UH. Sin TEP."); assert.equal(reporteDe("Nódulo de 5 mm", true).texto, "NÓDULO DE 5 MM");
 });
 test("reportador: lo que sigue a la firma no entra en la imagen", () => {
@@ -241,7 +241,7 @@ test("reportador: Fecha de reporte y Especialidad no salen en las imágenes", ()
   for (const t of [cab + "TAC DE TORAX\n" + h, "TAC DE TORAX\n" + cab + h, "TAC DE TORAX\n" + h + cab, "TAC DE TORAX\nHALLAZGOS:\nSin derrame pleural.\n" + cab + "CONCLUSION: Normal.", "TAC DE TORAX\nFecha de reporte: | 2026/12/30, Especialidad: | Radiologia E Imagenes Diagnosticas\n" + h]) {
     const r = reporteDe(t, false); assert.equal(r.texto, "IMAGEN\n> 30/12/2026:\n" + fin); assert.deepEqual(r.dudas, []); assert.match(r.avisos[0], /fecha del reporte/); assert.equal(reporteDe(sinIdentidad(t), false).texto, r.texto); }
   assert.equal(reporteDe("TAC DE TORAX\nFecha: 29/12/2026\n" + cab + h, false).texto, "IMAGEN\n> 29/12/2026:\n" + fin); // manda la del estudio
-  assert.equal(reporteDe(cab + "RADIOGRAFIA DE TORAX\nSin derrame.\n" + cab.replace("12/30", "12/28") + "TAC DE CRANEO\nNormal.", false).texto, "IMAGEN\n> 28/12/2026:\nTomografía axial computada de cráneo: Normal.\n> 30/12/2026:\nRadiografía de tórax: Sin derrame.");
+  assert.equal(reporteDe(cab + "RADIOGRAFIA DE TORAX\nSin derrame.\n" + cab.replace("12/30", "12/28") + "TAC DE CRANEO\nNormal.", false).texto, "IMAGEN\n> 28/12/2026:\nTomografía axial computada de cráneo: Normal.\n\n> 30/12/2026:\nRadiografía de tórax: Sin derrame.");
 });
 
 test("reportador: formato del 30/12/2026", () => {

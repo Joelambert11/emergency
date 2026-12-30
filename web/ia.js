@@ -86,7 +86,7 @@ function PantallaIA({ $, V, esc, linea, titulo, aviso, pintarReporte, confirmar,
     let r = null, d = null, caido = false;
     try { r = await fetch("/api/reportar", { method: "POST", headers: { "Content-Type": "text/plain" }, body: sinIdentidad(de) }); d = await r.json(); } catch { caido = !r; }
     if (armando !== mia) return; armando = "";
-    if (r?.ok && d?.texto) { inf = { de, texto: pulirIA(d.texto), cortado: !!d.cortado }; visto = false; if (de !== txt) fallo = "Cambiaste el texto mientras la IA trabajaba. Toca de nuevo."; }
+    if (r?.ok && d?.texto) { inf = { de, texto: pulirIA(d.texto, reporteDe(de, false).texto), cortado: !!d.cortado }; visto = false; if (de !== txt) fallo = "Cambiaste el texto mientras la IA trabajaba. Toca de nuevo."; }
     else fallo = caido ? "No hay conexión. Abajo tienes el reporte sin IA." : d?.error === "grande" ? ERRORES.grandeTexto : d?.error === "sin-resultados" ? "La IA no encontró resultados en el texto." : ERRORES[d?.error] ?? "La IA no respondió. Intenta de nuevo; abajo tienes el reporte sin IA.";
     if (aqui()) { pintarReporte(); $("#rep-res").scrollIntoView({ block: "start" }); }
   }

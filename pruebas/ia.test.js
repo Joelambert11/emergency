@@ -55,9 +55,20 @@ test("IA: el reporte usa el formato acordado y trata el texto como datos", async
   assert.equal((await pedir(env, { ruta: "/api/reportar", cuerpo: " " })).status, 400); assert.equal((await pedir(env, { ruta: "/api/reportar", cuerpo: "a".repeat(60001) })).status, 413);
 });
 test("IA: pulir solo toca la forma", () => {
-  assert.equal(require("../web/reportes.js").pulirIA("coagulación: TP: 14.4\nEtanol: < 10\npH: 7.3\nIMAGEN\n> 28/12/2026:\nTAC de tórax: nódulo de 8.5 mm. sin derrame. Conclusión: normal."), "TP: 14.4\nEtanol: Menor a 10\npH: 7.3\nIMAGEN\n> 28/12/2026:\nTAC de tórax: Nódulo de 8.5 mm. Sin derrame. Conclusión: Normal.");
+  assert.equal(require("../web/reportes.js").pulirIA("coagulación: TP: 14.4\nEtanol: < 10\npH: 7.3\nIMAGEN\n> 28/12/2026:\nTAC de tórax: nódulo de 8.5 mm. sin derrame. Conclusión: normal."), "TP: 14.4\nEtanol: Menor a 10\npH: 7.3\n\nIMAGEN\n> 28/12/2026:\nTAC de tórax: Nódulo de 8.5 mm. Sin derrame. Conclusión: Normal.");
 });
 test("IA: una droga inventada se señala", () => {
   const { compararReportes: c } = require("../web/reportes.js"), a = "> 28/12/2026:\nTamizaje de drogas de abuso: MDMA: Detectable";
   assert.deepEqual(c(a, a + ", Fentanilo (FYL): No detectable", "MDMA DETECTABLE").cualis, ["Fentanilo (FYL): No detectable"]);
+});
+test("IA: la app corrige orden, ortografía, decimales de gases y espacio entre imágenes", () => {
+  const { pulirIA, compararReportes, reporteDe } = require("../web/reportes.js"), b = (n, v) => `** ${n}\n>Resultado: ${v}\n>Unidades: \n>Valores de Ref.: \n-----\n`;
+  const o = "Nota 1  Fecha: 30/12/2026\nEstudio: GASES ARTERIALES\n" + b("PH", "7.250") + b("PO2", "60.0") + b("PCO2", "52.0") + b("HCO3 ARTERIAL (C)", "22.0") + b("FIO2", "50.0") + "Estudio: COPROSCOPICO\n" + b("CONSISTENCIA", "LIQUIDA") + b("PARASITOS INTESTINALES", "NO SE OBSERVAN PARASITOS EN LA MUETRA");
+  const bien = "> 30/12/2026:\nCoproscópico: Consistencia: Líquida, Parásitos intestinales: No se observan parásitos en la muestra\nGases: Arterial, pH: 7.250, PO2: 60.0, PCO2: 52.0, HCO3: 22.0, PaO2/FiO2: 120 (FiO2 50%)", r = reporteDe(o, false).texto;
+  assert.equal(r, bien);
+  const x = pulirIA("> 30/12/2026:\nGases: Arterial, pH: 7.25, PO2: 60, PCO2: 52, HCO3: 22, PaO2/FiO2: 120 (FiO2 50%)\nCoproscópico: Consistencia: Liquida, Parasitos intestinales: No se observan parasitos en la muetra", r);
+  assert.equal(x, bien); assert.deepEqual(compararReportes(r, x, o), { cualis: [], nuevos: [], soloIA: [], faltan: [], lectura: null });
+  assert.match(pulirIA("> 30/12/2026:\nGases: Arterial, pH: 7.35", r), /7\.35$/); // un valor distinto no se tapa: lo señala el panel
+  assert.equal(pulirIA("IMAGEN\n> 29/12/2026:\nRadiografía de tórax: Normal.\n> 30/12/2026:\nEcografía renal: Normal.\nTomografía de cráneo: Normal."), "IMAGEN\n> 29/12/2026:\nRadiografía de tórax: Normal.\n\n> 30/12/2026:\nEcografía renal: Normal.\n\nTomografía de cráneo: Normal.");
+  assert.equal(pulirIA("> 30/12/2026:\nUrocultivo: Escherichia coli\nsensible a gentamicina\nBUN: 14"), "> 30/12/2026:\nBUN: 14\nUrocultivo: Escherichia coli\nsensible a gentamicina");
 });

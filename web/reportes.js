@@ -118,8 +118,13 @@ function contexto(t) {
 }
 const dia = f => { const x = f.split(/[\/-]/), a = x[0].length === 4 ? x : x.reverse(); return `${a[2].padStart(2, "0")}/${a[1].padStart(2, "0")}/${a[0].length === 2 ? "20" + a[0] : a[0]}`; };
 const clave = f => f.split("/").reverse().join("");
-const TILDES = Object.fromEntries("tórax cráneo tomografía radiografía ecografía resonancia magnética angiografía periférica diagnóstico clínica cefalorraquídeo líquido ascítico pericárdico hematíes leucocitos café análisis raquídeo orofaríngeo sanguíneo columna lumbosacra médula ósea citometría búsqueda parásitos neutrófilos linfocitos eosinófilos anticuerpos antígeno ácido proteínas úrico fósforo índice relación péptido límpido".split(" ").map(w => [plano(w), w]));
-const tildar = t => t.replace(/\p{L}+/gu, w => { const y = TILDES[w.toLowerCase()]; return y ? (w[0] === w[0].toUpperCase() ? y[0].toUpperCase() + y.slice(1) : y) : w; });
+const TILDES = (() => { const m = {}, pon = w => { m[plano(w)] = w; };
+  for (const w of "tórax neumotórax hemotórax hidrotórax cráneo vértebra vía cálculo microcálculo nódulo micronódulo hígado páncreas riñón pulmón corazón útero uréter uréteres vesícula válvula aurícula ventrículo tráquea esófago estómago apéndice ápice vértice lóbulo fémur húmero rótula clavícula escápula músculo tendón cordón médula ángulo diámetro índice límite área línea imágenes volúmenes patrón región opinión unión depósito parásito célula glóbulo hematíes leucocitos análisis proteína albúmina antígeno anticuerpos péptido dímero fósforo método número código día todavía mayoría más después también además según así través ningún algún común detrás parénquima epiplón íleon diástasis sínfisis epífisis metáfisis diáfisis cúpula árbol cáncer relación diagnóstico neutrófilo eosinófilo basófilo linfocitos columna lumbosacra búsqueda angiografía resonancia magnética orofaríngeo cefalorraquídeo raquídeo café espécimen especímenes estándar múltiple múltiples fácil difícil débil útil estéril fértil móvil inmóvil táctil raíces edema".split(" ")) { pon(w); if (/[aeo]$/.test(w)) pon(w + "s"); }
+  for (const w of "torácico hepático intrahepático extrahepático pancreático peripancreático aórtico gástrico prostático linfático diafragmático mediastínico pélvico crónico quístico esplénico encefálico craneoencefálico isquémico hemorrágico ecogénico hiperecogénico hipoecogénico sólido líquido óseo cutáneo subcutáneo clínico específico inespecífico quirúrgico posquirúrgico postquirúrgico radiológico patológico fisiológico ecográfico tomográfico neoplásico metastásico trombótico embólico tromboembólico aterosclerótico cálcico osteofítico escoliótico lítico blástico esclerótico necrótico séptico alérgico neurológico urológico ginecológico mesentérico mínimo máximo único simétrico asimétrico homogéneo heterogéneo espontáneo aéreo hidroaéreo atípico típico básico ácido úrico láctico cítrico ascórbico fólico tricíclico péptico genético químico bioquímico microbiológico bacteriológico límpido fétido cetónico linfocítico megaloblástico hipocrómico normocrómico microcítico macrocítico normocítico hemolítico ictérico lipémico coproscópico microscópico macroscópico físico orgánico traumático postraumático diastólico sistólico tricuspídeo hipocinético acinético discinético crítico médico ascítico pericárdico periférico sanguíneo amniótico cefálico podálico barbitúrico rígido céntrico excéntrico hídrico atmosférico neumónico bronquítico oncológico hematológico anatómico artrósico".split(" ")) for (const f of ["o", "a", "os", "as"]) pon(w.slice(0, -1) + f);
+  return Object.assign(m, { muetra: "muestra", muetras: "muestras", negatvo: "negativo", negtivo: "negativo", postivo: "positivo", positvo: "positivo", escazo: "escaso", escaza: "escasa", escazos: "escasos", escazas: "escasas", abundates: "abundantes", leucositos: "leucocitos", linfositos: "linfocitos", vacterias: "bacterias", epitaliales: "epiteliales", amarilo: "amarillo", obserba: "observa", obserban: "observan", hemolisada: "hemolizada", coagulda: "coagulada", tamano: "tamaño", pequeno: "pequeño", pequena: "pequeña", pequenos: "pequeños", pequenas: "pequeñas", rinones: "riñones", "riñon": "riñón" }); })();
+/* Tildes que faltan y errores de digitación evidentes del sistema. Solo palabras sin otro sentido posible; el resto queda como venía. */
+const tildar = t => t.replace(/\p{L}+/gu, w => { const l = w.toLowerCase(), y = TILDES[l] ?? (/[csx]ion$/.test(l) && l.length > 4 ? l.slice(0, -2) + "ón" : /(?:fragmatic|costofrenic)[oa]s?$/.test(l) ? l.replace(/(at|en)ic([oa]s?)$/, (_, x, y) => (x === "at" ? "át" : "én") + "ic" + y) : /(?:grafia|logia|patia|tomia|metria)s?$/.test(l) ? l.replace(/ia(s?)$/, "ía$1") : null);
+  return !y ? w : w.length > 1 && w === w.toUpperCase() ? y.toUpperCase() : w[0] !== w[0].toLowerCase() ? y[0].toUpperCase() + y.slice(1) : y; });
 /* Nombre de un examen fuera de la lista: las siglas cortas y los números romanos quedan en mayúscula. */
 const nombreDe = n => tildar(frase(n)).replace(/[\s.:]+$/, "").split(" ").map((w, i) => { const o = n.replace(/ \| /g, " ").trim().split(" ")[i] ?? ""; return i < 30 && /^\(?\p{Lu}{1,3}\)?$|^\(?[IVX]+\)?$/u.test(o) && !/^(?:de|del|la|las|el|los|en|por|con|y|a|e|para|sin|gap)$/i.test(o) ? o : w; }).join(" ");
 const frase = t => { const x = t.replace(/ \| /g, " ").trim(), y = minusculas(x, true); return y === x && /^\p{Lu}{5,}$/u.test(x) && !SIGLAS.has(x) ? x[0] + x.slice(1).toLowerCase() : y; };
@@ -133,11 +138,11 @@ const DROGAS = [["Amfetamina (AMP)", /\(amp\)|^a[mn]fetaminas?$/], ["Morfina (MO
 const tamizaje = (xs, avisos) => { const de = x => DROGAS.findIndex(([, r]) => r.test(plano(x.n).trim())), k = xs.map(x => ({ ...x, i: de(x) })).map(x => (x.i < 0 ? { ...x, i: 99 } : { ...x, n: DROGAS[x.i][0] })), falta = DROGAS.filter((_, i) => !k.some(x => x.i === i)).map(([n]) => n);
   if (falta.length && falta.length < 6) avisos.add(`Tamizaje de drogas: no venía ${falta.join(", ")}.`); return k.sort((a, b) => a.i - b.i); };
 /* Valor sin unidad, con punto decimal. Una coma seguida de tres cifras puede ser de miles: queda igual. */
-function limpio(v) {
+function limpio(v, exacto) {
   let x = String(v).replace(/ \| /g, " ").trim(); const q = plano(x);
   const u = new RegExp(String.raw`^([<>≤≥+\-\d.,\s]*\d|negativ[oa]|positiv[oa]|normal)\s*${UNIDAD}$`).exec(q); if (u) x = x.slice(0, u[1].length);
   x = x.replace(/^([<>≤≥]=?)\s*(?=\d)/, "$1 ").replace(/(\d),(\d{1,2})(?!\d)/g, "$1.$2").replace(/(^|\D)0,(\d{3,})/g, "$10.$2");
-  x = x.replace(/^((?:[<>≤≥]=?\s*)?\d{4,})\.0+$/, "$1").replace(/^((?:[<>≤≥]=?\s*)?\d+\.\d)0$/, "$1"); // ceros de más: 1015.000 y 33.20; una densidad de 1.020 queda igual
+  if (!exacto) x = x.replace(/^((?:[<>≤≥]=?\s*)?\d{4,})\.0+$/, "$1").replace(/^((?:[<>≤≥]=?\s*)?\d+\.\d)0$/, "$1"); // ceros de más: 1015.000 y 33.20; una densidad de 1.020 queda igual
   if (/\p{L}{2}/u.test(x) && x === x.toUpperCase()) x = x.toLowerCase();
   return tildar(/^\p{Ll}{2}/u.test(x) ? x[0].toUpperCase() + x.slice(1) : x);
 }
@@ -185,7 +190,7 @@ function analizar(texto) {
     if (k === "pct") { if (/%/.test(u) || ctx.c === "hemo") omitidas.push(`${n}: ${una}`); else { if (!/ng/i.test(u)) avisos.add("PCT puede ser procalcitonina o plaquetocrito: verifica."); suelto(/ng/i.test(u) ? "Procalcitonina" : n, una, u, true); } return; }
     const p = leerLinea(`${n}: ${una} ${u}`, orina()); if (p?.length === 1 && ctx.c !== "drogas" && ctx.c !== "copro") pon([{ ...p[0], sahi: true }], `${n}: ${una}`); else suelto(n, una, u, true); };
   const cierraImagen = () => { if (!im) return; const x = im; im = null;
-    const une = a => a.join(" ").replace(/\s+/g, " ").trim().replace(/([^.!?])$/, "$1.");
+    const une = a => tildar(a.join(" ")).replace(/\s+/g, " ").trim().replace(/([^.!?])$/, "$1.");
     hoy()[R_OTRO.test(plano(x.n)) ? "est" : "img"].push(x.h.length || x.c.length ? `${x.n}: ${une(x.h)}${x.c.length ? `${x.h.length ? " " : ""}Conclusión: ${une(x.c)}` : ""}` : x.n); };
   const cierraTexto = () => { if (vb?.v.length) hoy().labs.push({ g: "texto", n: vb.n, v: vb.v.map(frase).join(" ") }); vb = null; };
   const cierra = () => { cierraBloque(); cierraImagen(); cierraTexto(); saltaRef = false; };
@@ -311,7 +316,7 @@ function lineasDe(d, avisos) {
     if (RARAS[x.n]?.test(plano(x.u ?? "").replace(/\s/g, ""))) avisos.add(`${x.n} venía en ${x.u}: el reporte va sin unidad.`); }
   const orden = [...Object.keys(EXAMENES), "liq", "texto", "crudo"], sale = (g, t) => { if (t) out.push({ g, t }); };
   for (const [k, ins] of por) for (const xs of ins) {
-    const g = xs[0].g, o = de(g), v = n => { const x = xs.find(y => y.n === n); return x && limpio(x.v); };
+    const g = xs[0].g, o = de(g), v = n => { const x = xs.find(y => y.n === n); return x && limpio(x.v, g === "gases"); }; // en gases, los decimales exactos del laboratorio
     if (g === "hemo") sale(g, hemograma(xs, avisos));
     else if (g === "coag") { const c = n => (v(n) ? `${n}: ${v(n)}${v("c" + n) ? ` (control ${v("c" + n)})` : ""}` : v("c" + n) && `Control ${n}: ${v("c" + n)}`); sale(g, [c("TP"), v("INR") && `INR: ${v("INR")}`, c("TPT"), v("Fibrinógeno") && `Fibrinógeno: ${v("Fibrinógeno")}`].filter(Boolean).join(", ")); }
     else if (g === "gases") sale(g, gasesDe(xs, v, avisos));
@@ -326,7 +331,7 @@ function lineasDe(d, avisos) {
   }
   out.unshift(...d.hechas); // lo ya reportado va antes que lo adicionado
   const vistas = new Set(), fin = out.map((x, i) => ({ ...x, i })).sort((a, b) => orden.indexOf(a.g) - orden.indexOf(b.g) || a.i - b.i).filter(x => { const largo = x.t.split(", ").length > 2; if (largo && vistas.has(x.t)) { avisos.add("Quité una línea que estaba pegada dos veces, idéntica."); return false; } vistas.add(x.t); return true; });
-  return fin.map(x => x.t);
+  return fin.map(x => tildar(x.t));
 }
 function hemograma(xs, avisos) {
   const de = n => xs.find(y => y.n === n), r = [], cel = (x, plq, n) => { const c = celulas(x, plq), s = /^\s*([<>])/.exec(x.v)?.[1]; if (c == null) { avisos.add(`${n}: no es claro si ${x.v} está en miles. Quedó como venía.`); return limpio(x.v); }
@@ -353,11 +358,11 @@ function gasesDe(xs, v, avisos) {
 }
 function reporteDe(texto, may) {
   const a = analizar(texto), M = may ? mayusculas : x => x, fs = [...a.dias.keys()].sort((x, y) => clave(x).localeCompare(clave(y)));
-  if (!fs.some(f => a.dias.get(f).labs.some(x => x.g !== "crudo") || a.dias.get(f).hechas.length || a.dias.get(f).est.length || a.dias.get(f).img.length)) return { texto: M(frase2(sinVisor(texto).replace(R_REPORTE, " ").trim())), omitidas: [], dudas: [], avisos: [], n: 0 };
+  if (!fs.some(f => a.dias.get(f).labs.some(x => x.g !== "crudo") || a.dias.get(f).hechas.length || a.dias.get(f).est.length || a.dias.get(f).img.length)) return { texto: M(tildar(frase2(sinVisor(texto).replace(R_REPORTE, " ").trim()))), omitidas: [], dudas: [], avisos: [], n: 0 };
   const lab = [], est = [], img = [];
   for (const f of fs) { const d = a.dias.get(f), h = f ? [`> ${f}:`] : [], ls = lineasDe(d, a.avisos); if (ls.length) lab.push([...h, ...ls].join("\n")); if (d.est.length) est.push([...h, ...d.est].join("\n")); if (d.img.length) img.push([...h, ...d.img].join("\n")); }
   if (a.dias.has("")) a.avisos.add("Hay resultados sin fecha: agrégala arriba, por ejemplo 29/12/2026.");
-  return { texto: M(lab.concat(est.length ? ["OTROS ESTUDIOS\n" + est.join("\n")] : [], img.length ? ["IMAGEN\n" + img.join("\n")] : []).join("\n\n")), omitidas: a.omitidas, dudas: a.dudas, avisos: [...a.avisos], n: lab.length + est.length + img.length };
+  return { texto: M(lab.concat(est.length ? ["OTROS ESTUDIOS\n" + est.join("\n")] : [], img.length ? ["IMAGEN\n" + separar(img.join("\n").split("\n")).join("\n")] : []).join("\n\n")), omitidas: a.omitidas, dudas: a.dudas, avisos: [...a.avisos], n: lab.length + est.length + img.length };
 }
 /* Texto libre sin exámenes ni título de imagen: queda igual, solo en minúscula si venía en mayúscula. */
 const frase2 = t => String(t).trim().split(/\r?\n/).map(l => minusculas(l, true)).join("\n");
@@ -433,8 +438,24 @@ function sinIdentidad(texto) {
   return out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
 }
 /* Detalles de forma del reporte de la IA; no toca ningún valor. */
-const pulirIA = t => { let img = false; return String(t).trim().split("\n").map(l => { if (/^imagen/i.test(l.trim())) img = true;
-  return img ? l.replace(/((?:^|[^\s.\d][.:])\s*)(?<=^|\s)(\p{Ll})/gu, (_, a, b) => a + b.toUpperCase()) : l.replace(/^Hemograma:.*/, h => h.replace(/\b(Hb|VCM|HCM|HTO|PLQ|[NLME]): /g, "$1 ")).replace(/^coagulaci[oó]n:\s*(?=TP|INR|TPT)/i, "").replace(/^(Etanol:)\s*<\s*/i, "$1 Menor a "); }).join("\n"); };
+const ORDEN_IA = ["hemograma", "(?:bun|crt)", "troponina", "electrolitos", "glicemia", "lactato", "pcr", "(?:tp|inr|tpt)", "dimero d", "etanol", "tamizaje", "prueba de embarazo", "parcial de orina", "sedimento", "coproscopico", "gases", "perfil hepatico", "perfil lipidico", "perfil tiroideo", "perfil de hierro"].map(x => new RegExp(`^${x}(?![a-z])`));
+/* Un renglón en blanco entre una imagen y la siguiente. */
+const R_ESTUDIO = /^(?:tomografia|radiografia|ecografia|ecocardiograma|resonancia|angiografia|urografia|colangiografia|angio|uro|tac|tc|rx|eco|rmn?|doppler|mamografia|gammagrafia)(?![a-z])[^.]{0,140}?:/;
+const separar = ls => ls.flatMap((l, i) => (i && (R_FECHA.test(plano(l)) || R_ESTUDIO.test(plano(l)) && !R_FECHA.test(plano(ls[i - 1]))) ? ["", l] : [l]));
+/* Los exámenes de cada fecha en su orden. Una línea que no se reconoce sigue a la anterior. */
+const ordenar = ls => { const out = []; let g = [], r = -1; const cierra = () => { out.push(...g.sort((x, y) => x.r - y.r).map(x => x.l)); g = []; r = -1; };
+  for (const l of ls) { const p = plano(l.trim()); if (!p || R_FECHA.test(p)) { cierra(); out.push(l); continue; } const k = ORDEN_IA.findIndex(x => x.test(p)); if (k >= 0) r = k; else if (/^[a-z][^:,]{1,40}: /.test(p)) r = 99; g.push({ l, r }); }
+  cierra(); return out; };
+/* pH, PO2, PCO2 y HCO3 por fecha, tal como los reporta el laboratorio. */
+const gasesPorFecha = t => { const m = {}; let f = ""; for (const l of String(t).split("\n")) { const d = R_FECHA.exec(plano(l.trim())); if (d) f = dia(d[1]); if (/^Gases:/.test(l)) for (const [, k, v] of l.matchAll(/(?<![\p{L}\d/])(pH|PO2|PCO2|HCO3): (\d+(?:\.\d+)?)(?![\d.])/gu)) (m[f + k] ??= []).push(v); } return m; };
+const pulirIA = (t, reglas = "") => {
+  const ls = tildar(String(t).trim()).split("\n").map(l => l.trimEnd()), i = ls.findIndex(l => /^\s*imagen(?:es)?\s*:?\s*$/i.test(l)), lab = i < 0 ? ls : ls.slice(0, i), gas = gasesPorFecha(reglas); let f = "";
+  const a = ordenar(lab.map(l => l.replace(/^Hemograma:.*/, h => h.replace(/\b(Hb|VCM|HCM|HTO|PLQ|[NLME]): /g, "$1 ")).replace(/^coagulaci[oó]n:\s*(?=TP|INR|TPT)/i, "").replace(/^(Etanol:)\s*<\s*/i, "$1 Menor a "))).map(l => {
+    const d = R_FECHA.exec(plano(l.trim())); if (d) f = dia(d[1]);
+    return !/^Gases:/.test(l) ? l : l.replace(/(?<![\p{L}\d/])(pH|PO2|PCO2|HCO3): (\d+(?:\.\d+)?)(?![\d.])/gu, (todo, k, v) => { const xs = new Set((gas[f + k] ?? []).filter(x => Number(x) === Number(v))); return xs.size === 1 ? `${k}: ${[...xs][0]}` : todo; }); });
+  const b = i < 0 ? [] : ls.slice(i + 1).filter(l => l.trim()).map(l => l.replace(/((?:^|[^\s.\d][.:])\s*)(?<=^|\s)(\p{Ll})/gu, (_, x, y) => x + y.toUpperCase()));
+  while (a.length && !a.at(-1).trim()) a.pop();
+  return [...a, ...(i < 0 ? [] : [...(a.length ? [""] : []), "IMAGEN", ...separar(b)])].join("\n"); };
 /* Compara el reporte de la IA con el de las reglas y con el texto de origen. Devuelve lo que la persona debe mirar. */
 function compararReportes(reglas, ia, fuente) {
   const pto = t => t.replace(/(\d),(?=\d)/g, "$1."), corto = n => (n.includes(".") ? n.replace(/\.?0+$/, "") : n), nums = t => [...pto(String(t)).matchAll(/\d+(?:\.\d+)*/g)].map(m => m[0]), palabras = t => plano(t).match(/[a-z]+|\d+(?:[.,]\d+)*/g)?.map(pto) ?? [];
