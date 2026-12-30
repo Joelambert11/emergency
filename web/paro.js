@@ -1,4 +1,4 @@
-/* Modo paro (adultos, AHA 2025). El estado es una lista de sucesos { ev: [[hora en ms, clase, dato]] }: todo lo demás se deduce de ella, así "Deshacer" solo quita el último.
+/* Modo RCP (adultos, AHA 2025). El estado es una lista de sucesos { ev: [[hora en ms, clase, dato]] }: todo lo demás se deduce de ella, así "Deshacer" solo quita el último.
    Se guarda en el dispositivo ("urg-paro") mientras dura, por si el teléfono cierra la app, y se borra al salir. No lleva datos del paciente. */
 const Paro = (() => {
   const CICLO = 120, AVISO = 105, RITMOS = { fv: "FV", tv: "TV sin pulso", aesp: "AESP", asis: "Asistolia" }, desf = x => x === "fv" || x === "tv";
@@ -57,7 +57,6 @@ const Paro = (() => {
       `Desenlace: ${s.fin ? FIN[s.fin[1]].toLowerCase() : "___"}${s.rce && s.fin?.[1] === "rce" ? ` a las ${hora(s.rce)}` : ""}`, s.pos.length && `\nCuidado posparo realizado:\n${s.pos.map(x => "- " + POS.find(y => y[0] === x)[1]).join("\n")}`, "\nCronología:", ...registro(ev).map(([h, x]) => `${hora(h)} (${reloj(seg(s.ini, h))}) ${x}`)].filter(x => x !== 0 && x !== false && x !== undefined).join("\n");
   }
   return { leer, guia, avisos, resumen, registro, reloj, hora, seg, desf, RITMOS, CAUSAS, OTROS, POS, FIN, CICLO, AVISO,
-    lim: "Guía de apoyo para adultos: no reemplaza a quien dirige la reanimación. Sigue el algoritmo de paro de la AHA 2025. Los momentos de la adrenalina en ritmo desfibrilable (tras la segunda descarga) y del antiarrítmico (tras la tercera) son los del algoritmo. La segunda dosis de antiarrítmico se sugiere tras la quinta descarga, que es una deducción del mismo algoritmo. Los consejos junto a cada causa reversible y el aviso 15 segundos antes de cada revisión son práctica habitual. Calcio, bicarbonato y magnesio no se recomiendan de rutina.",
     refs: [["Algoritmos AHA 2025 de paro, cuidado posparo y embarazo (AHA International)", "https://irishheart.ie/wp-content/uploads/2026/02/JN-2788_ACLS-Posters-International-English.pdf"], ["Guía AHA de soporte vital avanzado. Circulation 2025;152:S538", "https://doi.org/10.1161/CIR.0000000000001376"], ["Guía AHA de cuidado posparo. Circulation 2025;152:S673", "https://doi.org/10.1161/CIR.0000000000001375"], ["Resumen de las recomendaciones AHA 2025. EMCrit", "https://emcrit.org/emcrit/2025-aha-acls-guidelines/"]] };
 })();
 
@@ -79,9 +78,9 @@ function PantallaParo({ $, V, guardar, cargar, quitar, copiar, mayusculas, confi
   const nodo = (id, t) => { const e = $(id); if (e && e.textContent !== t) e.textContent = t; };
   const guiaHtml = xs => xs.map(([n, t, d]) => `<div class="p-paso ${n}"><b>${t}</b><span>${d}</span></div>`).join("");
   function latido() {
-    const b = $("#paro-b"); b.classList.toggle("vivo", activo()); if (!activo()) { nodo("#paro-b span", "Paro"); return; }
+    const b = $("#paro-b"); b.classList.toggle("vivo", activo()); if (!activo()) { nodo("#paro-b span", "RCP"); return; }
     const t = Date.now(), s = P.leer(st.ev); nodo("#paro-b span", P.reloj(P.seg(s.fase === "rce" ? s.rce : s.ini, t))); compas();
-    for (const [k, tipo] of P.avisos(s, t)) if (!sonados.has(k)) { sonados.add(k); sonar(tipo); if (!aqui()) aviso(tipo === "ritmo" ? "Paro: revisa el ritmo" : tipo === "pronto" ? "Paro: en 15 segundos revisa el ritmo" : "Paro: toca adrenalina"); }
+    for (const [k, tipo] of P.avisos(s, t)) if (!sonados.has(k)) { sonados.add(k); sonar(tipo); if (!aqui()) aviso(tipo === "ritmo" ? "RCP: revisa el ritmo" : tipo === "pronto" ? "RCP: en 15 segundos revisa el ritmo" : "RCP: toca adrenalina"); }
     if (!aqui() || !$("#p-total")) return;
     nodo("#p-total", P.reloj(P.seg(s.fase === "rce" ? s.rce : s.ini, t))); if (s.fase !== "paro") return;
     const c = P.seg(s.ciclo, t), falta = P.CICLO - c, caja = $("#p-ciclo"), nivel = s.pend || falta <= 0 ? "ya" : c >= P.AVISO ? "pronto" : "";
@@ -92,14 +91,14 @@ function PantallaParo({ $, V, guardar, cargar, quitar, copiar, mayusculas, confi
   }
   const plegado = (id, t, n, dentro) => `<details class="plegable p-det" data-pd="${id}"${abiertos.has(id) ? " open" : ""}><summary><b>${t}</b><span>${n || ""}</span></summary>${dentro}</details>`;
   const bitacora = () => plegado("reg", "Registro", st.ev.length, `<ol class="p-reg">${P.registro(st.ev).reverse().map(([h, x]) => `<li><time>${P.hora(h)}</time> ${x}</li>`).join("")}</ol>`);
-  const pieParo = () => `<h2>Limitaciones</h2><p>${P.lim}</p>${fuentes(P.refs)}`;
+  const pieParo = () => fuentes(P.refs);
   const chip = (k, x, t, on, sub = "") => `<button data-pe="${k}" data-px="${x}" aria-pressed="${!!on}">${t}${sub}</button>`;
   function pintar() {
-    if (!aqui()) return; titulo("Modo paro", true, "paro"); vigilia();
+    if (!aqui()) return; titulo("Modo RCP", true, "paro"); vigilia();
     if (!st) { V.innerHTML = `<p class="mut">Cronómetro, avisos y registro de una reanimación en adultos.</p><button class="p-rojo ancho p-inicio" data-pa="iniciar">${linea("paro")} Iniciar ahora</button>${pieParo()}`; return; }
     const s = P.leer(st.ev), kg = peso(), mg = (a, b) => kg ? `${Math.round(a * kg)} a ${Math.round(b * kg)} mg` : `${String(a).replace(".", ",")} a ${String(b).replace(".", ",")} mg/kg`;
     const ajustes = `<div class="p-fila"><button data-pa="son" aria-pressed="${ajuste.son}">${linea(ajuste.son ? "sonido" : "mudo")} Avisos</button>${s.fase === "paro" ? `<button data-pa="metro" aria-pressed="${metro}">${linea("compas")} 110/min</button>` : ""}<button data-pa="deshacer"${st.ev.length < 2 ? " disabled" : ""}>${linea("deshacer")} Deshacer</button></div>`;
-    if (s.fase === "fin") V.innerHTML = `<div class="res"><p class="texto" id="p-texto"></p><div class="acc pares"><button class="copia" data-pa="copiar">Copiar normal</button><button class="copia" data-pa="copiarm">Copiar en MAYÚSCULAS</button></div></div><p class="mut">Revisa las horas y completa los espacios ___ antes de pasarlo a la historia.</p><div class="acc"><button data-pa="deshacer">Volver al paro</button><button data-pa="borrar">${linea("papelera")} Borrar y salir</button></div>`;
+    if (s.fase === "fin") V.innerHTML = `<div class="res"><p class="texto" id="p-texto"></p><div class="acc pares"><button class="copia" data-pa="copiar">Copiar normal</button><button class="copia" data-pa="copiarm">Copiar en MAYÚSCULAS</button></div></div><p class="mut">Revisa las horas y completa los espacios ___ antes de pasarlo a la historia.</p><div class="acc"><button data-pa="deshacer">Volver a la RCP</button><button data-pa="borrar">${linea("papelera")} Borrar y salir</button></div>`;
     else if (s.fase === "rce") V.innerHTML = `<div class="p-tarjeta rce"><span>Tiempo desde que recuperó el pulso</span><b id="p-total"></b></div>
       <section class="proc"><h2>Cuidado posparo</h2>${P.POS.map(([k, t]) => `<label class="marca-paso"><input type="checkbox" data-ppos="${k}"${s.pos.includes(k) ? " checked" : ""}><span>${t}</span></label>`).join("")}</section>
       <button class="p-rojo ancho" data-pe="rep">${linea("paro")} Perdió el pulso: reiniciar RCP</button><button class="ancho pri p-sep" data-pe="fin" data-px="rce">Terminar y ver el resumen</button>${ajustes}
@@ -123,7 +122,7 @@ function PantallaParo({ $, V, guardar, cargar, quitar, copiar, mayusculas, confi
   function iniciar() { if (st && !activo()) { location.hash = "paro"; pintar(); return; } if (!st) { st = { ev: [[Date.now(), "ini"]], son: ajuste.son, j: "" }; ajuste.j = ""; sonados = new Set(); salvar(); } if (aqui()) { pintar(); scrollTo(0, 0); } else location.hash = "paro"; }
   function terminar() {
     const d = document.createElement("dialog"); d.setAttribute("aria-labelledby", "conf-t");
-    d.innerHTML = `${icono("paro")}<h2 id="conf-t">¿Cómo termina?</h2><div class="p-fin"><button value="rce">Recuperó el pulso</button><button value="fall">Fallecimiento</button><button value="tras">Traslado con RCP en curso</button><button value="error">Fue un error: borrar todo</button><button value="" class="pri" autofocus>Seguir en el paro</button></div>`;
+    d.innerHTML = `${icono("paro")}<h2 id="conf-t">¿Cómo termina?</h2><div class="p-fin"><button value="rce">Recuperó el pulso</button><button value="fall">Fallecimiento</button><button value="tras">Traslado con RCP en curso</button><button value="error">Fue un error: borrar todo</button><button value="" class="pri" autofocus>Seguir en RCP</button></div>`;
     d.addEventListener("click", ev => { const b = ev.target.closest("button"); if (b) { ev.stopPropagation(); d.close(b.value); } else if (ev.target === d) d.close(""); });
     d.addEventListener("close", () => { d.remove(); const r = d.returnValue; if (!r) return; if (r === "error") return confirmar("¿Borrar este registro?", "Se pierden las horas y todo lo anotado.", "Borrar", salir); anotar(r === "rce" ? "rce" : "fin", r === "rce" ? undefined : r); metro = false; pintar(); scrollTo(0, 0); });
     document.body.append(d); d.showModal();
