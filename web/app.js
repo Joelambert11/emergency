@@ -151,13 +151,12 @@ function calculadora(c) {
   if (c.extra && !c.grupos) extra = `<div class="campos">${c.extra.map(cajaExtra).join("")}</div>`;
   const cajas = c.grupos ? c.grupos.map(([t, ks]) => `<h3 class="grupo">${t}</h3><div class="campos">${ks.map(k => { const e = c.extra.find(x => x.id === k); return e ? cajaExtra(e) : campo(k); }).join("")}</div>`).join("") + (c.goteo ? `<div class="acc" id="g-mezcla"></div>` : "") : "";
   if (c.conc) extra = `<h2>Concentraciones (mg/mL)</h2><div class="campos">${c.conc.map(d => `<label>${d.n}<input id="x-${d.id}" inputmode="decimal" autocomplete="off"></label>`).join("")}</div><label class="check"><input type="checkbox" id="x-ok">Las comparé con las ampollas que tengo</label>`;
-  V.innerHTML = `<p class="mut">${c.sub}</p>
+  V.innerHTML = `<p class="mut">${c.sub}</p>${ficha(c)}
   ${c.lector ? `<label>Pega aquí el resultado, o llena los datos<textarea id="g-txt"></textarea></label><p class="mut" id="g-leido" aria-live="polite"></p>` : ""}
   ${cajas || c.campos.length ? cajas || `<div class="campos">${c.campos.map(k => campo(k, !c.libre && c.opc?.includes(k))).join("")}</div>` : ""}${c.campos.length || c.extra || c.items.length ? `<div class="acc"><button data-nuevo="1">Limpiar datos</button></div>` : ""}${extra}
   ${c.items.map(i => `<fieldset data-item="${i.id}"><legend>${i.txt}<small></small></legend>${i.nota ? `<p class="mut">${i.nota}</p>` : ""}<div class="ops">${i.ops.map((o, k) => `<button data-i="${i.id}" data-k="${k}">${o[1]}${o[0] === null ? "" : ` (${coma(o[0])})`}</button>`).join("")}</div></fieldset>`).join("")}
   <div id="res" aria-live="polite"></div>
   ${c.sig ? `<h2>Continuar con los mismos datos</h2>${lista(c.sig.map(id => CALCS.find(x => x.id === id)))}` : ""}
-  <h2>Limitaciones</h2><p>${c.lim}</p>
   <h2>Mis anotaciones</h2><textarea id="anot" aria-label="Mis anotaciones" placeholder="Perlas, protocolo de tu servicio, dosis que usas…"></textarea><p class="mut">Se guardan en este dispositivo. No escribas datos de pacientes.</p>
   ${fuentes(c.refs)}<div class="acc centro"><button data-fav="${c.id}" data-txt="1"></button></div>`;
   $("#anot").value = anot[c.id] ?? "";
@@ -166,6 +165,10 @@ function calculadora(c) {
   V.querySelectorAll("[id^=x-]").forEach(e => { const v = ext[c.id][e.id.slice(2)]; if (e.type === "checkbox") e.checked = !!v; else e.value = v ?? ""; });
   pintar(c);
 }
+/* Utilidad, población y limitaciones arriba; si la limitación es larga, queda plegada. */
+const ficha = c => { const u = USOS[c.id], dato = (t, x) => `<p><b>${t}</b> ${x}</p>`; return `<div class="ficha">${u ? dato("Para qué sirve:", u[0]) + dato("En quién:", u[1]) : ""}${c.lim.length > 220 ? `<details><summary>Limitaciones</summary><p>${c.lim}</p></details>` : dato("Limitaciones:", c.lim)}</div>`; };
+/* Solo estos resultados son textos que vale la pena pegar en la historia. */
+const LARGAS = ["gases", "ecohemo", "vmpanel", "rsi"];
 const datosExtra = c => { if (c.goteo) { const { dosis, ml, de, ...x } = ext[c.id] ?? {}; return de === "ml" ? { ...x, ml } : { ...x, dosis }; } if (c.extra) return { ...ext[c.id], ...c.hereda?.(ext[c.id], ext, pac) }; const o = { ...ext[c.id] }; for (const k in o) if (k !== "ok") { const n = leer(o[k], 1e-6, 1e6); o[k] = n ?? undefined; } return o; };
 const resumen = (c, e) => coma([`${c.n}: ${e.res.valor}${e.res.unidad.startsWith("/") ? "" : " "}${e.res.unidad}`.trim() + ".", e.res.titulo + ".",
   ...c.items.map(i => `- ${i.txt}: ${i.ops[e.idx[i.id]][1]}`), ...(c.goteo ? e.res.filas.slice(0, 2) : e.res.filas ?? []).map(f => f.length < 2 ? `\n${f[0]}` : `- ${f[0]}: ${f[1]}${c.tipo ? ` (${f[2]})` : ""}`)].join("\n"));
@@ -178,7 +181,7 @@ function pintar(c) {
   if (c.goteo) pintarGoteo(c, e);
   $("#res").innerHTML = e.error.length ? `<div class="res error">${e.error.map(x => `<p>${x}</p>`).join("")}</div>`
     : !e.res ? `<div class="res"><p><b>Falta para calcular:</b> ${e.falta.join(", ")}.</p></div>`
-    : coma(`<div class="res ${e.res.nivel}"><div class="n${/[a-z]{4}/i.test(e.res.valor) ? " txt" : ""}">${e.res.valor} <small>${e.res.unidad}</small></div><p class="t">${e.res.titulo}</p>${(e.res.filas ?? []).map(f => f.length < 2 ? `<h3 class="grupo">${f[0]}</h3>` : `<div class="dato${f[3] ? " mal" : ""}"><b>${f[0]}</b><b>${f[1]}</b><span class="mut">${f[2]}</span></div>`).join("")}<ul>${e.res.conducta.map(x => `<li>${x}</li>`).join("")}</ul><div class="acc"><button class="copia" data-copia="n">Copiar normal</button><button class="copia" data-copia="m">Copiar en MAYÚSCULAS</button></div></div>`);
+    : coma(`<div class="res ${e.res.nivel}"><div class="n${/[a-z]{4}/i.test(e.res.valor) ? " txt" : ""}">${e.res.valor} <small>${e.res.unidad}</small></div><p class="t">${e.res.titulo}</p>${(e.res.filas ?? []).map(f => f.length < 2 ? `<h3 class="grupo">${f[0]}</h3>` : `<div class="dato${f[3] ? " mal" : ""}"><b>${f[0]}</b><b>${f[1]}</b><span class="mut">${f[2]}</span></div>`).join("")}<ul>${e.res.conducta.map(x => `<li>${x}</li>`).join("")}</ul>${c.goteo || LARGAS.includes(c.id) ? `<div class="acc"><button class="copia" data-copia="n">Copiar normal</button><button class="copia" data-copia="m">Copiar en MAYÚSCULAS</button></div>` : ""}</div>`);
 }
 /* Goteo: la casilla que no se escribió muestra el resultado, para leer dosis y velocidad a la vez. */
 function pintarGoteo(c, e) {

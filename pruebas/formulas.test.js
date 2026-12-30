@@ -199,3 +199,8 @@ test("modo paro: sigue el algoritmo AHA 2025", () => {
   const a = (e, m) => P.avisos(P.leer(e), t0 + m * M).map(x => x[1]); assert.deepEqual(a(no2, 2), []); assert.deepEqual(a(no2, 2.8), ["pronto"]); assert.deepEqual(a(no2, 3.1), ["ritmo"]); assert.deepEqual(a(no2, 4.6), ["ritmo", "adrenalina"]); assert.deepEqual(a([en(0, "ini"), en(0.1, "rit", "fv")], 5), []);
   assert.equal(new Set([3, 3.4].map(m => P.avisos(P.leer(no2), t0 + m * M)[0][0])).size, 2);
 });
+
+test("cada herramienta dice para qué sirve y en quién", () => {
+  const { USOS } = require("../web/usos.js"); require("../web/scores.js");
+  for (const c of CALCS) assert.equal(USOS[c.id]?.filter(x => x.length > 6).length, 2, c.id);
+});
