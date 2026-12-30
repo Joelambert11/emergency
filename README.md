@@ -11,6 +11,8 @@ Webapp para adultos: scores, dosis, goteos, antídotos y notas, por sistemas. Fu
 - `web/paraclinica.js`: pestaña Paraclínica: gases arteriales y venosos, y hemodinamia por ecocardiografía.
 - `web/procedimientos.js`: pestaña Procedimientos, listas de SIR, CVC, tubo de tórax, toracocentesis, paracentesis, punción lumbar y cardioversión.
 - `web/farmacologia.js`: pestaña Vademécum: goteos (dosis y mL/h en ambos sentidos) y reversión y antídotos.
+- `web/oftalmologia.js`: vademécum de oftalmología, con fórmulas para copiar.
+- `web/usos.js`: para qué sirve y en quién se usa cada herramienta.
 - `web/plantillas.js`: notas de procedimientos que se llenan, con espacios `{Campo}` y `{Campo: a/b}`.
 - `web/paro.js`: modo RCP (AHA 2025): cronómetro, avisos y registro. El estado es una lista de sucesos guardada en `urg-paro` y se borra al salir.
 - `web/config.js`: proyecto de Supabase para las cuentas. Solo la clave pública.
