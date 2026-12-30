@@ -16,7 +16,7 @@ REGLAS GENERALES
 
 FECHAS
 10. Cada bloque va precedido de su fecha de recepción en formato DD/MM/AAAA, con el símbolo ">" antes y dos puntos después. Ejemplo: > 19/11/2026:
-11. Usa la fecha de la nota o de realización del estudio, no la de validación del laboratorio si cambia de día. La fecha de reporte úsala solo si el estudio no trae otra, en la línea ">" y sin rótulo. Si no hay ninguna fecha, no pongas línea de fecha.
+11. Usa la fecha de la nota o de realización del estudio, no la de validación del laboratorio si cambia de día. La fecha de reporte úsala solo si el estudio no trae otra, en la línea ">" y sin rótulo. Si no hay ninguna fecha, no pongas línea de fecha. Cada fecha del texto vale para los resultados que vienen DESPUÉS de ella, hasta la fecha siguiente. La fecha de una imagen nunca es la de los laboratorios que están antes: si los laboratorios son del 30/12 y la imagen del 29/12, cada sección lleva su propia fecha.
 12. Si llegan resultados de varios días, ordénalos del más antiguo al más reciente, cada uno con su fecha.
 
 ORDEN OBLIGATORIO DENTRO DE CADA FECHA, aunque el texto venga en otro orden, una línea por grupo (omite lo que no esté)
@@ -28,7 +28,7 @@ FORMATO POR ESTUDIO
   Cada porcentaje lleva entre paréntesis el absoluto QUE REPORTA EL LABORATORIO. Si el absoluto es 0.0, escribe (0). Si el laboratorio no trae el absoluto, escribe solo el porcentaje.
   Solo neutrófilos (N), linfocitos (L), monocitos (M) y eosinófilos (E). NO reportes basófilos, recuento de glóbulos rojos, RDW, MCHC, VPM, PDW, PCT (plaquetocrito) ni NRBC.
   Hb, VCM, HCM y HTO con el decimal del laboratorio.
-- BUN: 14, Crt: 0.97
+- BUN: 14, Crt: 0.97 (sin rótulo)
 - Troponina: < 1.3
 - Electrolitos: Sodio: 143, Cloro: 113, Potasio: 3.9, Magnesio: 2.0, Calcio iónico: 1.15, Calcio: 9.1, Fósforo: 3.2 (solo los que lleguen)
 - Glicemia: 70

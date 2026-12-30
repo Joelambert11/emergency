@@ -450,12 +450,13 @@ const ordenar = ls => { const out = []; let g = [], r = -1; const cierra = () =>
 const gasesPorFecha = t => { const m = {}; let f = ""; for (const l of String(t).split("\n")) { const d = R_FECHA.exec(plano(l.trim())); if (d) f = dia(d[1]); if (/^Gases:/.test(l)) for (const [, k, v] of l.matchAll(/(?<![\p{L}\d/])(pH|PO2|PCO2|HCO3): (\d+(?:\.\d+)?)(?![\d.])/gu)) (m[f + k] ??= []).push(v); } return m; };
 const pulirIA = (t, reglas = "") => {
   const ls = tildar(String(t).trim()).split("\n").map(l => l.trimEnd()), i = ls.findIndex(l => /^\s*imagen(?:es)?\s*:?\s*$/i.test(l)), lab = i < 0 ? ls : ls.slice(0, i), gas = gasesPorFecha(reglas); let f = "";
-  const a = ordenar(lab.map(l => l.replace(/^Hemograma:.*/, h => h.replace(/\b(Hb|VCM|HCM|HTO|PLQ|[NLME]): /g, "$1 ")).replace(/^coagulaci[oó]n:\s*(?=TP|INR|TPT)/i, "").replace(/^(Etanol:)\s*<\s*/i, "$1 Menor a "))).map(l => {
+  const a = ordenar(lab.map(l => l.replace(/^Hemograma:.*/, h => h.replace(/\b(Hb|VCM|HCM|HTO|PLQ|[NLME]): /g, "$1 ")).replace(/^coagulaci[oó]n:\s*(?=TP|INR|TPT)/i, "").replace(/^BUN y creatinina:\s*(?=BUN|Crt)/i, "").replace(/^(Etanol:)\s*<\s*/i, "$1 Menor a "))).map(l => {
     const d = R_FECHA.exec(plano(l.trim())); if (d) f = dia(d[1]);
     return !/^Gases:/.test(l) ? l : l.replace(/(?<![\p{L}\d/])(pH|PO2|PCO2|HCO3): (\d+(?:\.\d+)?)(?![\d.])/gu, (todo, k, v) => { const xs = new Set((gas[f + k] ?? []).filter(x => Number(x) === Number(v))); return xs.size === 1 ? `${k}: ${[...xs][0]}` : todo; }); });
   const b = i < 0 ? [] : ls.slice(i + 1).filter(l => l.trim()).map(l => l.replace(/((?:^|[^\s.\d][.:])\s*)(?<=^|\s)(\p{Ll})/gu, (_, x, y) => x + y.toUpperCase()));
+  let u = ""; const c = b.filter(l => { const d = R_FECHA.exec(plano(l.trim())); if (!d) return true; const igual = dia(d[1]) === u; u = dia(d[1]); return !igual; }); // la misma fecha no se repite
   while (a.length && !a.at(-1).trim()) a.pop();
-  return [...a, ...(i < 0 ? [] : [...(a.length ? [""] : []), "IMAGEN", ...separar(b)])].join("\n"); };
+  return [...a, ...(i < 0 ? [] : [...(a.length ? [""] : []), "IMAGEN", ...separar(c)])].join("\n"); };
 /* Compara el reporte de la IA con el de las reglas y con el texto de origen. Devuelve lo que la persona debe mirar. */
 function compararReportes(reglas, ia, fuente) {
   const pto = t => t.replace(/(\d),(?=\d)/g, "$1."), corto = n => (n.includes(".") ? n.replace(/\.?0+$/, "") : n), nums = t => [...pto(String(t)).matchAll(/\d+(?:\.\d+)*/g)].map(m => m[0]), palabras = t => plano(t).match(/[a-z]+|\d+(?:[.,]\d+)*/g)?.map(pto) ?? [];

@@ -70,5 +70,6 @@ test("IA: la app corrige orden, ortografía, decimales de gases y espacio entre 
   assert.equal(x, bien); assert.deepEqual(compararReportes(r, x, o), { cualis: [], nuevos: [], soloIA: [], faltan: [], lectura: null });
   assert.match(pulirIA("> 30/12/2026:\nGases: Arterial, pH: 7.35", r), /7\.35$/); // un valor distinto no se tapa: lo señala el panel
   assert.equal(pulirIA("IMAGEN\n> 29/12/2026:\nRadiografía de tórax: Normal.\n> 30/12/2026:\nEcografía renal: Normal.\nTomografía de cráneo: Normal."), "IMAGEN\n> 29/12/2026:\nRadiografía de tórax: Normal.\n\n> 30/12/2026:\nEcografía renal: Normal.\n\nTomografía de cráneo: Normal.");
+  assert.equal(pulirIA("BUN y creatinina: Crt: 1.1\nIMAGEN\n> 30/12/2026:\nRadiografía de tórax: Normal.\n> 30/12/2026:\nEcografía renal: Normal."), "Crt: 1.1\n\nIMAGEN\n> 30/12/2026:\nRadiografía de tórax: Normal.\n\nEcografía renal: Normal.");
   assert.equal(pulirIA("> 30/12/2026:\nUrocultivo: Escherichia coli\nsensible a gentamicina\nBUN: 14"), "> 30/12/2026:\nBUN: 14\nUrocultivo: Escherichia coli\nsensible a gentamicina");
 });
