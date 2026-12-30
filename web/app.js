@@ -518,7 +518,7 @@ document.addEventListener("click", ev => {
   else if (b.id === "ideas") { if (location.hash !== "#ideas") location.hash = "ideas"; }
   else if (b.id === "volver" && /^#(ajustes|ideas)$/.test(location.hash)) location.hash = origen || "inicio";
   else if (d.idea || d.doc || /^(idea|doc)-/.test(b.id)) tocarIdeas(b, d);
-  else if (b.id === "plantilla") copiar(HISTORIA);
+  else if (b.id === "plantilla") { copiar(HISTORIA); b.classList.remove("tocado"); void b.offsetWidth; b.classList.add("tocado"); clearTimeout(b.luego); b.luego = setTimeout(() => b.classList.remove("tocado"), 1000); } // parpadea en rojo
   else if (b.id === "volver") { const s = c && c.sis[0]; location.hash = location.hash === "#sis-" + EN_PARA ? "paraclinica" : /^#(antidotos|oftalmologia)/.test(location.hash) ? (antes === "inicio" ? antes : "farmacologia") : procActual() ? (antes === "inicio" ? antes : "procedimientos") : n ? trasNota() : libActual() || location.hash === "#papelera" ? "notas" : s && antes === "sis-" + s ? antes : antes && antes !== location.hash.slice(1) && !/^(calc|nota)-/.test(antes) ? antes : c?.goteo ? "farmacologia" : "inicio"; }
   else if (d.desmarcar) { hecho[d.desmarcar] = {}; V.querySelectorAll("[data-hecho]").forEach(x => { x.checked = false; }); aviso("Lista sin marcas"); }
   else if (d.nuevo) { hecho = {}; pac = {}; sel = {}; ext = {}; ruta = {}; rep = ""; gas = ""; lleno = {}; anti = { inr: "", q: "", ab: [] }; pagina(); aviso("Datos del paciente borrados"); }
