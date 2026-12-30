@@ -236,7 +236,8 @@ function algoritmo(c) {
 }
 /* Toda nota va en una libreta (lib). Los sistemas son libretas fijas; las demás las crea la persona. */
 const porNombre = (a, b) => a.localeCompare(b, "es", { numeric: true });
-const FIJAS = [{ id: "procs", n: "Notas de procedimientos", fija: true, destaca: true }, ...SISTEMAS.map(([id, n]) => ({ id, n, fija: true }))]; // "destaca" va arriba en Notas
+const SIN_LIBRETA = ["vent", "via"]; // sistemas de Scores que no son libreta en Notas
+const FIJAS = [{ id: "procs", n: "Notas de procedimientos", fija: true, destaca: true }, ...SISTEMAS.filter(([id]) => !SIN_LIBRETA.includes(id)).map(([id, n]) => ({ id, n, fija: true }))]; // "destaca" va arriba en Notas
 const letras = t => t.replace(/^[^\p{L}\d]+/u, "") || t; // un emoji o símbolo inicial no altera el orden alfabético
 const todasLib = () => [...FIJAS, ...libretas].sort((a, b) => porNombre(letras(a.n), letras(b.n)));
 /* Pasa datos anteriores (nota con sistema y libreta) a una sola libreta; si tenía ambas, queda la libreta propia. */
