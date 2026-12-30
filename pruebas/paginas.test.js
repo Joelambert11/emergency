@@ -51,3 +51,8 @@ test("estudios: completos, sin repetir y con enlace", () => {
   for (const x of E.LISTA) { assert.ok(x.temas.length && x.temas.every(t => E.TEMAS.some(g => g.id === t)) && E.VEREDICTO[x.v], x.n); assert.match(x.doi, /^10\.\d+\//); assert.match(x.pmid, /^\d+$/); assert.match(x.cita, new RegExp(` ${x.anio};\\d+:`)); for (const k of ["pregunta", "como", "hallo", "lectura"]) assert.ok(x[k].length > 10, x.n); limpio(JSON.stringify(x)); }
   for (const k of ["n", "doi", "pmid"]) assert.equal(new Set(E.LISTA.map(x => x[k])).size, E.LISTA.length);
 });
+
+test("la edición que se ve en Ajustes es la publicada", () => {
+  const lee = f => require("node:fs").readFileSync(require("node:path").join(__dirname, "../web", f), "utf8");
+  assert.equal(lee("app.js").match(/EDICION = \{ n: (\d+)/)[1], lee("sw.js").match(/VERSION = "urg-(\d+)"/)[1]);
+});

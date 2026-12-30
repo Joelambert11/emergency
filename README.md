@@ -22,7 +22,7 @@ Webapp para adultos: scores, dosis, goteos, antídotos y notas, por sistemas. Fu
 - `web/paro.js`: modo RCP (AHA 2025): cronómetro, avisos y registro. El estado es una lista de sucesos guardada en `urg-paro` y se borra al salir.
 - `web/config.js`: proyecto de Supabase para las cuentas. Solo la clave pública.
 - `web/cuentas.js`: entrada con usuario y contraseña, y sincronización. Crear una cuenta: en Supabase, Authentication, Users, Add user, con el correo `usuario@emergency.jlamber29.workers.dev` y "Auto Confirm User". `supabase/tablas.sql` crea la tabla.
-- `web/sw.js`: uso sin conexión. Sube `VERSION` en cada publicación.
+- `web/sw.js`: uso sin conexión. Sube `VERSION` en cada publicación, junto con `EDICION` (número y fecha) en `web/app.js`.
 - Publicación: cada cambio en la rama conectada a Cloudflare (proyecto `emergency`) se publica solo en https://emergency.jlamber29.workers.dev. A mano: `npx wrangler deploy`.
 - Pruebas: `node --test pruebas/formulas.test.js pruebas/scores.test.js`
 
