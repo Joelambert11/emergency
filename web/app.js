@@ -319,7 +319,7 @@ const plegable = ({ id, n, fija, destaca }) => { const ns = enLibreta(id); retur
 function listaNotas() {
   titulo("Plantillas, planes y manejos", false, "libreta");
   V.innerHTML = `<div class="busca"><input id="buscar-nota" type="search" placeholder="Buscar nota: TEP, embolia…" aria-label="Buscar en mis notas"><button class="limpiar" data-limpiar>Limpiar</button></div>
-  <div id="notas-res"></div><p class="mut">${cuentas?.sesion() ? "Se guardan en este dispositivo y en tu cuenta." : "Se guardan en este dispositivo; el respaldo está en Ajustes."} No escribas datos de pacientes.</p>`;
+  ${cargar("privadas", 0) ? "" : `<form class="traer" id="f-traer"><p><b>Trae tus notas privadas.</b> Pega el enlace que te dieron: se cargan una sola vez en este dispositivo.</p><input id="traer-clave" aria-label="Enlace o clave de tus notas" placeholder="Enlace o clave" autocomplete="off" autocapitalize="off" spellcheck="false"><p class="error" role="alert"></p><div class="acc"><button class="pri">Cargar mis notas</button></div></form>`}<div id="notas-res"></div><p class="mut">${cuentas?.sesion() ? "Se guardan en este dispositivo y en tu cuenta." : "Se guardan en este dispositivo; el respaldo está en Ajustes."} No escribas datos de pacientes.</p>`;
   pintarNotas("");
 }
 function pintarNotas(q) {
@@ -531,6 +531,17 @@ document.addEventListener("click", ev => {
   else if (b.id === "exportar") { const t = JSON.stringify({ fav, libretas, notas, anot, papelera, ideas, diluciones: dilu }); $("#copia").value = t; copiar(t); }
   else if (b.id === "importar") restaurarCopia($("#copia").value);
 });
+/* Notas privadas: notas.cif va cifrado (AES-GCM) y la clave solo está en el enlace #cargar=…, que el navegador no envía al servidor.
+   No reemplaza notas que ya existan ni devuelve las que están en la papelera. Devuelve el mensaje de error, o "" si cargó. */
+async function traerNotas(texto) {
+  const k = /(?:cargar=|^)([\w-]{43})$/.exec(String(texto).trim())?.[1]; if (!k) return "Ese enlace no es válido. Cópialo completo.";
+  let r; try { r = await fetch("notas.cif", { cache: "no-store" }); if (!r.ok) throw 0; r = await r.arrayBuffer(); } catch { return "No se pudo descargar. Revisa la conexión e intenta de nuevo."; }
+  let o; try { const cruda = Uint8Array.from(atob(k.replace(/-/g, "+").replace(/_/g, "/") + "="), x => x.charCodeAt(0)), clave = await crypto.subtle.importKey("raw", cruda, "AES-GCM", false, ["decrypt"]);
+    o = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: r.slice(0, 12) }, clave, r.slice(12)))); } catch { return "La clave no abre estas notas. Copia el enlace completo."; }
+  const nuevas = o.notas.filter(x => ![...notas, ...papelera].some(y => y.id === x.id)); if (nuevas.length && !restaurarCopia(JSON.stringify({ ...o, notas: nuevas }))) return "No se pudieron guardar. Puede faltar espacio en este dispositivo.";
+  guardar("privadas", 1); if (!nuevas.length) aviso("Ya tenías todas tus notas"); return "";
+}
+async function abrirEnlace() { const h = location.hash; if (!h.startsWith("#cargar=")) return; history.replaceState(null, "", "#notas"); actual = "notas"; pagina(); const mal = await traerNotas(h.slice(1)); if (mal) { const e = V.querySelector("#f-traer .error"); if (e) e.textContent = mal; else aviso(mal); } else pagina(); }
 function restaurarCopia(txt) { try { const o = JSON.parse(txt);
       if (!Array.isArray(o.notas) || !o.notas.every(x => /^[\w-]+$/.test(x.id) && typeof x.t === "string" && typeof x.c === "string" && (x.mas === undefined || Array.isArray(x.mas) && x.mas.every(i => typeof i === "string")) && (x.pie === undefined || typeof x.pie === "string"))) throw 0;
       let ls = o.libretas ?? []; if (!Array.isArray(ls) || !ls.every(x => /^[\w-]+$/.test(x.id) && typeof x.n === "string")) throw 0;
@@ -545,7 +556,7 @@ function restaurarCopia(txt) { try { const o = JSON.parse(txt);
       libretas = [...ls, ...libretas.filter(x => !ls.some(y => y.id === x.id))];
       notas = [...o.notas, ...notas.filter(x => !o.notas.some(y => y.id === x.id))]; fav = [...fav, ...(Array.isArray(o.fav) ? o.fav.map(id => id === "gasesav" ? "gases" : id) : [])].filter((id, i, l) => l.indexOf(id) === i && CALCS.some(k => k.id === id));
       anot = { ...anot, ...o.anot }; unirGases(); unificar(); persistir("libretas", libretas);
-      persistir("fav", fav); persistir("anot", anot); persistir("notas", notas); persistir("papelera", papelera); depurar(); pagina(); aviso(`Listo: ${o.notas.length} notas cargadas`); } catch { aviso("El respaldo no es válido"); } }
+      persistir("fav", fav); persistir("anot", anot); persistir("notas", notas); persistir("papelera", papelera); depurar(); pagina(); if (cargar("notas", []).length !== notas.length) { aviso("No hay espacio en este dispositivo para guardar las notas"); return false; } aviso(`Listo: ${o.notas.length} notas cargadas`); return true; } catch { aviso("El respaldo no es válido"); return false; } }
 document.addEventListener("change", async ev => { const e = ev.target; if (e.id !== "cargar-archivo" || !e.files[0]) return; const t = await e.files[0].text(); e.value = ""; restaurarCopia(t); });
 /* Botón flotante para volver arriba: aparece al bajar. */
 addEventListener("scroll", () => { $("#subir").hidden = scrollY < 300; }, { passive: true });
@@ -584,11 +595,13 @@ document.addEventListener("toggle", ev => { const a = ev.target.dataset?.ant; if
 const completarTitulos = () => { let hubo = false; notas = notas.map(n => { const t = tituloCompleto(n.t); if (t === n.t) return n; hubo = true; return { ...n, t }; }); if (hubo) persistir("notas", notas); };
 let antes = "", actual = location.hash.slice(1), origen = /^(ajustes|ideas)$/.test(actual) ? "" : actual;
 addEventListener("hashchange", () => {
+  if (location.hash.startsWith("#cargar=")) { abrirEnlace(); return; }
   /* Salir de una nota con cambios sin guardar: se vuelve a ella y se pregunta. */
   if (borr && actual === "nota-" + borr.id && location.hash !== "#" + actual && location.hash !== "#paro") { if (sinGuardar()) { const va = location.hash; history.replaceState(null, "", "#" + actual); if (document.querySelector("dialog[open]")) return;
     confirmar("Tienes cambios sin guardar", "¿Qué hacemos con ellos?", "Guardar", () => { if (guardarNota()) location.hash = va; }, "libreta", ["Descartar", () => { dejarEdicion(); location.hash = va; }]); return; } dejarEdicion(); }
   antes = actual; actual = location.hash.slice(1); if (!/^(ajustes|ideas)$/.test(actual)) origen = actual; completarTitulos(); pagina(); });
 document.addEventListener("submit", async ev => { ev.preventDefault(); const f = ev.target, b = f.querySelector("button:not([type])"), e = f.querySelector(".error"); e.textContent = "";
+  if (f.id === "f-traer") { b.disabled = true; const mal = await traerNotas($("#traer-clave").value); b.disabled = false; if (mal) e.textContent = mal; else pagina(); return; }
   if (f.id === "f-entrar") { b.disabled = true; const mal = await cuentas.entrar($("#c-usuario").value, $("#c-clave").value); b.disabled = false; e.textContent = mal; if (!mal) { pagina(); aviso("Entraste a tu cuenta"); } }
   else if (f.id === "f-clave") { if ($("#c-nueva").value !== $("#c-repite").value) { e.textContent = "Las contraseñas no coinciden."; return; }
     b.disabled = true; const mal = await cuentas.cambiarClave($("#c-nueva").value); b.disabled = false; e.textContent = mal; if (!mal) { f.reset(); aviso("Contraseña cambiada"); } } });
@@ -613,6 +626,7 @@ hot?.snapshot?.(() => ({ pac, sel, ext, ruta, rep, gas }));
 const arrancar = d => { if (d?.pac) { ({ pac, sel, ext, ruta } = d); rep = typeof d.rep === "string" ? d.rep : ""; gas = typeof d.gas === "string" ? d.gas : ""; } depurar(); pagina(); };
 if (borr) { if (sinGuardar()) { history.replaceState(null, "", "#nota-" + borr.id); actual = "nota-" + borr.id; aviso("Recuperé cambios sin guardar"); } else dejarEdicion(); }
 hot?.ready ? hot.ready(arrancar) : arrancar(hot?.data);
+abrirEnlace();
 /* Versión nueva: se descarga en segundo plano y espera a que la persona toque Actualizar. En un paro no se muestra. */
 if ("serviceWorker" in navigator && !window.claude) {
   let espera = null, toco = false, luego = null; const sw = navigator.serviceWorker, caja = $("#nueva");
