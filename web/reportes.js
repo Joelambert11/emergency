@@ -397,7 +397,7 @@ const ITEM_LAB = {
   "Bilirrubina total": { sofa: ["i2", v => corte(v, 1.2, 2, 6, 12)], child: ["i0", v => (v < 2 ? 0 : v <= 3 ? 1 : 2)], asge: ["i2", v => +(v > 4)] },
   INR: { child: ["i2", v => (v < 1.7 ? 0 : v <= 2.3 ? 1 : 2)], aims65: ["i1", v => +(v > 1.5)] },
   Leucocitos: { lrinec: ["i1", v => (v < 15 ? 0 : v <= 25 ? 1 : 2)], ranson: ["i1", v => +(v > 16)], tg18: ["i1", v => +(v > 18)], alvarado: ["l", v => +(v > 10)], air: ["i5", v => corte(v, 10, 15)], alt70: ["i1", v => +(v >= 10)], sirs: ["i3", v => (v > 12 || v < 4 ? 1 : undefined)] },
-  Hb: { gbs: ["i1", (v, sexo) => (v < 10 ? 3 : sexo === "M" ? (v >= 13 ? 0 : v >= 12 ? 1 : 2) : sexo === "F" ? (v >= 12 ? 0 : 1) : undefined)], lrinec: ["i2", v => (v > 13.5 ? 0 : v >= 11 ? 1 : 2)], oakland: ["i6", v => corte(v, 7, 9, 11, 13, 16)] },
+  Hb: { tash: ["i3", v => corte(v, 7, 9, 10, 11, 12)], gbs: ["i1", (v, sexo) => (v < 10 ? 3 : sexo === "M" ? (v >= 13 ? 0 : v >= 12 ? 1 : 2) : sexo === "F" ? (v >= 12 ? 0 : 1) : undefined)], lrinec: ["i2", v => (v > 13.5 ? 0 : v >= 11 ? 1 : 2)], oakland: ["i6", v => corte(v, 7, 9, 11, 13, 16)] },
   Glicemia: { lrinec: ["i5", v => +(v > 180)], ranson: ["i2", v => +(v > 200)], psi: ["i14", v => +(v >= 250)] },
   HTO: { psi: ["i15", v => +(v < 30)], sfsr: ["i1", v => +(v < 30)] },
 };

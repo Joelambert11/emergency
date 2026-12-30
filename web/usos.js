@@ -82,6 +82,7 @@ const USOS = {
   rts: ["Clasifica rápido la gravedad y define el traslado.", "Trauma, en la escena o en triage."],
   iss: ["Resume la gravedad anatómica: 16 o más es trauma mayor.", "Politrauma con lesiones ya definidas."],
   abc: ["Decide si activar el protocolo de transfusión masiva: 2 o más.", "Trauma, al llegar."],
+  tash: ["Calcula la probabilidad de transfusión masiva.", "Trauma múltiple con hemoglobina, gases y FAST."],
   nexus: ["Evita la imagen cervical cuando los 5 criterios son negativos.", "Trauma cerrado, estable y alerta."],
   ccsr: ["Decide quién necesita imagen cervical; más específica que NEXUS.", "Trauma cerrado en adultos alertas y estables."],
   cchr: ["Decide quién necesita TC de cráneo.", "Trauma craneal leve en adultos."],

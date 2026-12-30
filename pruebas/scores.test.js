@@ -14,7 +14,7 @@ test("catálogo íntegro", () => {
   assert.ok(CITAS.every(x => CALCS.some(c => c.refs.some(r => r[0] === x.t && r[1].includes("pubmed")))), "cita sin PMID");
 });
 test("puntajes mínimo y máximo publicados", () => {
-  for (const [id, min, max] of [["twist", 0, 7], ["stone", 0, 13], ["rotterdam", 1, 6], ["denver", 0, 14], ["siari", 0, 11], ["alt70", 0, 7], ["ots", -15, 100], ["burch", 0, 140], ["timi", 0, 7], ["timist", 0, 14], ["chads", 0, 9], ["hasbled", 0, 9], ["csrs", -3, 11], ["tisdale", 0, 21], ["wellstvp", -2, 9], ["geneva", 0, 22], ["spesi", 0, 6], ["decaf", 0, 6], ["macocha", 0, 12], ["sofa", 0, 24], ["news2", 0, 20], ["mews", 0, 14], ["lrinec", 0, 13], ["mascc", 0, 26], ["isth", 0, 8], ["t4", 0, 8], ["plasmic", 0, 7], ["rts", 0, 12], ["abc", 0, 4], ["nihss", 0, 42], ["ich", 0, 6], ["abcd2", 0, 7], ["four", 0, 16], ["gbs", 0, 23], ["rockall", 0, 11], ["aims65", 0, 5], ["oakland", 0, 35], ["bisap", 0, 5], ["ranson", 0, 11], ["child", 5, 15], ["air", 0, 12], ["ciwa", 0, 67], ["cows", 0, 48], ["bishop", 0, 13], ["puqe", 3, 15], ["esas", 0, 90], ["painad", 0, 10], ["bova", 0, 7], ["edacs", -8, 38], ["grace", 1, 372]]) {
+  for (const [id, min, max] of [["twist", 0, 7], ["tash", 0, 28], ["abc", 0, 4], ["stone", 0, 13], ["rotterdam", 1, 6], ["denver", 0, 14], ["siari", 0, 11], ["alt70", 0, 7], ["ots", -15, 100], ["burch", 0, 140], ["timi", 0, 7], ["timist", 0, 14], ["chads", 0, 9], ["hasbled", 0, 9], ["csrs", -3, 11], ["tisdale", 0, 21], ["wellstvp", -2, 9], ["geneva", 0, 22], ["spesi", 0, 6], ["decaf", 0, 6], ["macocha", 0, 12], ["sofa", 0, 24], ["news2", 0, 20], ["mews", 0, 14], ["lrinec", 0, 13], ["mascc", 0, 26], ["isth", 0, 8], ["t4", 0, 8], ["plasmic", 0, 7], ["rts", 0, 12], ["abc", 0, 4], ["nihss", 0, 42], ["ich", 0, 6], ["abcd2", 0, 7], ["four", 0, 16], ["gbs", 0, 23], ["rockall", 0, 11], ["aims65", 0, 5], ["oakland", 0, 35], ["bisap", 0, 5], ["ranson", 0, 11], ["child", 5, 15], ["air", 0, 12], ["ciwa", 0, 67], ["cows", 0, 48], ["bishop", 0, 13], ["puqe", 3, 15], ["esas", 0, 90], ["painad", 0, 10], ["bova", 0, 7], ["edacs", -8, 38], ["grace", 1, 372]]) {
     assert.equal(ext(id, -1), min, id + " mínimo"); assert.equal(ext(id, 1), max, id + " máximo"); }
 });
 test("todas las combinaciones dan un resultado completo", () => {
@@ -187,4 +187,12 @@ test("Padua: puntos y corte de 4", () => {
   assert.equal(D.evaluar(c, {}, {}, {}).res, null); assert.deepEqual([f(69, {}).valor, f(70, {}).valor], [0, 1]);
   assert.equal(f(70, { p00: 1 }).titulo, "Riesgo alto"); assert.equal(f(69, { p00: 1 }).titulo, "Riesgo bajo");
   assert.equal(f(80, Object.fromEntries(c.items.map(i => [i.id, 1]))).valor, 20);
+});
+test("TASH: puntos, probabilidad de 2011 y datos del reporte", () => {
+  const no = { i3: 5, i4: 0, i5: 0, i6: 0 }, d = (p, s = {}) => ev("tash", { ...no, ...s }, p).res;
+  assert.equal(d({ sexo: "M", tas: "99", fc: "121" }).valor, 7); assert.equal(d({ sexo: "F", tas: "100", fc: "120" }).valor, 1); assert.equal(d({ sexo: "F", tas: "120", fc: "80" }).valor, 0);
+  const x = d({ sexo: "M", tas: "85", fc: "130" }, { i3: 1, i4: 0, i5: 1 }); assert.equal(x.valor, 16); assert.equal(x.nivel, "alto"); assert.match(x.titulo, / 35 %/);
+  const y = d({ sexo: "M", tas: "85", fc: "130" }, { i3: 0, i4: 0, i5: 1 }); assert.equal(y.valor, 18); assert.match(y.titulo, / 50 %/);
+  const hb = require("../web/reportes.js").ITEM_LAB.Hb.tash[1]; assert.deepEqual([6.9, 7, 9, 10, 11, 12].map(v => hb(v)), [0, 1, 2, 3, 4, 5]);
+  for (const id of ["abc", "tash"]) assert.ok(C(id).destaca && C(id).pri);
 });
