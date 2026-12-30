@@ -1,13 +1,13 @@
 {
   "name": "emergency",
-  "main": "ia/worker.mjs", // solo atiende /api/leer; los archivos de web/ se sirven antes
+  "main": "ia/worker.mjs", // solo atiende /api/leer y /api/reportar; los archivos de web/ se sirven antes
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "assets": { "directory": "./web" },
   "ai": { "binding": "AI" },
   "ratelimits": [
-    { "name": "TOPE_PERSONA", "namespace_id": "1181", "simple": { "limit": 6, "period": 60 } },
-    { "name": "TOPE_TODOS", "namespace_id": "1182", "simple": { "limit": 12, "period": 60 } }
+    { "name": "TOPE_PERSONA", "namespace_id": "1181", "simple": { "limit": 10, "period": 60 } },
+    { "name": "TOPE_TODOS", "namespace_id": "1182", "simple": { "limit": 20, "period": 60 } }
   ],
   "observability": { "enabled": false } // sin registros
 }
