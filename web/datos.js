@@ -152,7 +152,7 @@ const CALCS = [
     lim: "Corte de 12 sin potasio; el normal depende del laboratorio. Se asume albúmina normal de 4 g/dL.",
     refs: [["Figge J. Crit Care Med 1998;26:1807", "https://doi.org/10.1097/00003246-199811000-00019"]] },
 
-  { id: "rsi", n: "Secuencia rápida de intubación", sub: "Dosis de inductor y relajante por peso", sis: ["via", "anest"], tags: "sir isr rsi iot intubacion etomidato ketamina propofol rocuronio succinilcolina dosis", tipo: "dosis",
+  { id: "rsi", med: "Sedación y analgesia", n: "Secuencia rápida de intubación", sub: "Dosis de inductor y relajante por peso", sis: ["via", "anest"], tags: "sir isr rsi iot intubacion etomidato ketamina propofol rocuronio succinilcolina dosis", tipo: "dosis",
     campos: ["sexo", "peso", "talla"], items: [], conc: RSI,
     calc: v => { const ideal = pesoIdeal(v.p);
       return { valor: r(ideal), unidad: "kg de peso ideal", nivel: "info", titulo: `Peso real: ${String(r(v.p.peso)).replace(".", ",")} kg`,
@@ -176,7 +176,7 @@ const CALCS = [
     lim: "Mide el QT del inicio del QRS al final de la T. En FA promedia varios latidos. Con bloqueo de rama o ritmo estimulado, el QTc sobrestima la repolarización. Se usa Bazett con FC de 60 a 89 y Fridericia fuera de ese rango.",
     refs: [["Tu página: Torsades de pointes", "https://claude.ai/artifact/1QqBpSCzDubbysT6iQmRy3"], ["StatPearls: QT largo y fórmulas", "https://www.ncbi.nlm.nih.gov/books/NBK534864/"], ["ACEP: qué fórmula de QTc usar", "https://acep.org/toxicology/newsroom/feb2021/qtc-so-many-formulae-but-which-one-to-use"]] },
 
-  { id: "magnesio", n: "Sulfato de magnesio en torsades", sub: "Bolo, infusión y magnesio sérico", sis: ["cardio", "tox"], tags: "torsade de pointes torsades qt largo mgso4 dosis goteo", tipo: "dosis",
+  { id: "magnesio", med: "Presión y ritmo", n: "Sulfato de magnesio en torsades", sub: "Bolo, infusión y magnesio sérico", sis: ["cardio", "tox"], tags: "torsade de pointes torsades qt largo mgso4 dosis goteo", tipo: "dosis",
     campos: [], items: [],
     extra: [{ id: "amp", n: "Concentración de la ampolla, opcional", u: "%", min: 1, max: 60, opc: true }, { id: "inf", n: "Infusión, opcional", u: "g/h", min: 0.1, max: 10, opc: true },
       { id: "g", n: "Gramos en la mezcla, opcional", u: "g", min: 0.5, max: 100, opc: true }, { id: "ml", n: "Volumen total de la mezcla, opcional", u: "mL", min: 10, max: 2000, opc: true },
@@ -212,6 +212,7 @@ const evaluar = (c, sel, crudo, x) => {
   for (const k in LISTAS) p[k] = crudo[k] || LISTAS[k][2] || undefined;
   const s = {}, idx = {}, auto = {};
   for (const i of c.items) { let k = sel[i.id]; if (k === undefined && i.auto) { k = i.auto(p); if (Number.isNaN(k)) k = undefined; auto[i.id] = k !== undefined; }
+    if (k === undefined && i.casilla) k = 0; // casilla sin marcar = No
     if (k === undefined) falta.push(i.txt); else { idx[i.id] = k; s[i.id] = i.ops[k][0]; } }
   for (const k of c.items.length ? c.req ?? [] : c.campos.filter(k => !c.opc?.includes(k))) if (p[k] === undefined) {
     falta.push(k === "sexo" ? "Sexo" : (CAMPOS[k] ?? LISTAS[k])[0]); }

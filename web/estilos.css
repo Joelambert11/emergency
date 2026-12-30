@@ -207,3 +207,4 @@ input[type=checkbox][type=checkbox]:focus{outline:0}input[type=checkbox][type=ch
 /* Estudios y ensayos */
 .estudio summary{flex-wrap:wrap;align-content:center;gap:2px 12px;padding:11px 0}.estudio summary b{flex:1 1 calc(100% - 40px)}.estudio summary>span{flex:1 1 100%}.estudio .fallo{color:var(--ac);font-weight:650}.estudio p{margin:0 0 10px}.enlaces{display:flex;flex-wrap:wrap;gap:4px 20px}.enlaces a{display:inline-flex;align-items:center;min-height:44px}
 .pubmed{text-align:center;margin:18px 0}
+.casilla{min-height:44px;margin:4px 0;line-height:1.35}

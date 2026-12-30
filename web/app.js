@@ -171,7 +171,7 @@ function calculadora(c) {
   V.innerHTML = `<p class="mut">${c.sub}</p>${ficha(c)}
   ${c.lector ? `<label>Pega aquí el resultado, o llena los datos<textarea id="g-txt"></textarea></label><p class="mut" id="g-leido" aria-live="polite"></p>` : ""}
   ${cajas || c.campos.length ? cajas || `<div class="campos">${c.campos.map(k => campo(k, !c.libre && c.opc?.includes(k))).join("")}</div>` : ""}${c.campos.length || c.extra || c.items.length ? `<div class="acc"><button data-nuevo="1">Limpiar datos</button></div>` : ""}${extra}
-  ${c.items.map(i => `<fieldset data-item="${i.id}"><legend>${i.txt}<small></small></legend>${i.nota ? `<p class="mut">${i.nota}</p>` : ""}<div class="ops">${i.ops.map((o, k) => `<button data-i="${i.id}" data-k="${k}">${o[1]}${o[0] === null ? "" : ` (${coma(o[0])})`}</button>`).join("")}</div></fieldset>`).join("")}
+  ${c.items.map((i, n) => i.casilla ? `${c.items[n - 1]?.casilla === i.casilla ? "" : `<h3 class="grupo">${i.casilla}</h3>`}<label class="check casilla"><input type="checkbox" data-casilla="${i.id}"><span>${i.txt}</span></label>` : `<fieldset data-item="${i.id}"><legend>${i.txt}<small></small></legend>${i.nota ? `<p class="mut">${i.nota}</p>` : ""}<div class="ops">${i.ops.map((o, k) => `<button data-i="${i.id}" data-k="${k}">${o[1]}${o[0] === null ? "" : ` (${coma(o[0])})`}</button>`).join("")}</div></fieldset>`).join("")}
   <div id="res" aria-live="polite"></div>
   ${c.sig ? `<h2>Continuar con los mismos datos</h2>${lista(c.sig.map(id => CALCS.find(x => x.id === id)))}` : ""}
   <h2>Mis anotaciones</h2><textarea id="anot" aria-label="Mis anotaciones" placeholder="Perlas, protocolo de tu servicio, dosis que usas…"></textarea><p class="mut">Se guardan en este dispositivo. No escribas datos de pacientes.</p>
@@ -194,7 +194,7 @@ function pintar(c) {
   const bf = V.querySelector("[data-txt]"), es = fav.includes(c.id); bf.classList.toggle("es-fav", es); bf.innerHTML = linea("estrella") + (es ? " En favoritos" : " Agregar a favoritos");
   if (c.tipo === "algoritmo") return algoritmo(c);
   const e = evaluar(c, sel[c.id], pac, datosExtra(c));
-  for (const i of c.items) { V.querySelector(`[data-item="${i.id}"] small`).textContent = e.auto[i.id] ? "según los datos" : ""; V.querySelectorAll(`[data-i="${i.id}"]`).forEach(b => b.setAttribute("aria-pressed", e.idx[i.id] === +b.dataset.k)); }
+  for (const i of c.items) if (i.casilla) V.querySelector(`[data-casilla="${i.id}"]`).checked = e.idx[i.id] === 1; else { V.querySelector(`[data-item="${i.id}"] small`).textContent = e.auto[i.id] ? "según los datos" : ""; V.querySelectorAll(`[data-i="${i.id}"]`).forEach(b => b.setAttribute("aria-pressed", e.idx[i.id] === +b.dataset.k)); }
   if (c.goteo) pintarGoteo(c, e);
   $("#res").innerHTML = e.error.length ? `<div class="res error">${e.error.map(x => `<p>${x}</p>`).join("")}</div>`
     : !e.res ? `<div class="res"><p><b>Falta para calcular:</b> ${e.falta.join(", ")}.</p></div>`
@@ -562,7 +562,7 @@ document.addEventListener("click", ev => {
 /* Notas del sitio (notas.json): se agregan una sola vez en cada dispositivo. No reemplazan notas que ya existan ni devuelven
    las que se eliminaron; sin conexión, se intenta en la próxima apertura. */
 async function traerNotas() {
-  const van = cargar("privadas", 0); if (van >= 3 || borr) return; // sube este número cuando notas.json traiga cambios nuevos
+  const van = cargar("privadas", 0); if (van >= 4 || borr) return; // sube este número cuando notas.json traiga cambios nuevos
   let o; try { const r = await fetch("notas.json"); if (!r.ok) return; o = await r.json(); } catch { return; }
   /* Correcciones a notas ya cargadas: solo cambia esa línea, así que lo que la persona editó se conserva. */
   const antesDe = [notas, papelera, libretas]; notas = notas.map(n => { const [a, b] = o.cambios?.[n.id] ?? []; return a && n.c.split("\n").includes(a) ? { ...n, c: n.c.split("\n").map(l => l === a ? b : l).join("\n") } : n; });
@@ -571,13 +571,13 @@ async function traerNotas() {
   const mover = n => { const e = o.egresos?.[n.id]; if (!e) return n; const x = { ...n }; if ([e[0], tituloCompleto(e[0])].includes(x.t)) x.t = tituloCompleto(e[1]);
     if (egr && x.lib === egr) { const m = (x.mas ?? []).filter(i => i !== egr && todasLib().some(l => l.id === i)); x.lib = m[0] ?? e[2]; delete x.mas; if (m.length > 1) x.mas = m.slice(1); if (!todasLib().some(l => l.id === x.lib)) return { ...n, t: x.t }; }
     return x; };
-  if (van) { notas = notas.map(mover); papelera = papelera.map(mover); if (![...notas, ...papelera].some(n => n.lib === "nn-egr" || n.mas?.includes("nn-egr"))) libretas = libretas.filter(l => l.id !== "nn-egr"); }
+  if (van && van < 3) { notas = notas.map(mover); papelera = papelera.map(mover); if (![...notas, ...papelera].some(n => n.lib === "nn-egr" || n.mas?.includes("nn-egr"))) libretas = libretas.filter(l => l.id !== "nn-egr"); }
   if (JSON.stringify([notas, papelera, libretas]) !== JSON.stringify(antesDe)) {
     if (!["notas", "papelera", "libretas"].every((k, i) => guardar(k, [notas, papelera, libretas][i]))) { [notas, papelera, libretas] = antesDe; return; }
     if (/^#nota-nn-/.test(location.hash) || location.hash === "#notas" && !$("#buscar-nota").value) pagina(); }
-  if (van) { guardar("privadas", 3); return; }
+  if (van) { guardar("privadas", 4); return; }
   const nuevas = o.notas.filter(x => ![...notas, ...papelera].some(y => y.id === x.id)); if (nuevas.length && !restaurarCopia(JSON.stringify({ ...o, notas: nuevas }), true)) return;
-  guardar("privadas", 3);
+  guardar("privadas", 4);
 }
 function restaurarCopia(txt, callada) { try { const o = JSON.parse(txt);
       if (!Array.isArray(o.notas) || !o.notas.every(x => /^[\w-]+$/.test(x.id) && typeof x.t === "string" && typeof x.c === "string" && (x.mas === undefined || Array.isArray(x.mas) && x.mas.every(i => typeof i === "string")) && (x.pie === undefined || typeof x.pie === "string"))) throw 0;
@@ -620,6 +620,7 @@ document.addEventListener("input", ev => {
   else if (e.dataset.hecho) { const o = hecho[procActual().id]; if (e.checked) o[e.dataset.hecho] = true; else delete o[e.dataset.hecho]; }
   else if (procActual() && e.id.startsWith("p-")) { pac[e.id.slice(2)] = e.value; pintarProc(procActual()); }
   else if (c && e.id.startsWith("p-")) { pac[e.id.slice(2)] = e.value; pintar(c); }
+  else if (c && e.dataset.casilla) { const o = sel[c.id], k = e.dataset.casilla; if (e.checked) o[k] = 1; else delete o[k]; pintar(c); }
   else if (c && e.id.startsWith("x-")) { const k = e.id.slice(2), x = ext[c.id];
     if (k === "ok") x.ok = e.checked;
     else { x[k] = e.value; if (c.conc) { x.ok = false; $("#x-ok").checked = false; }

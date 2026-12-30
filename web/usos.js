@@ -26,6 +26,7 @@ const USOS = {
   sgarbossa: ["Reconoce infarto agudo a pesar del bloqueo de rama.", "Síntomas isquémicos con BRI o marcapasos ventricular."],
   smith: ["Mejora la sensibilidad de Sgarbossa con la proporción ST/S.", "Síntomas isquémicos con BRI o marcapasos ventricular."],
   tisdale: ["Predice quién prolongará el QTc para vigilarlo o cambiar el fármaco.", "Adultos hospitalizados, sobre todo en unidad cardíaca."],
+  caprini: ["Estima el riesgo de trombosis venosa y orienta la profilaxis.", "Adultos que van a cirugía o recién operados, sobre todo general y abdominopélvica."],
   wellstvp: ["Define si basta el dímero D o si se necesita Doppler.", "Ambulatorios con síntomas de TVP en una pierna."],
   geneva: ["Estima la probabilidad de TEP sin depender del juicio clínico.", "Adultos con sospecha de TEP, estables."],
   years: ["Reduce angioTAC al ajustar el límite del dímero D.", "Adultos con sospecha de TEP, estables."],

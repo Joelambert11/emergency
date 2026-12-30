@@ -171,3 +171,13 @@ test("VTI y LVOT: casos de Blanco 2020 y cortes", () => {
   const m = b => q({}, { itv: "20", itv2: String(b), man: "Elevación pasiva de piernas" }).conducta[0]; assert.match(m(23), /sugiere respuesta/); assert.match(m(22), /dudosa/); assert.match(m(21), /no sugiere/); assert.match(m(21.8), /no sugiere/); assert.match(m(22.4), /dudosa/); assert.match(m(22.5), /sugiere respuesta/);
   cerca(v(q({ talla: "175" }, { itv: "20" }), "Diámetro del LVOT"), 20, 0.01); assert.ok(ev("vtilvot").error.length);
 });
+
+test("Caprini: puntos, cortes ACCP y avisos", () => {
+  const c = CALCS.find(x => x.id === "caprini"), f = (edad, sel) => D.evaluar(c, sel, { edad: String(edad) }, {}).res, id = t => c.items.find(i => i.txt.startsWith(t)).id, si = (...t) => Object.fromEntries(t.map(x => [id(x), 1]));
+  assert.equal(D.evaluar(c, { cx: 1 }, {}, {}).res, null); assert.equal(f(30, {}), undefined ?? null);
+  assert.deepEqual([40, 41, 60, 61, 74, 75].map(e => f(e, { cx: 0 }).valor), [0, 1, 1, 2, 2, 3]);
+  assert.deepEqual([f(30, { cx: 0 }), f(30, { cx: 2 }), f(50, { cx: 2 }), f(61, { cx: 2, ...si("IMC") })].map(r => r.titulo), ["Riesgo muy bajo", "Riesgo bajo", "Riesgo moderado", "Riesgo alto"]);
+  assert.equal(f(30, { cx: 0, ...Object.fromEntries(c.items.filter(i => i.casilla).map(i => [i.id, 1])) }).valor, 14 + 8 + 27 + 20);
+  const txt = (e, s) => f(e, s).conducta.join(" ");
+  assert.match(txt(65, { cx: 2, ...si("Cáncer") }), /4 semanas/); assert.match(txt(30, { cx: 2, ...si("Trombocitopenia") }), /ninguna heparina/); assert.match(txt(30, { cx: 0, ...si("Fractura de cadera") }), /35 días/); assert.match(txt(30, { cx: 0, ...si("TVP o TEP") }), /paciente médico/);
+});
