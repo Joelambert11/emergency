@@ -400,8 +400,10 @@ function pintarReporte() {
   const r = reporteDe(repVivo(), repMay);
   if (conFoto && Ia.cortado()) r.avisos.unshift("La lectura quedó cortada: faltan resultados del final. Recorta la foto en partes y léelas por separado.");
   const lista = (t, xs) => (xs.length ? `<div class="revisa"><b>${t}</b><ul>${xs.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "");
-  $("#rep-res").innerHTML = !r.texto && !r.dudas.length ? "" : `${lista("Revisa antes de copiar", r.avisos)}${r.dudas.length ? `<details class="revisa"${dudasAb ? " open" : ""}><summary>No entró al reporte: ${juntas(r.dudas).length}</summary><ul>${juntas(r.dudas).map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>` : ""}${r.texto ? `<div class="res"><p class="texto">${esc(r.texto)}</p>${falta ? `<p>La IA puede confundir un número o una coma. Compara cada valor con la foto.</p><button class="pri ancho" id="ia-comparado">Ya lo comparé con la foto</button></div>` : `<button class="copia ancho" data-rep="1">Copiar reporte</button></div>${Paginas.llevar()}`}
-  ${falta ? "" : `<p class="mut">Compara con el original antes de copiar.</p>`}` : ""}${r.omitidas.length ? `<details><summary>Omitido a propósito: ${r.omitidas.length}</summary><p class="mut texto">${esc(juntas(r.omitidas).join("\n"))}</p></details>` : ""}`;
+  const dudas = r.dudas.length ? `<details class="revisa"${dudasAb ? " open" : ""}><summary>No entró al reporte: ${juntas(r.dudas).length}</summary><ul>${juntas(r.dudas).map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>` : "";
+  const caja = r.texto ? `<div class="res"><p class="texto">${esc(r.texto)}</p>${falta ? `<p>La IA puede confundir un número o una coma. Compara cada valor con la foto.</p><button class="pri ancho" id="ia-comparado">Ya lo comparé con la foto</button></div>` : `<button class="copia ancho" data-rep="1">Copiar reporte</button></div>`}` : "";
+  const omit = r.omitidas.length ? `<details><summary>Omitido a propósito: ${r.omitidas.length}</summary><p class="mut texto">${esc(juntas(r.omitidas).join("\n"))}</p></details>` : "", listo = conFoto && Ia.listo();
+  $("#rep-res").innerHTML = !r.texto && !r.dudas.length ? "" : lista("Revisa antes de copiar", r.avisos) + (conFoto ? Ia.bloque() : "") + (listo ? `<details class="ia-reglas"><summary>Reporte sin IA</summary>${dudas}${caja}${omit}</details>` : dudas + caja) + (r.texto && !falta ? `${Paginas.llevar()}<p class="mut">Compara con el original antes de copiar.</p>` : "") + (listo ? "" : omit);
 }
 /* Pega lo copiado; si ya hay texto, lo agrega debajo. El iPhone pide confirmar con su propio aviso "Pegar". */
 async function pegarReporte() {
@@ -481,7 +483,7 @@ const cuentaHtml = () => { if (!cuentas) return ""; const s = cuentas.sesion();
   : `<p>Entraste como <b>${esc(cuentas.usuario())}</b></p><p class="mut" id="c-estado" role="status">${esc(cuentas.estado() || "Sincronizando…")}</p><div class="acc"><button id="c-sinc">Sincronizar ahora</button><button id="c-salir">Cerrar sesión</button></div>
     <details><summary>Cambiar contraseña</summary><form id="f-clave"><input type="text" autocomplete="username" value="${esc(cuentas.usuario())}" hidden><label>Nueva contraseña, mínimo 8 caracteres<input id="c-nueva" type="password" autocomplete="new-password" minlength="8" required></label><label>Repítela<input id="c-repite" type="password" autocomplete="new-password" minlength="8" required></label><p class="error" role="alert"></p><div class="acc"><button>Cambiar contraseña</button></div></form></details>`); };
 /* Se muestra en Ajustes. El número es el de VERSION en sw.js: cambia los dos en cada publicación. */
-const EDICION = { n: 121, fecha: "30 de diciembre de 2026" };
+const EDICION = { n: 122, fecha: "30 de diciembre de 2026" };
 function ajustes() {
   titulo("Ajustes", true, "controles");
   V.innerHTML = `${cuentaHtml()}<h2>Pantalla</h2><div class="ops">${TEMAS.map(([k, n]) => `<button data-asp="tema" data-v="${k}" aria-pressed="${apar.tema === k}">${n}</button>`).join("")}</div>
@@ -553,7 +555,7 @@ document.addEventListener("click", ev => {
   else if (d.restaurar) { const x = papelera.find(y => y.id === d.restaurar); if (x) restaurar(x); verPapelera(); }
   else if (d.definitivo) { const x = papelera.find(y => y.id === d.definitivo); if (x) confirmar("¿Eliminar para siempre?", `“${x.t || "Sin título"}” no se podrá recuperar.`, "Eliminar", () => { papelera = papelera.filter(y => y.id !== x.id); persistir("papelera", papelera); verPapelera(); aviso("Nota eliminada"); }); }
   else if (b.id === "vaciar") confirmar("¿Vaciar la papelera?", papelera.length > 1 ? `Las ${papelera.length} notas no se podrán recuperar.` : "La nota no se podrá recuperar.", "Vaciar", () => { papelera = []; persistir("papelera", papelera); verPapelera(); aviso("Papelera vacía"); });
-  else if (Paginas.clic(b) || Ia.clic(b)); else if (d.rep) copiar(reporteDe(repVivo(), repMay).texto, b);
+  else if (Paginas.clic(b) || Ia.clic(b)); else if (d.rep) copiar(d.rep === "ia" ? Ia.salida() : reporteDe(repVivo(), repMay).texto, b);
   else if (b.id === "r-pegar" || b.id === "ia-pegar") pegarReporte();
   else if (b.id === "r-limpiar") { rep = ""; $("#r-txt").value = ""; pintarReporte(); $("#r-txt").focus({ preventScroll: true }); scrollTo(0, 0); }
   else if (b.id === "subir") { scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
@@ -673,7 +675,7 @@ if (vista) {
   acomodar();
 }
 const Paginas = PantallaPaginas({ rejilla, $, V, esc, coma, norm, titulo, fuentes, linea, icono, fino, campo, datosExtra, pintarReporte, get pac() { return pac; }, get sel() { return sel; }, get ext() { return ext; }, get rep() { return repVivo(); }, get antes() { return antes; } });
-const Ia = PantallaIA({ $, V, esc, linea, titulo, aviso, pintarReporte, confirmar, ops: opsRep });
+const Ia = PantallaIA({ $, V, esc, linea, titulo, aviso, pintarReporte, confirmar, ops: opsRep, reporteDe, sinIdentidad, pulirIA, compararReportes, mayus: t => (repMay ? mayusculas(t) : t) });
 const paro = PantallaParo({ $, V, guardar, cargar, quitar: k => { try { localStorage.removeItem("urg-" + k); } catch { /* nada que quitar */ } }, copiar, mayusculas, confirmar, aviso, linea, titulo, fuentes, icono, peso: () => leer(pac.peso, CAMPOS.peso[2], CAMPOS.peso[3]) });
 if (paro.activo()) { history.replaceState(null, "", "#paro"); actual = "paro"; }
 /* Lo que cambió otra pestaña u otro dispositivo se vuelve a leer del almacenamiento. */

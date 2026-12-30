@@ -400,4 +400,41 @@ function paraScores(texto, sexo) {
   if (o.usados.some(x => x.viejo)) o.avisos.push("Hay datos de fechas distintas: revisa que sirvan para el mismo momento.");
   return o;
 }
-if (typeof module !== "undefined") module.exports = { paraScores, PAC_LAB, ITEM_LAB, analizar, reporteDe, mayusculas, minusculas, enMayuscula, leerLinea };
+/* ---------- Reporte con IA ---------- */
+/* Quita del texto lo que identifica a personas antes de enviarlo. De esas líneas solo quedan las fechas de los estudios. */
+function sinIdentidad(texto) {
+  const ls = sinVisor(texto).split(/\r?\n/), quien = new Set(), nombre = l => /^\s*\p{Lu}[\p{L}.]+(?:[ ^,]+\p{Lu}[\p{L}.]+){1,6}\s*$/u.test(l), veces = new Map();
+  for (const l of ls) { const m = /^\W*(?:nombres?|apellidos?|paciente)(?! examen)[^:]{0,25}:\s*(.*)$/.exec(plano(l)); if (m) for (const w of m[1].split(/(?:^|\s)(?:documento|identificacion|c\.?c|edad|sexo|hc|historia|eps)(?![a-z])/)[0].split(/[^a-z]+/)) if (w.length > 1) quien.add(w); veces.set(l.trim(), (veces.get(l.trim()) ?? 0) + 1); }
+  const omit = new Set(analizar(texto).omitidas), out = [], w = [...quien].join("|"), junto = w && new RegExp(`(?<![a-z])(?:${w})(?:[\\s^,]+(?:${w})(?![a-z]))+`, "g");
+  ls.forEach((l, i) => {
+    const t = plano(l).replace(/^[\s|>*]+/, ""), f = [...l.matchAll(R_FECHAS)].filter(m => !/nacim|impres|ingreso|orden|solicit|egreso|vencim/i.test(m[1])).map(m => `Fecha${m[1].trimEnd()}: ${m[2]}`);
+    const firma = R_FIRMA.test(t) && !/^(?:dosis|dlp|ctdi)/.test(t), sig = ls.slice(i + 1).find(x => x.trim());
+    if (R_IDENT.test(t) || firma || /^(?:orden medica|numero de|nota \d+|importado|validado por|bacteriolog|registro medico)/.test(t)) { out.push(...f); return; }
+    if (nombre(l) && (veces.get(l.trim()) > 1 && omit.has(l.trim()) || sig && R_FIRMA.test(plano(sig).trim()) && !/^\s*(?:dosis|dlp|ctdi)/.test(plano(sig)))) return;
+    let x = l; if (junto) { let k = plano(x), m; junto.lastIndex = 0; const cortes = []; while ((m = junto.exec(k))) cortes.push([m.index, m.index + m[0].length]); for (const [a, b] of cortes.reverse()) x = x.slice(0, a) + x.slice(b); }
+    out.push(x.replace(/(?:c\.?\s?c\.?|documento|c[eé]dula|identificaci[oó]n|historia cl[ií]nica)\s*(?:n\S{0,3}\s*)?[:#]?\s*[\d^.]{5,}/gi, "").replace(/(?<![\d.,])\d{8,}(?![\d.,]\d)/g, ""));
+  });
+  return out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+/* Detalles de forma del reporte de la IA; no toca ningún valor. */
+const pulirIA = t => { let img = false; return String(t).trim().split("\n").map(l => { if (/^imagen/i.test(l.trim())) img = true;
+  return img ? l.replace(/((?:^|[^\s.\d][.:])\s*)(?<=^|\s)(\p{Ll})/gu, (_, a, b) => a + b.toUpperCase()) : l.replace(/^coagulaci[oó]n:\s*(?=TP|INR|TPT)/i, "").replace(/^(Etanol:)\s*<\s*/i, "$1 Menor a "); }).join("\n"); };
+/* Compara el reporte de la IA con el de las reglas y con el texto de origen. Devuelve lo que la persona debe mirar. */
+function compararReportes(reglas, ia, fuente) {
+  const pto = t => t.replace(/(\d),(?=\d)/g, "$1."), corto = n => (n.includes(".") ? n.replace(/\.?0+$/, "") : n), nums = t => [...pto(String(t)).matchAll(/\d+(?:\.\d+)*/g)].map(m => m[0]), palabras = t => plano(t).match(/[a-z]+|\d+(?:[.,]\d+)*/g)?.map(pto) ?? [];
+  const partes = t => { let f = "", img = false; const items = new Map(), lect = [];
+    for (const l of String(t).split("\n").map(x => x.trim()).filter(Boolean)) { const p = plano(l);
+      if (/^(?:imagen(?:es)?|otros estudios)\s*:?$/.test(p)) { img = true; continue; } const d = R_FECHA.exec(p); if (d) { f = dia(d[1]); continue; }
+      if (img) { lect.push(l); continue; }
+      const g = /^(hemograma|electrolitos|ionograma|gases|perfil [a-z ]+|tamizaje de drogas de abuso|parcial de orina|sedimento urinario|coproscopico)\s*:\s*/.exec(p), n = g ? l.slice(0, g[1].length) : "";
+      for (const x of (g ? l.slice(g[0].length) : l).split(/,\s+(?=\p{L})/u)) { const propio = /^(?:gases|parcial|sedimento|coproscopico)/.test(plano(n)); items.set(f + (propio ? plano(n) : "") + pto(plano(x)).replace(/[\s:]+/g, "").replace(/\.$/, ""), (f ? f.slice(0, 5) + " " : "") + (propio ? n + ", " : "") + x); } }
+    return { items, lect }; };
+  const a = partes(reglas), b = partes(ia), hay = new Set();
+  for (const n of [...nums(fuente), ...nums(reglas)]) { hay.add(corto(n)); const v = Number(n); if (Number.isFinite(v)) for (const y of [v, v * 1000]) if (y >= 1000) hay.add(corto(String(Math.round(y)).replace(/\B(?=(?:\d{3})+$)/g, "."))); }
+  const cuerpo = String(ia).split("\n").filter(l => !R_FECHA.test(plano(l.trim()))).join("\n").replace(/\b(?:P[CO]?O2|PaO2|SatO2|FiO2|HCO3|T[34]|C[34]|B12)\b/gi, "");
+  const nuevos = [...new Set(nums(cuerpo).filter(n => !hay.has(corto(n))))], x = palabras(a.lect.join(" ")), y = palabras(b.lect.join(" ")), sx = new Set([...x, ...palabras(fuente), "conclusion"]), sy = new Set(y);
+  const lectura = x.join(" ") === y.join(" ") ? null : { nuevas: [...new Set(y.filter(w => !sx.has(w)))], faltan: [...new Set(x.filter(w => !sy.has(w)))] };
+  return { nuevos, soloIA: [...b.items].filter(([k]) => !a.items.has(k)).map(z => z[1]), faltan: [...a.items].filter(([k]) => !b.items.has(k)).map(z => z[1]), lectura };
+}
+
+if (typeof module !== "undefined") module.exports = { sinIdentidad, pulirIA, compararReportes, paraScores, PAC_LAB, ITEM_LAB, analizar, reporteDe, mayusculas, minusculas, enMayuscula, leerLinea };

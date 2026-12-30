@@ -30,9 +30,9 @@ FORMATO POR ESTUDIO
 - Glicemia: 70
 - Lactato: 0.8
 - PCR: 7.8
-- TP: 14.4 (control 11.1), INR: 1.3, TPT: 31.6 (control 30.6)
+- TP: 14.4 (control 11.1), INR: 1.3, TPT: 31.6 (control 30.6) (esta línea empieza por TP, sin rótulo)
 - Dímero D: 652
-- Etanol: Menor a 10
+- Etanol: Menor a 10 (si viene como <10, escribe Menor a 10)
 - Tamizaje de drogas de abuso: Amfetamina (AMP): No detectable, Benzodiazepinas (BZO): Detectable (todas las sustancias en una sola línea)
 - Prueba de embarazo: Negativa
 - Parcial de orina: una línea con todos los parámetros, en este orden: Aspecto, Color, Densidad, pH, Proteínas, Leucocitos, Nitritos, Glucosa, Cuerpos cetónicos, Urobilinógeno, Bilirrubina, Sangre, Ácido ascórbico. Ejemplo: Parcial de orina: Aspecto: Límpido, Color: Amarillo
@@ -50,7 +50,7 @@ IMÁGENES (radiografías, TAC, ecografías, etc.)
 IMAGEN
 > 19/12/2026:
 TAC de cráneo simple: [hallazgos en un solo párrafo]. Conclusión: [conclusión]
-13. Transcribe los hallazgos y la conclusión tal como están en el informe, palabra por palabra, en un solo párrafo, sin técnica, información clínica, dosis, nombres ni registros del radiólogo. Si vienen en mayúscula sostenida, pásalos a minúscula normal.
+13. Transcribe los hallazgos y la conclusión tal como están en el informe, palabra por palabra, en un solo párrafo, sin técnica, información clínica, dosis, nombres ni registros del radiólogo. Si vienen en mayúscula sostenida, pásalos a minúscula normal, con mayúscula inicial en cada frase. Conserva el nombre del estudio como viene: no cambies Tomografía por TAC.
 14. Si el informe no tiene conclusión, no la inventes; reporta solo los hallazgos.
 15. Si hay varias imágenes, usa un solo encabezado IMAGEN con cada fecha y estudio debajo, en orden cronológico.
 

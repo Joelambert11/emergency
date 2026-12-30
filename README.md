@@ -16,7 +16,8 @@ Webapp para adultos: scores, dosis, goteos, antídotos y notas, por sistemas. Fu
 - `web/ecg.js` y `web/ecg/`: ECG de alto riesgo. Trazados de LITFL con licencia CC BY-NC-SA 4.0: conserva el crédito y no los uses con fines comerciales (ver `web/ecg/LICENCIA.txt`).
 - `web/estudios.js`: estudios y ensayos clínicos (botón de microscopio), con cifras del resumen en PubMed.
 - `web/ia.js`: reportador con foto (tapar, recortar, leer y comparar). El clásico, de texto pegado, está en `web/app.js` (`#reportador-clasico`).
-- `ia/worker.mjs`: `/api/leer`, que pasa la foto a texto con Workers AI. Sin clave: solo atiende a la propia página y con tope por minuto (`wrangler.jsonc`). No guarda ni registra nada.
+- `ia/formato.mjs`: instrucciones con el formato del reporte para la IA.
+- `ia/worker.mjs`: `/api/leer`, que pasa la foto a texto con Workers AI, y `/api/reportar`, que arma el reporte con IA a partir del texto sin identificación. Sin clave: solo atiende a la propia página y con tope por minuto (`wrangler.jsonc`). No guarda ni registra nada.
 - `web/paginas.js`: páginas de los anteriores y paso del reportador a los scores.
 - `web/notas.json`: notas del sitio; se agregan una vez en cada dispositivo.
 - `web/usos.js`: para qué sirve y en quién se usa cada herramienta.

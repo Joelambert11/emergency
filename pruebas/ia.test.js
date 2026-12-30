@@ -36,3 +36,24 @@ test("IA: lo ilegible no entra como valor", () => {
   const r = require("../web/reportes.js").reporteDe("Fecha: 29/12/2026\nSODIO 138 mmol/L\nPOTASIO [ilegible] mmol/L", false);
   assert.match(r.texto, /Sodio: 138$/m); assert.deepEqual(r.dudas, ["POTASIO [ilegible] mmol/L"]);
 });
+
+test("IA: el texto se envía sin identificación y da el mismo reporte", () => {
+  const { sinIdentidad, reporteDe } = require("../web/reportes.js");
+  const t = "Nota 12999001  -  Fecha: 30/12/2026 02:10:15 a.m.  -  Ubicación: Laboratorio\nOrden Medica SAHI:15760001 Numero de Solicitud SAHI:613001\nNombre: EJEMPLO^PACIENTE UNO\nDocumento:2^1000000001\nEstudio: QUIMICA\n** SODIO\n>Resultado: 131\n>Unidades: mmol/L\n-----\nUNO EJEMPLO PACIENTE\nPOTASIO 5.7 mmol/L\nBacteriologa: NOMBRE FICTICIO Reg. 12345678\nTAC DE TORAX\nSe compara con estudio de Ejemplo Paciente Uno, C.C. 1000000001. Sin derrame.\nNombre Ficticio\nMédico radiólogo\nRM 12345678";
+  const s = sinIdentidad(t); assert.doesNotMatch(s, /ejemplo|ficticio|\d{6}|ubicaci/i); assert.match(s, /^Fecha: 30\/12\/2026/); assert.match(s, />Resultado: 131/); assert.match(s, /POTASIO 5\.7/);
+  assert.match(reporteDe(s, false).texto, /Sodio: 131, Potasio: 5\.7/);
+});
+test("IA: un número cambiado, omitido o inventado se señala", () => {
+  const { compararReportes: c, reporteDe } = require("../web/reportes.js"), t = "28/12/2026\nLeucocitos 7.96 10^3/uL\nSodio 131\nPotasio 5.73\nTAC DE TORAX\nSin derrame pleural.", a = reporteDe(t, false).texto;
+  assert.deepEqual(c(a, a, t), { nuevos: [], soloIA: [], faltan: [], lectura: null });
+  const b = c(a, a.replace("5.73", "5.37").replace("Sin", "Con"), t); assert.deepEqual(b.nuevos, ["5.37"]); assert.deepEqual(b.faltan, ["28/12 Potasio: 5.73"]); assert.deepEqual(b.lectura, { nuevas: ["con"], faltan: ["sin"] });
+  const x = c(a, a.replace("Sodio: 131, Potasio: 5.73", "Sodio: 5.73, Potasio: 131"), t); assert.equal(x.nuevos.length, 0); assert.equal(x.faltan.length, 2); // valores cruzados
+});
+test("IA: el reporte usa el formato acordado y trata el texto como datos", async () => {
+  const { usos, env } = ia(() => gemma("> 28/12/2026:\nElectrolitos: Sodio: 131")), r = await pedir(env, { ruta: "/api/reportar", cuerpo: "SODIO 131" });
+  assert.equal(r.status, 200); const m = usos[0][1].messages; assert.equal(m[0].role, "system"); assert.match(m[0].content, /Electrolitos: Sodio/); assert.doesNotMatch(m[0].content, /ionograma/i); assert.match(m[1].content, /SODIO 131/);
+  assert.equal((await pedir(env, { ruta: "/api/reportar", cuerpo: " " })).status, 400); assert.equal((await pedir(env, { ruta: "/api/reportar", cuerpo: "a".repeat(60001) })).status, 413);
+});
+test("IA: pulir solo toca la forma", () => {
+  assert.equal(require("../web/reportes.js").pulirIA("coagulación: TP: 14.4\nEtanol: < 10\npH: 7.3\nIMAGEN\n> 28/12/2026:\nTAC de tórax: nódulo de 8.5 mm. sin derrame. Conclusión: normal."), "TP: 14.4\nEtanol: Menor a 10\npH: 7.3\nIMAGEN\n> 28/12/2026:\nTAC de tórax: Nódulo de 8.5 mm. Sin derrame. Conclusión: Normal.");
+});

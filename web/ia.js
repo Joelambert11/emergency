@@ -1,10 +1,11 @@
-/* Reportador con foto o con texto pegado. El texto pegado lo arma reportes.js en el teléfono, sin enviar nada. Con foto: la persona tapa y recorta, /api/leer (ia/worker.mjs) la pasa a texto y reportes.js arma el reporte en el teléfono.
+/* Reportador con foto o con texto pegado. reportes.js arma siempre un reporte en el teléfono; "Reportar con IA" pide otro a /api/reportar
+   (formato en ia/formato.mjs) con el texto sin identificación, y la app compara los dos y cada número con el original. Con foto: la persona tapa y recorta, /api/leer (ia/worker.mjs) la pasa a texto y reportes.js arma el reporte en el teléfono.
    Foto y texto viven solo en memoria. */
-function PantallaIA({ $, V, esc, linea, titulo, aviso, pintarReporte, confirmar, ops }) {
+function PantallaIA({ $, V, esc, linea, titulo, aviso, pintarReporte, confirmar, ops, reporteDe, sinIdentidad, pulirIA, compararReportes, mayus }) {
   const ERRORES = { pausa: "Van muchas lecturas seguidas. Espera un minuto e intenta de nuevo.", cupo: "Se acabó el cupo gratis de hoy. Vuelve a las 7 p. m., hora de Colombia. Mientras tanto, usa el reportador clásico.",
-    grande: "La foto pesa demasiado. Recórtala un poco más.", "sin-resultados": "No encontré resultados en la foto. Prueba con una más cercana y sin reflejos." };
+    grande: "La foto pesa demasiado. Recórtala un poco más.", grandeTexto: "El texto es muy largo para la IA. Divídelo por días.", "sin-resultados": "No encontré resultados en la foto. Prueba con una más cercana y sin reflejos." };
   const FALLA = "No se pudo leer la foto. Intenta de nuevo o usa el reportador clásico.";
-  let txt = "", fotos = [], img = null, cambios = [], modo = "tapar", estado = "", leyendo = false, falta = false, cortado = false, vez = 0;
+  let txt = "", fotos = [], img = null, cambios = [], modo = "tapar", estado = "", leyendo = false, falta = false, cortado = false, vez = 0, inf = null, armando = "", fallo = "", visto = false;
   const aqui = () => location.hash === "#reportador";
 
   /* La foto original más los cambios, en orden. Lo tapado y lo recortado no sale del teléfono; tampoco los datos ocultos de la foto. */
@@ -67,7 +68,31 @@ function PantallaIA({ $, V, esc, linea, titulo, aviso, pintarReporte, confirmar,
     else estado = caido ? "No hay conexión. La lectura con IA necesita internet; el reportador clásico no." : ERRORES[d?.error] ?? FALLA;
     repintar(); if (aqui() && fotos.length && !img) $(".ia-fotos")?.scrollIntoView({ block: "start" }); else if (aqui()) $("#ia-estado")?.scrollIntoView({ block: "center" });
   }
-  function limpiar() { vez++; txt = estado = ""; fotos = []; img = lienzo = null; cambios = []; leyendo = falta = cortado = false; }
+  /* ---------- Reporte con IA ---------- */
+  const listo = () => !!inf && inf.de === txt;
+  const diferencias = () => { const c = compararReportes(reporteDe(txt, false).texto, inf.texto, txt), xs = [];
+    if (inf.cortado) xs.push("El reporte quedó cortado: falta el final. Divide el texto por días.");
+    if (c.nuevos.length) xs.push(`Números que no están en tu texto: ${c.nuevos.join(", ")}`);
+    if (c.soloIA.length) xs.push(`Solo en el de la IA: ${c.soloIA.join("; ")}`);
+    if (c.faltan.length) xs.push(`Falta o cambió en el de la IA: ${c.faltan.join("; ")}`);
+    if (c.lectura) xs.push(`La lectura de la imagen no quedó idéntica.${c.lectura.nuevas.length ? ` Palabras nuevas: ${c.lectura.nuevas.slice(0, 12).join(", ")}.` : ""}${c.lectura.faltan.length ? ` Palabras que faltan: ${c.lectura.faltan.slice(0, 12).join(", ")}.` : ""}`);
+    return xs; };
+  function bloque() {
+    if (!listo()) return `<button class="pri ancho" id="ia-reportar"${armando ? " disabled" : ""}>${armando ? "Armando el reporte…" : "Reportar con IA"}</button>${fallo ? `<p class="error" role="alert">${esc(fallo)}</p>` : ""}<details class="ia-envio"><summary>Qué se envía a la IA</summary><p class="mut">Quito nombre, documento, órdenes y firmas. Revisa que no quede ningún dato del paciente: si queda, bórralo en la caja.</p><p class="mut texto">${esc(sinIdentidad(txt))}</p></details>`;
+    const xs = diferencias();
+    return `<section class="res"><h2>Reporte con IA</h2><p class="texto">${esc(mayus(inf.texto))}</p>${xs.length ? `<div class="revisa"><b>Diferencias por revisar</b><ul>${xs.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : `<p class="mut">Coincide con el reporte sin IA.</p>`}
+      ${falta ? `<p>Compara cada valor con la foto.</p><button class="pri ancho" id="ia-comparado">Ya lo comparé con la foto</button>` : xs.length && !visto ? `<button class="pri ancho" id="ia-visto">Ya revisé las diferencias</button>` : `<button class="copia ancho" data-rep="ia">Copiar reporte</button>`}</section>`;
+  }
+  async function reportar() {
+    const de = txt, mia = {}; if (armando || !de.trim()) return; armando = mia; fallo = ""; pintarReporte();
+    let r = null, d = null, caido = false;
+    try { r = await fetch("/api/reportar", { method: "POST", headers: { "Content-Type": "text/plain" }, body: sinIdentidad(de) }); d = await r.json(); } catch { caido = !r; }
+    if (armando !== mia) return; armando = "";
+    if (r?.ok && d?.texto) { inf = { de, texto: pulirIA(d.texto), cortado: !!d.cortado }; visto = false; if (de !== txt) fallo = "Cambiaste el texto mientras la IA trabajaba. Toca de nuevo."; }
+    else fallo = caido ? "No hay conexión. Abajo tienes el reporte sin IA." : d?.error === "grande" ? ERRORES.grandeTexto : d?.error === "sin-resultados" ? "La IA no encontró resultados en el texto." : ERRORES[d?.error] ?? "La IA no respondió. Intenta de nuevo; abajo tienes el reporte sin IA.";
+    if (aqui()) pintarReporte();
+  }
+  function limpiar() { inf = null; armando = fallo = ""; visto = false; vez++; txt = estado = ""; fotos = []; img = lienzo = null; cambios = []; leyendo = falta = cortado = false; }
 
   function clic(b) {
     if (b.id === "ia-leer") leer();
@@ -75,11 +100,13 @@ function PantallaIA({ $, V, esc, linea, titulo, aviso, pintarReporte, confirmar,
     else if (b.id === "ia-deshacer") { cambios.pop(); lienzo = armar(); pintarFoto(); b.disabled = !cambios.length; }
     else if (b.id === "ia-quitar") { vez++; leyendo = false; img = lienzo = null; cambios = []; estado = ""; repintar(); }
     else if (b.id === "ia-limpiar") { limpiar(); pintar(); scrollTo(0, 0); }
-    else if (b.id === "ia-comparado") { falta = false; pintarReporte(); aviso("Listo para copiar"); }
+    else if (b.id === "ia-reportar") reportar();
+    else if (b.id === "ia-visto") { visto = true; pintarReporte(); aviso("Listo para copiar"); }
+    else if (b.id === "ia-comparado") { falta = false; visto = true; pintarReporte(); aviso("Listo para copiar"); }
     else return false; return true;
   }
   function escribir(e) { if (e.id !== "ia-txt") return false; poner(e.value); return true; }
-  function poner(t) { txt = t; if (!txt.trim()) falta = cortado = false; pintarReporte(); }
+  function poner(t) { txt = t; fallo = ""; if (!txt.trim()) falta = cortado = false; pintarReporte(); }
   document.addEventListener("change", e => { if (e.target.id === "ia-foto" && e.target.files[0]) abrir(e.target.files[0]); });
-  return { pintar, clic, poner, escribir, limpiar, texto: () => txt, falta: () => falta, cortado: () => cortado, hay: () => !!(txt || fotos.length || img) };
+  return { bloque, listo, salida: () => mayus(inf?.texto ?? ""), pintar, clic, poner, escribir, limpiar, texto: () => txt, falta: () => falta, cortado: () => cortado, hay: () => !!(txt || fotos.length || img) };
 }
