@@ -103,3 +103,8 @@ test("reportador: lo que sigue en proceso no sale y se avisa", () => {
   assert.equal(pulirIA("BUN: 14\nCoproscópico: No disponible"), "BUN: 14");
   const i = "IMAGEN\n> 27/12/2026:\nTomografía de cráneo: Sin lesiones. Valoración por neurocirugía pendiente."; assert.equal(pulirIA(i), i);
 });
+test("IA: un absoluto calculado vuelve al del laboratorio", () => {
+  const { pulirIA } = require("../web/reportes.js"), r = "> 27/12/2026:\nHemograma: Leucocitos: 21.300, N 82.1% (17.500), E 1.2% (300)";
+  assert.equal(pulirIA(r.replace("(300)", "(256)").replace("17.500", "17.487"), r), r);
+  const x = r.replace("E 1.2% (300)", "E 1.3% (277)"); assert.equal(pulirIA(x, r), x); // otro porcentaje no se toca: lo señala el panel
+});
