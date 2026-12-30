@@ -4,6 +4,17 @@ const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const coma = t => String(t).replace(/\b0\.(\d+)/g, "0,$1").replace(/(\d)\.(\d{1,2})(?!\d)/g, "$1,$2");
 /* Íconos de línea: por sistema, y sueltos. "libreta" es el de las libretas propias. */
 const ICONOS = {
+  generales: "M11 2v2M5 2v2M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1M8 15a6 6 0 0 0 12 0v-3M20 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z",
+  imagenes: "M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M12 6.5v11M7.5 10.5c1-1.6 2.7-2 4.5-1.5 1.8-.5 3.5-.1 4.5 1.5M7.5 15c1-1.6 2.7-2 4.5-1.5 1.8-.5 3.5-.1 4.5 1.5",
+  psiquiatria: "M12 3v18M5 4v4a7 7 0 0 0 14 0V4M9 21h6",
+  dermatologia: "M3 11h18v9H3ZM3 15.5c3-2 6 2 9 0s6 2 9 0M8 11c0-3 .5-5 2.5-7M15 11c0-2 .5-3.5 2-5",
+  endocrinologia: "M10 12.5C9 8 8 5 6.5 5 4 5 3.5 10 4.5 14c.7 3 2.5 5 4 4.5 1.3-.4 1.5-2 1.5-3h4c0 1 .2 2.6 1.5 3 1.5.5 3.3-1.5 4-4.5 1-4 .5-9-2-9-1.5 0-2.5 3-3.5 7.5Z",
+  infectologia: "M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10ZM12 7V3M12 21v-4M7 12H3M21 12h-4M8.5 8.5 5.6 5.6M18.4 18.4l-2.9-2.9M8.5 15.5l-2.9 2.9M18.4 5.6l-2.9 2.9M11 3h2M11 21h2M3 11v2M21 11v2M10.5 11h.01M13.5 13.2h.01",
+  oncologia: "M6.5 21 15 9.5a4 4 0 0 0 .5-4C15 3.8 13.5 3 12 3s-3 .8-3.5 2.5a4 4 0 0 0 .5 4L17.5 21",
+  hematologia: "M9 3a6 6 0 1 0 0 12A6 6 0 0 0 9 3ZM9 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM17.5 13a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM17.5 16.9h.01",
+  ortopedia: "M17 10c.7-.7 1.69 0 2.5 0a2.5 2.5 0 1 0 0-5 .5.5 0 0 1-.5-.5 2.5 2.5 0 1 0-5 0c0 .81.7 1.8 0 2.5l-7 7c-.7.7-1.69 0-2.5 0a2.5 2.5 0 0 0 0 5c.28 0 .5.22.5.5a2.5 2.5 0 1 0 5 0c0-.81-.7-1.8 0-2.5Z",
+  otorrino: "M6 8.5a6.5 6.5 0 1 1 13 0c0 6-6 6-6 10a3.5 3.5 0 1 1-7 0M15 8.5a2.5 2.5 0 0 0-5 0v1a2 2 0 1 1 0 4",
+  urologia: "M4 2.5c0 4 1 5.5 3.5 6.5M20 2.5c0 4-1 5.5-3.5 6.5M10.5 22v-2.5C7 19 5 16.5 5 13.5 5 10 8 8 12 8s7 2 7 5.5c0 3-2 5.5-5.5 6V22M5.3 13c2-1.3 4.3 1.2 6.7 0s4.7 1.2 6.7 0",
   anest: "m18 2 4 4M17 7l3-3M19 9 8.7 19.3c-1 1-2.5 1-3.4 0l-.6-.6c-1-1-1-2.5 0-3.4L15 5M9 11l4 4M5 19l-3 3M14 4l6 6",
   cardio: "M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7ZM3.2 12h6.3l.5-1 2 4.5 2-7 1.5 3.5h5.3",
   resp: "M9.5 8.5C9.5 6.5 8 6 6.8 7.2 4 10 2.5 14 2.5 17.5c0 3 2 3.5 4 2.5l2-1c.7-.4 1-1 1-1.8ZM14.5 8.5c0-2 1.5-2.5 2.7-1.3 2.8 2.8 4.3 6.8 4.3 10.3 0 3-2 3.5-4 2.5l-2-1c-.7-.4-1-1-1-1.8ZM12 3v8l-2.5 2M12 11l2.5 2",
@@ -301,7 +312,10 @@ const filasNotas = (ns, conLib) => `<div class="lista">${[...ns].sort((a, b) => 
 const grupo = (t, ns, conLib) => ns.length ? `<h2>${t}</h2>${filasNotas(ns, conLib)}` : "";
 /* Libreta desplegable; se recuerda en el dispositivo cuáles quedaron abiertas. */
 let abiertos = cargar("notas-abiertas", []);
-const plegable = ({ id, n, fija, destaca }) => { const ns = enLibreta(id); return `<details class="plegable${destaca ? " destacada" : ""}" data-grupo="${id}"${abiertos.includes(id) ? " open" : ""}><summary>${icono(id === "procs" ? "proc" : id)}<b>${esc(n)}</b><span>${ns.length}</span></summary>${filasNotas(ns)}<div class="acc"><button data-crear="${id}">Nueva nota</button>${fija ? "" : `<button data-ir="libreta-${id}">Editar libreta</button>`}</div></details>`; };
+/* Ícono de las libretas sin sistema, según su nombre; también sirve para las que cree la persona. */
+const POR_LIBRETA = [["general", "generales"], ["imagen", "imagenes"], ["psiq", "psiquiatria"], ["derma", "dermatologia"], ["endocrin", "endocrinologia"], ["infec", "infectologia"], ["onco", "oncologia"], ["hemat", "hematologia"], ["ortop", "ortopedia"], ["otorrino", "otorrino"], ["oftalm", "ojo"], ["urolog", "urologia"], ["neumo", "resp"], ["cardio", "cardio"], ["neurol", "neuro"], ["trauma", "trauma"], ["toxico", "tox"]];
+const icoLibreta = (id, n) => id === "procs" ? "proc" : ICONOS[id] ? id : POR_LIBRETA.find(([p]) => norm(n).split(/[^a-z]+/).some(w => w.startsWith(p)))?.[1] ?? "libreta";
+const plegable = ({ id, n, fija, destaca }) => { const ns = enLibreta(id); return `<details class="plegable${destaca ? " destacada" : ""}" data-grupo="${id}"${abiertos.includes(id) ? " open" : ""}><summary>${icono(icoLibreta(id, n))}<b>${esc(n)}</b><span>${ns.length}</span></summary>${filasNotas(ns)}<div class="acc"><button data-crear="${id}">Nueva nota</button>${fija ? "" : `<button data-ir="libreta-${id}">Editar libreta</button>`}</div></details>`; };
 function listaNotas() {
   titulo("Plantillas, planes y manejos", false, "libreta");
   V.innerHTML = `<div class="busca"><input id="buscar-nota" type="search" placeholder="Buscar nota: TEP, embolia…" aria-label="Buscar en mis notas"><button class="limpiar" data-limpiar>Limpiar</button></div>
