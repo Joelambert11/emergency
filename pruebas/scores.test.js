@@ -181,3 +181,10 @@ test("Caprini: puntos, cortes ACCP y avisos", () => {
   const txt = (e, s) => f(e, s).conducta.join(" ");
   assert.match(txt(65, { cx: 2, ...si("Cáncer") }), /4 semanas/); assert.match(txt(30, { cx: 2, ...si("Trombocitopenia") }), /ninguna heparina/); assert.match(txt(30, { cx: 0, ...si("Fractura de cadera") }), /35 días/); assert.match(txt(30, { cx: 0, ...si("TVP o TEP") }), /paciente médico/);
 });
+
+test("Padua: puntos y corte de 4", () => {
+  const c = CALCS.find(x => x.id === "padua"), f = (edad, sel) => D.evaluar(c, sel, { edad: String(edad) }, {}).res;
+  assert.equal(D.evaluar(c, {}, {}, {}).res, null); assert.deepEqual([f(69, {}).valor, f(70, {}).valor], [0, 1]);
+  assert.equal(f(70, { p00: 1 }).titulo, "Riesgo alto"); assert.equal(f(69, { p00: 1 }).titulo, "Riesgo bajo");
+  assert.equal(f(80, Object.fromEntries(c.items.map(i => [i.id, 1]))).valor, 20);
+});

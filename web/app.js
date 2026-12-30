@@ -644,6 +644,27 @@ document.addEventListener("submit", async ev => { ev.preventDefault(); const f =
   if (f.id === "f-entrar") { b.disabled = true; const mal = await cuentas.entrar($("#c-usuario").value, $("#c-clave").value); b.disabled = false; e.textContent = mal; if (!mal) { pagina(); aviso("Entraste a tu cuenta"); } }
   else if (f.id === "f-clave") { if ($("#c-nueva").value !== $("#c-repite").value) { e.textContent = "Las contraseñas no coinciden."; return; }
     b.disabled = true; const mal = await cuentas.cambiarClave($("#c-nueva").value); b.disabled = false; e.textContent = mal; if (!mal) { f.reset(); aviso("Contraseña cambiada"); } } });
+/* iPhone: al cerrarse el teclado, a veces deja la vista corrida y la barra de abajo queda en media pantalla.
+   Cuando todo está quieto se mide cuánto le falta a la barra para llegar al borde: primero se intenta que el iPhone lo corrija y, si no, se corre lo fijo. */
+const vista = window.visualViewport;
+if (vista) {
+  let toque = false, reloj = 0, corrido = 0, alto = {};
+  const falta = () => vista.scale > 1.01 || !$("nav").offsetWidth ? 0 : Math.round(vista.offsetTop + vista.height - ($("nav").getBoundingClientRect().bottom - corrido));
+  const poner = x => { corrido = x > 8 ? x : 0; document.documentElement.style.setProperty("--corrido", corrido + "px"); };
+  const escribe = () => !!document.activeElement?.matches("textarea:not([readonly]),select,input:not([type=checkbox])");
+  const acomodar = () => {
+    if (toque) return; const y = scrollY;
+    if (navigator.standalone && !escribe()) { // la ventana quedó encogida, como si el teclado siguiera abierto
+      const k = innerWidth, m = alto[k] = Math.max(alto[k] ?? 0, innerHeight); if (m - innerHeight > 8) { document.body.style.display = "none"; void document.body.offsetHeight; document.body.style.display = ""; scrollTo(0, y); } }
+    if (falta() > 8 && !corrido) { scrollTo(0, y > 0 ? y - 1 : 1); scrollTo(0, y); }
+    poner(falta());
+  };
+  const luego = () => { clearTimeout(reloj); reloj = setTimeout(acomodar, 150); };
+  for (const x of ["resize", "scroll"]) vista.addEventListener(x, luego);
+  for (const x of ["scroll", "focusout", "focusin", "hashchange", "pageshow"]) addEventListener(x, () => { luego(); if (x === "focusout") setTimeout(acomodar, 600); }, { passive: true });
+  addEventListener("touchstart", () => { toque = true; }, { passive: true }); for (const x of ["touchend", "touchcancel"]) addEventListener(x, ev => { toque = ev.touches.length > 0; luego(); }, { passive: true });
+  acomodar();
+}
 const Paginas = PantallaPaginas({ rejilla, $, V, esc, coma, norm, titulo, fuentes, linea, icono, fino, campo, datosExtra, pintarReporte, get pac() { return pac; }, get sel() { return sel; }, get ext() { return ext; }, get rep() { return rep; }, get antes() { return antes; } });
 const paro = PantallaParo({ $, V, guardar, cargar, quitar: k => { try { localStorage.removeItem("urg-" + k); } catch { /* nada que quitar */ } }, copiar, mayusculas, confirmar, aviso, linea, titulo, fuentes, icono, peso: () => leer(pac.peso, CAMPOS.peso[2], CAMPOS.peso[3]) });
 if (paro.activo()) { history.replaceState(null, "", "#paro"); actual = "paro"; }
