@@ -213,3 +213,4 @@ a.boton{text-decoration:none}.boton.ancho{width:100%;margin:12px 0 0}.boton.pri{
 .ia-editor .pri+.ancho,#ia-limpiar,#ia-pegar,#ia-pegar+.ops{margin-top:12px}.ia-caja{display:block;margin-top:18px}#ia-txt{min-height:220px;margin-top:5px;font-size:16px;font-weight:400;color:var(--ink)}
 .ia-fotos img{display:block;max-width:100%;margin:12px auto;border-radius:12px}#ia-estado:empty{display:none}#ia-estado{margin:14px 0}
 #ia-reportar{margin-top:14px;min-height:56px}.ia-envio,.ia-reglas{margin-top:14px}
+mark{padding:0 3px;border-radius:5px;background:color-mix(in srgb,var(--medio,var(--alto)) 35%,var(--sup));color:inherit}

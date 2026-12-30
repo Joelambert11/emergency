@@ -70,18 +70,16 @@ function PantallaIA({ $, V, esc, linea, titulo, aviso, pintarReporte, confirmar,
   }
   /* ---------- Reporte con IA ---------- */
   const listo = () => !!inf && inf.de === txt;
-  const diferencias = () => { const c = compararReportes(reporteDe(txt, false).texto, inf.texto, txt), xs = [];
-    if (inf.cortado) xs.push("El reporte quedó cortado: falta el final. Divide el texto por días.");
-    if (c.nuevos.length) xs.push(`Números que no están en tu texto: ${c.nuevos.join(", ")}`);
-    if (c.soloIA.length) xs.push(`Solo en el de la IA: ${c.soloIA.join("; ")}`);
-    if (c.faltan.length) xs.push(`Falta o cambió en el de la IA: ${c.faltan.join("; ")}`);
-    if (c.lectura) xs.push(`La lectura de la imagen no quedó idéntica.${c.lectura.nuevas.length ? ` Palabras nuevas: ${c.lectura.nuevas.slice(0, 12).join(", ")}.` : ""}${c.lectura.faltan.length ? ` Palabras que faltan: ${c.lectura.faltan.slice(0, 12).join(", ")}.` : ""}`);
-    return xs; };
+  /* El panel solo lleva lo que falta o cambió. Lo que la IA escribió y no está en el original se resalta en el propio reporte. */
+  const diferencias = () => { const reglas = reporteDe(txt, false).texto, c = compararReportes(reglas, inf.texto, txt), una = new Set(reglas.match(/^> \d\d\/\d\d\/\d{4}:/gm)).size < 2;
+    return { ...c, falta: [...c.faltan.map(x => (una ? x.replace(/^\d\d\/\d\d /, "") : x)), ...(c.lectura?.faltan.length ? [`Lectura de la imagen: ${c.lectura.faltan.slice(0, 12).join(", ")}`] : [])] }; };
+  const resaltar = (t, c) => { let img = false; const n = new Set(c.nuevos), w = new Set(c.lectura?.nuevas), llano = x => x.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+    return t.split("\n").map(l => { if (/^imagen/i.test(l)) img = true; return /^>/.test(l) ? esc(l) : l.split(/(\d+(?:[.,]\d+)*|\p{L}+)/u).map((x, i) => (i % 2 && (n.has(x.replace(/,/g, ".")) || img && w.has(llano(x))) ? `<mark>${esc(x)}</mark>` : esc(x))).join(""); }).join("\n"); };
   function bloque() {
     if (!listo()) return `<button class="pri ancho" id="ia-reportar"${armando ? " disabled" : ""}>${armando ? "La IA está armando el reporte…" : "Reportar con IA"}</button>${fallo ? `<p class="error" role="alert">${esc(fallo)}</p>` : ""}<details class="ia-envio"><summary>Qué se envía a la IA</summary><p class="mut">Quito nombre, documento, órdenes y firmas. Revisa que no quede ningún dato del paciente: si queda, bórralo en la caja.</p><p class="mut texto">${esc(sinIdentidad(txt))}</p></details>`;
-    const xs = diferencias();
-    return `<section class="res"><h2>Reporte con IA</h2><p class="texto">${esc(mayus(inf.texto))}</p>${xs.length ? `<div class="revisa"><b>Diferencias por revisar</b><ul>${xs.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : `<p class="mut">Coincide con el reporte sin IA.</p>`}
-      ${falta ? `<p>Compara cada valor con la foto.</p><button class="pri ancho" id="ia-comparado">Ya lo comparé con la foto</button>` : xs.length && !visto ? `<button class="pri ancho" id="ia-visto">Ya revisé las diferencias</button>` : `<button class="copia ancho" data-rep="ia">Copiar reporte</button>`}</section>`;
+    const c = diferencias(), html = resaltar(mayus(inf.texto), c), marca = html.includes("<mark>"), xs = c.falta;
+    return `<section class="res"><h2>Reporte con IA</h2><p class="texto">${html}</p>${inf.cortado ? `<p class="error">El reporte quedó cortado: falta el final. Divide el texto por días.</p>` : ""}${xs.length ? `<div class="revisa"><b>Falta o cambió en el de la IA</b><ul>${xs.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : marca ? `<p class="mut">Lo resaltado no está en tu texto original.</p>` : c.soloIA.length || c.lectura || inf.cortado ? "" : `<p class="mut">Coincide con el reporte sin IA.</p>`}
+      ${falta ? `<p>Compara cada valor con la foto.</p><button class="pri ancho" id="ia-comparado">Ya lo comparé con la foto</button>` : (xs.length || marca || inf.cortado) && !visto ? `<button class="pri ancho" id="ia-visto">Ya lo revisé</button>` : `<button class="copia ancho" data-rep="ia">Copiar reporte</button>`}</section>`;
   }
   async function reportar() {
     const de = txt, mia = {}; if (armando || !de.trim() || listo()) return; armando = mia; fallo = ""; pintarReporte();
