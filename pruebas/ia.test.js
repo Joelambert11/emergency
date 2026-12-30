@@ -90,3 +90,9 @@ test("IA: la app quita lo no disponible, ordena, une el perfil hepático y divid
   assert.equal(pulirIA("> 29/12/2026:\nTroponina: No disponible\n> 30/12/2026:\nBUN: 14\nIMAGEN\n> 30/12/2026:\nRadiografía de tórax: No disponible.\nEcografía renal: Normal. Conclusión: No disponible."), "> 30/12/2026:\nBUN: 14\n\nIMAGEN\n> 30/12/2026:\nEcografía renal: Normal.");
   assert.equal(pulirIA("Urocultivo: E. coli, antibiograma no disponible todavía"), "Urocultivo: E. coli, antibiograma no disponible todavía");
 });
+test("IA: rótulos olvidados o cambiados, y un examen que no venía se señala", () => {
+  const { pulirIA, compararReportes } = require("../web/reportes.js");
+  assert.equal(pulirIA("Hb 9.1, HTO 27.4\nPerfil hepático: Lipasa: 1240\nPerfil lipídico: HbA1c 8.4\nPerfil de hierro: Ferritina 300, TSH: 2.1\nArterial, pH: 7.30, PO2: 63.5"), "Hemograma: Hb 9.1, HTO 27.4\nPerfil hepático: Lipasa: 1240\nPerfil tiroideo: TSH: 2.1\nPerfil de hierro: Ferritina: 300\nHbA1c: 8.4\nGases: Arterial, pH: 7.30, PO2: 63.5");
+  const x = "Perfil hepático: AST: 118, Bilirrubina directa: 1.6"; assert.equal(pulirIA(x), x);
+  const c = compararReportes("Perfil hepático: Lipasa: 1240", "Perfil hepático: Amilasa: 1240", "Lipasa 1240"); assert.deepEqual(c.cualis, ["Amilasa: 1240"]); assert.deepEqual(c.faltan, ["Lipasa: 1240"]);
+});

@@ -452,9 +452,19 @@ const ORDEN_IA = ["hemograma", "(?:bun|crt|urea|tfg)", "troponina", "electrolito
 const R_ESTUDIO = /^(?:tomografia|radiografia|ecografia|ecocardiograma|resonancia|angiografia|urografia|colangiografia|angio|uro|tac|tc|rx|eco|rmn?|doppler|mamografia|gammagrafia)(?![a-z])[^.]{0,140}?:/;
 const separar = ls => ls.flatMap((l, i) => (i && (R_FECHA.test(plano(l)) || R_ESTUDIO.test(plano(l)) && !R_FECHA.test(plano(ls[i - 1]))) ? ["", l] : [l]));
 /* Los exámenes de cada fecha en su orden. Una línea que no se reconoce sigue a la anterior. */
+const PERFILES = { hepat: "Perfil hepático", lipid: "Perfil lipídico", tiro: "Perfil tiroideo", hierro: "Perfil de hierro" };
+/* Rótulos que la IA olvida o cambia: Gases, Hemograma y los exámenes puestos en un perfil que no es el suyo. */
+const rotular = l => { const x = l.trim();
+  if (/^(?:arterial|venos[oa]), (?:pH|PO2|PCO2)/i.test(x)) return ["Gases: " + x];
+  if (/^(?:Leucocitos: [\d.]+(?:,|$)|(?:N|Hb|VCM|HCM|HTO|PLQ):? \d)/.test(x)) return ["Hemograma: " + x.replace(/\b(Hb|VCM|HCM|HTO|PLQ|[NLME]): /g, "$1 ")];
+  if (!/^perfil (?:hepatico|lipidico|tiroideo|de hierro):/.test(plano(x))) return [l];
+  const por = new Map(), ini = x.slice(0, x.indexOf(":")), pon = (k, v) => por.set(k, [...(por.get(k) ?? []), v]); pon(ini, null);
+  for (const y of x.slice(ini.length + 1).trim().split(/,\s+(?=\p{L})/u)) { let g = null, z = y; for (const k in EXAMENES) for (const [n] of EXAMENES[k]) if (k !== "omitir" && plano(y).startsWith(plano(n)) && /^:?\s/.test(y.slice(n.length))) { g = k; z = `${n}: ${y.slice(n.length).replace(/^:?\s+/, "")}`; }
+    if (PERFILES[g]) pon(PERFILES[g], z); else if (g === "otros") pon(z, z); else pon(ini, y); }
+  return [...por].map(([k, v]) => [k, v.filter(Boolean)]).filter(([, v]) => v.length).map(([k, v]) => (k === v[0] ? k : `${k}: ${v.join(", ")}`)); };
 const R_HEPATICO = /^(?:ast|alt|ggt|fosfatasa alcalina|bilirrubina (?:total|directa|indirecta)|amilasa|lipasa)\s*:/;
 const ordenar = ls0 => { const ls = []; let h = -1; // amilasa, lipasa y las demás sueltas se unen al perfil hepático de su fecha
-  for (const l of ls0) { const p = plano(l.trim()); if (R_FECHA.test(p)) h = -1; if (/^perfil hepatico:/.test(p) || R_HEPATICO.test(p)) { const x = l.trim().replace(/^perfil hep[aá]tico:\s*/i, ""); if (h >= 0) { ls[h] += ", " + x; continue; } h = ls.push("Perfil hepático: " + x) - 1; continue; } ls.push(l); }
+  for (const l of ls0.flatMap(rotular)) { const p = plano(l.trim()); if (R_FECHA.test(p)) h = -1; if (/^perfil hepatico:/.test(p) || R_HEPATICO.test(p)) { const x = l.trim().replace(/^perfil hep[aá]tico:\s*/i, ""); if (h >= 0) { ls[h] += ", " + x; continue; } h = ls.push("Perfil hepático: " + x) - 1; continue; } ls.push(l); }
   const out = []; let g = [], r = -1; const cierra = () => { out.push(...g.sort((x, y) => x.r - y.r).map(x => x.l)); g = []; r = -1; };
   for (const l of ls) { const p = plano(l.trim()); if (!p || R_FECHA.test(p)) { cierra(); out.push(l); continue; } const k = ORDEN_IA.findIndex(x => x.test(p)); if (k >= 0) r = k; else if (/^[a-z][^:,]{1,40}: /.test(p)) r = OTROS_IA; g.push({ l, r }); }
   cierra(); return out; };
@@ -496,7 +506,8 @@ function compararReportes(reglas, ia, fuente) {
   const cuerpo = String(ia).split("\n").filter(l => !R_FECHA.test(plano(l.trim()))).join("\n").replace(/\b(?:P[CO]?O2|PaO2|SatO2|FiO2|HCO3|T[34]|C[34]|B12)\b/gi, "");
   const nuevos = [...new Set(nums(cuerpo).filter(n => !hay.has(corto(n))))], x = palabras(a.lect.join(" ")), y = palabras(b.lect.join(" ")), sx = new Set([...x, ...palabras(fuente), "conclusion"]), sy = new Set(y);
   const lectura = x.join(" ") === y.join(" ") ? null : { nuevas: [...new Set(y.filter(w => !sx.has(w)))], faltan: [...new Set(x.filter(w => !sy.has(w)))] };
-  const cualis = [...b.items].filter(([k, z]) => !a.items.has(k) && /(?:detectable|negativ[oa]|positiv[oa]|reactiv[oa]|normal)\W*$/i.test(z)).map(z => z[1].replace(/^\d\d\/\d\d /, "").replace(/^[^:,]+, /, ""));
+  const dicho = new Set([...palabras(fuente), ...palabras(reglas)]), ajeno = z => { const n = palabras(z.replace(/^\d\d\/\d\d /, "").replace(/^[^:,]+, /, "").split(":")[0]).filter(w => /^[a-z]{4}/.test(w)); return z.includes(": ") && n.length > 0 && !n.some(w => dicho.has(w)); }; // el nombre de un examen que no está en el texto
+  const cualis = [...b.items].filter(([k, z]) => !a.items.has(k) && (ajeno(z) || /(?:detectable|negativ[oa]|positiv[oa]|reactiv[oa]|normal)\W*$/i.test(z))).map(z => z[1].replace(/^\d\d\/\d\d /, "").replace(/^[^:,]+, /, ""));
   return { cualis, nuevos, soloIA: [...b.items].filter(([k]) => !a.items.has(k)).map(z => z[1]), faltan: [...a.items].filter(([k]) => !b.items.has(k)).map(z => z[1]), lectura };
 }
 
