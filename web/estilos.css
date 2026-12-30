@@ -185,4 +185,3 @@ nav a[aria-current]{background:color-mix(in srgb,var(--ac) 14%,transparent);colo
 @media(max-width:480px){#volver,#ajustes,#ideas,#vista-sis,#luz,#plantilla{width:38px}}
 header h1{margin-top:8px}
 #accesos #marca{flex:none;height:44px;background:none;border-radius:8px;box-shadow:none}#accesos img{display:block;flex:none;width:36px;height:36px}
-.traer{border:1px dashed var(--ac);border-radius:var(--r);padding:14px 16px 4px;margin:16px 0}.traer p{margin:0 0 10px}
