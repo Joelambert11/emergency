@@ -47,7 +47,7 @@ function PantallaIA({ $, V, esc, linea, titulo, aviso, pintarReporte, confirmar,
     titulo("Reportador de paraclínicos", false, "tubo");
     V.innerHTML = `<a class="boton ancho" href="#reportador-clasico">${linea("pegar")}&nbsp;Reportador clásico</a>${img ? editor() : botonFoto(fotos.length ? "Agregar otra foto" : "Foto de los paraclínicos")}<p class="error" id="ia-estado" role="alert">${esc(estado)}</p>
     ${fotos.length ? `<details class="ia-fotos" open><summary>${fotos.length > 1 ? `Fotos leídas (${fotos.length})` : "Foto leída"}</summary>${fotos.map((f, i) => `<img src="${f}" alt="Foto leída ${i + 1}">`).join("")}</details>` : ""}
-    <label class="ia-caja">${fotos.length ? "Texto leído: corrige aquí lo que no coincida, o pega más" : "O pega aquí los paraclínicos o la lectura de la imagen"}<textarea id="ia-txt" spellcheck="false"></textarea></label><button class="ancho${img ? "" : " pri"}" id="ia-pegar">${linea("pegar")} Pegar</button>${ops()}<button class="ancho" id="ia-limpiar">${linea("papelera")} Limpiar todo</button><div id="rep-res" aria-live="polite"></div>`;
+    <label class="ia-caja">${fotos.length ? "Texto leído: corrige aquí lo que no coincida, o pega más" : "O pega aquí los paraclínicos o la lectura de la imagen"}<textarea id="ia-txt" spellcheck="false"></textarea></label><button class="ancho${img ? "" : " pri"}" id="ia-pegar">${linea("pegar")} Pegar y reportar con IA</button>${ops()}<button class="ancho" id="ia-limpiar">${linea("papelera")} Limpiar todo</button><div id="rep-res" aria-live="polite"></div>`;
     $("#ia-txt").value = txt; if (img) { lienzo ??= armar(); pintarFoto(); dedo($("#ia-lienzo")); } pintarReporte();
   }
   const repintar = () => { if (!aqui()) return; const y = scrollY; pintar(); scrollTo(0, y); };
@@ -78,19 +78,19 @@ function PantallaIA({ $, V, esc, linea, titulo, aviso, pintarReporte, confirmar,
     if (c.lectura) xs.push(`La lectura de la imagen no quedó idéntica.${c.lectura.nuevas.length ? ` Palabras nuevas: ${c.lectura.nuevas.slice(0, 12).join(", ")}.` : ""}${c.lectura.faltan.length ? ` Palabras que faltan: ${c.lectura.faltan.slice(0, 12).join(", ")}.` : ""}`);
     return xs; };
   function bloque() {
-    if (!listo()) return `<button class="pri ancho" id="ia-reportar"${armando ? " disabled" : ""}>${armando ? "Armando el reporte…" : "Reportar con IA"}</button>${fallo ? `<p class="error" role="alert">${esc(fallo)}</p>` : ""}<details class="ia-envio"><summary>Qué se envía a la IA</summary><p class="mut">Quito nombre, documento, órdenes y firmas. Revisa que no quede ningún dato del paciente: si queda, bórralo en la caja.</p><p class="mut texto">${esc(sinIdentidad(txt))}</p></details>`;
+    if (!listo()) return `<button class="pri ancho" id="ia-reportar"${armando ? " disabled" : ""}>${armando ? "La IA está armando el reporte…" : "Reportar con IA"}</button>${fallo ? `<p class="error" role="alert">${esc(fallo)}</p>` : ""}<details class="ia-envio"><summary>Qué se envía a la IA</summary><p class="mut">Quito nombre, documento, órdenes y firmas. Revisa que no quede ningún dato del paciente: si queda, bórralo en la caja.</p><p class="mut texto">${esc(sinIdentidad(txt))}</p></details>`;
     const xs = diferencias();
     return `<section class="res"><h2>Reporte con IA</h2><p class="texto">${esc(mayus(inf.texto))}</p>${xs.length ? `<div class="revisa"><b>Diferencias por revisar</b><ul>${xs.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : `<p class="mut">Coincide con el reporte sin IA.</p>`}
       ${falta ? `<p>Compara cada valor con la foto.</p><button class="pri ancho" id="ia-comparado">Ya lo comparé con la foto</button>` : xs.length && !visto ? `<button class="pri ancho" id="ia-visto">Ya revisé las diferencias</button>` : `<button class="copia ancho" data-rep="ia">Copiar reporte</button>`}</section>`;
   }
   async function reportar() {
-    const de = txt, mia = {}; if (armando || !de.trim()) return; armando = mia; fallo = ""; pintarReporte();
+    const de = txt, mia = {}; if (armando || !de.trim() || listo()) return; armando = mia; fallo = ""; pintarReporte();
     let r = null, d = null, caido = false;
     try { r = await fetch("/api/reportar", { method: "POST", headers: { "Content-Type": "text/plain" }, body: sinIdentidad(de) }); d = await r.json(); } catch { caido = !r; }
     if (armando !== mia) return; armando = "";
     if (r?.ok && d?.texto) { inf = { de, texto: pulirIA(d.texto), cortado: !!d.cortado }; visto = false; if (de !== txt) fallo = "Cambiaste el texto mientras la IA trabajaba. Toca de nuevo."; }
     else fallo = caido ? "No hay conexión. Abajo tienes el reporte sin IA." : d?.error === "grande" ? ERRORES.grandeTexto : d?.error === "sin-resultados" ? "La IA no encontró resultados en el texto." : ERRORES[d?.error] ?? "La IA no respondió. Intenta de nuevo; abajo tienes el reporte sin IA.";
-    if (aqui()) pintarReporte();
+    if (aqui()) { pintarReporte(); $("#rep-res").scrollIntoView({ block: "start" }); }
   }
   function limpiar() { inf = null; armando = fallo = ""; visto = false; vez++; txt = estado = ""; fotos = []; img = lienzo = null; cambios = []; leyendo = falta = cortado = false; }
 
@@ -108,5 +108,5 @@ function PantallaIA({ $, V, esc, linea, titulo, aviso, pintarReporte, confirmar,
   function escribir(e) { if (e.id !== "ia-txt") return false; poner(e.value); return true; }
   function poner(t) { txt = t; fallo = ""; if (!txt.trim()) falta = cortado = false; pintarReporte(); }
   document.addEventListener("change", e => { if (e.target.id === "ia-foto" && e.target.files[0]) abrir(e.target.files[0]); });
-  return { bloque, listo, salida: () => mayus(inf?.texto ?? ""), pintar, clic, poner, escribir, limpiar, texto: () => txt, falta: () => falta, cortado: () => cortado, hay: () => !!(txt || fotos.length || img) };
+  return { bloque, reportar, abierto: () => !listo() && !armando, salida: () => mayus(inf?.texto ?? ""), pintar, clic, poner, escribir, limpiar, texto: () => txt, falta: () => falta, cortado: () => cortado, hay: () => !!(txt || fotos.length || img) };
 }

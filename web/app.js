@@ -402,15 +402,15 @@ function pintarReporte() {
   const lista = (t, xs) => (xs.length ? `<div class="revisa"><b>${t}</b><ul>${xs.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "");
   const dudas = r.dudas.length ? `<details class="revisa"${dudasAb ? " open" : ""}><summary>No entró al reporte: ${juntas(r.dudas).length}</summary><ul>${juntas(r.dudas).map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>` : "";
   const caja = r.texto ? `<div class="res"><p class="texto">${esc(r.texto)}</p>${falta ? `<p>La IA puede confundir un número o una coma. Compara cada valor con la foto.</p><button class="pri ancho" id="ia-comparado">Ya lo comparé con la foto</button></div>` : `<button class="copia ancho" data-rep="1">Copiar reporte</button></div>`}` : "";
-  const omit = r.omitidas.length ? `<details><summary>Omitido a propósito: ${r.omitidas.length}</summary><p class="mut texto">${esc(juntas(r.omitidas).join("\n"))}</p></details>` : "", listo = conFoto && Ia.listo();
-  $("#rep-res").innerHTML = !r.texto && !r.dudas.length ? "" : lista("Revisa antes de copiar", r.avisos) + (conFoto ? Ia.bloque() : "") + (listo ? `<details class="ia-reglas"><summary>Reporte sin IA</summary>${dudas}${caja}${omit}</details>` : dudas + caja) + (r.texto && !falta ? `${Paginas.llevar()}<p class="mut">Compara con el original antes de copiar.</p>` : "") + (listo ? "" : omit);
+  const omit = r.omitidas.length ? `<details><summary>Omitido a propósito: ${r.omitidas.length}</summary><p class="mut texto">${esc(juntas(r.omitidas).join("\n"))}</p></details>` : "";
+  $("#rep-res").innerHTML = !r.texto && !r.dudas.length ? "" : lista("Revisa antes de copiar", r.avisos) + (conFoto ? Ia.bloque() : "") + (conFoto ? `<details class="ia-reglas"${Ia.abierto() ? " open" : ""}><summary>Reporte sin IA</summary>${dudas}${caja}${omit}</details>` : dudas + caja) + (r.texto && !falta ? `${Paginas.llevar()}<p class="mut">Compara con el original antes de copiar.</p>` : "") + (conFoto ? "" : omit);
 }
 /* Pega lo copiado; si ya hay texto, lo agrega debajo. El iPhone pide confirmar con su propio aviso "Pegar". */
 async function pegarReporte() {
   let t; try { t = (await navigator.clipboard.readText()).trim(); } catch { return aviso("No se pudo leer lo copiado. Pégalo en la caja"); }
   const caja = $("#ia-txt") ?? $("#r-txt"); if (!caja) return; const hay = repVivo();
-  if (!t) return aviso("No hay texto copiado"); if (hay.trimEnd().endsWith(t)) return aviso("Ese texto ya está pegado");
-  const todo = hay.trim() ? hay.trimEnd() + "\n" + t : t; caja.value = todo; if (caja.id === "ia-txt") Ia.poner(todo); else { rep = todo; pintarReporte(); } aviso("Pegado");
+  if (!t) return aviso("No hay texto copiado"); if (hay.trimEnd().endsWith(t)) { aviso("Ese texto ya está pegado"); if (caja.id === "ia-txt") Ia.reportar(); return; }
+  const todo = hay.trim() ? hay.trimEnd() + "\n" + t : t; caja.value = todo; if (caja.id === "ia-txt") { Ia.poner(todo); Ia.reportar(); } else { rep = todo; pintarReporte(); } aviso("Pegado");
 }
 /* Ideas y documentos. Las ideas van en localStorage y en el respaldo; los documentos, en IndexedDB, solo en este dispositivo. */
 const MAX_DOC = 50;
@@ -483,7 +483,7 @@ const cuentaHtml = () => { if (!cuentas) return ""; const s = cuentas.sesion();
   : `<p>Entraste como <b>${esc(cuentas.usuario())}</b></p><p class="mut" id="c-estado" role="status">${esc(cuentas.estado() || "Sincronizando…")}</p><div class="acc"><button id="c-sinc">Sincronizar ahora</button><button id="c-salir">Cerrar sesión</button></div>
     <details><summary>Cambiar contraseña</summary><form id="f-clave"><input type="text" autocomplete="username" value="${esc(cuentas.usuario())}" hidden><label>Nueva contraseña, mínimo 8 caracteres<input id="c-nueva" type="password" autocomplete="new-password" minlength="8" required></label><label>Repítela<input id="c-repite" type="password" autocomplete="new-password" minlength="8" required></label><p class="error" role="alert"></p><div class="acc"><button>Cambiar contraseña</button></div></form></details>`); };
 /* Se muestra en Ajustes. El número es el de VERSION en sw.js: cambia los dos en cada publicación. */
-const EDICION = { n: 122, fecha: "30 de diciembre de 2026" };
+const EDICION = { n: 123, fecha: "30 de diciembre de 2026" };
 function ajustes() {
   titulo("Ajustes", true, "controles");
   V.innerHTML = `${cuentaHtml()}<h2>Pantalla</h2><div class="ops">${TEMAS.map(([k, n]) => `<button data-asp="tema" data-v="${k}" aria-pressed="${apar.tema === k}">${n}</button>`).join("")}</div>
