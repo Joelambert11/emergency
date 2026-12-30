@@ -97,7 +97,7 @@ Hemograma: Leucocitos: 7.960, N 54.8% (4.300), E 0.3% (0), Hb 16.6, PLQ 345.000
 BUN: 14, Crt: 0.97
 Troponina: < 1.3
 Troponina: 480
-Ionograma: Sodio: 143, Cloro: 113, Potasio: 3.9
+Electrolitos: Sodio: 143, Cloro: 113, Potasio: 3.9
 Lactato: 0.8
 TP: 14.4 (control 11.1), INR: 1.3, TPT: 31.6 (control 30.6)
 Etanol: Menor a 10
@@ -115,7 +115,7 @@ test("reportador: leucocitos y plaquetas en células, venga como venga", () => {
 test("reportador: fechas, repetidos y adicionar", () => {
   assert.equal(rep("29/12/2026 08:00\nHb 8\n28/12/2026 08:00\nHb 10"), dia + "Hemograma: Hb 10\n\n> 29/12/2026:\nHemograma: Hb 8");
   assert.match(reporteDe("Fecha Validacion: 2026-12-28\nHb 10", false).avisos[0], /validación/);
-  assert.equal(rep(dia + "Hemograma: Leucocitos: 7.960, N 54.8% (4.300)\nIonograma: Potasio: 3.9\nPotasio 5.1 mEq/L"), dia + "Hemograma: Leucocitos: 7.960, N 54.8% (4.300)\nIonograma: Potasio: 3.9\nIonograma: Potasio: 5.1");
+  assert.equal(rep(dia + "Hemograma: Leucocitos: 7.960, N 54.8% (4.300)\nElectrolitos: Potasio: 3.9\nPotasio 5.1 mEq/L"), dia + "Hemograma: Leucocitos: 7.960, N 54.8% (4.300)\nElectrolitos: Potasio: 3.9\nElectrolitos: Potasio: 5.1");
 });
 test("reportador: líquidos y orina nunca se confunden con sangre", () => {
   const t = rep(D28 + "Estudio: CITOQUIMICO DE LIQUIDO CEFALORRAQUIDEO\n" + bloque("GLUCOSA", "40") + bloque("LEUCOCITOS", "500", "/mm3") + "Estudio: ELECTROLITOS EN ORINA\n" + bloque("SODIO", "40") + "Estudio: ORINAS\n" + bloque("CREATININA", "80") + "Estudio: QUIMICA\n" + bloque("GLUCOSA", "110"));
@@ -212,15 +212,19 @@ test("reportador: no salen granulocitos inmaduros, NRBC ni rangos sueltos", () =
 test("reportador: nombres repetidos y encabezados se omiten; los comentarios de la muestra no", () => {
   const { reporteDe } = require("../web/reportes.js"), h = x => `PACIENTE FICTICIO DE PRUEBA\nNombre Examen\tResultado\tUnidades\tV.Ref/P.Corte\nMUESTRA HEMOLIZADA\n${x}\n`;
   const o = reporteDe("29/12/2026\n" + h("SODIO 138 mmol/L") + h("BUN 18 mg/dL") + "DOCTOR: NOMBRE FICTICIO | Medicina de Urgencias\nReg. Médico: 1234567", false);
-  assert.deepEqual([...new Set(o.dudas)], ["MUESTRA HEMOLIZADA"]); assert.equal(o.texto, "> 29/12/2026:\nBUN: 18\nIonograma: Sodio: 138");
+  assert.deepEqual([...new Set(o.dudas)], ["MUESTRA HEMOLIZADA"]); assert.equal(o.texto, "> 29/12/2026:\nBUN: 18\nElectrolitos: Sodio: 138");
 });
 test("reportador: P embarazo EIA sale como Prueba de embarazo, en femenino", () => {
   const { reporteDe } = require("../web/reportes.js"), f = t => reporteDe("29/12/2026\n" + t, false).texto.split("\n")[1];
   assert.equal(f("P EMBARAZO. EIA\tNEGATIVO"), "Prueba de embarazo: Negativa"); assert.equal(f("P embarazo. EIA: Positivo"), "Prueba de embarazo: Positiva"); assert.equal(f("P EMBARAZO. EIA INDETERMINADO"), "Prueba de embarazo: Indeterminada");
 });
 test("reportador: nombres que SAHI corta a 20 letras", () => {
-  const { reporteDe } = require("../web/reportes.js"), f = t => reporteDe("29/12/2026\nSODIO 138\n" + t, false).texto.split("\n").slice(1).filter(l => l !== "Ionograma: Sodio: 138").join("\n");
+  const { reporteDe } = require("../web/reportes.js"), f = t => reporteDe("29/12/2026\nSODIO 138\n" + t, false).texto.split("\n").slice(1).filter(l => l !== "Electrolitos: Sodio: 138").join("\n");
   for (const x of ["Nitrogeno ureico (BU: 18", "NITROGENO UREICO (BU\t18\tmg/dL", "NITROGENO UREICO (BU\n18\nmg/dL", "** NITROGENO UREICO (BU\n>Resultado: 18\n>Unidades: mg/dL"]) assert.equal(f(x), "BUN: 18", x);
   for (const x of ["PCT (plaquetocrito): 0.2", "PCT (PLAQUETOCRITO 0.2", "PCT (PLAQUETOCRITO)\t0.2\t%", "** PCT (PLAQUETOCRITO)\n>Resultado: 0.2\n>Unidades: %"]) assert.equal(f(x), "", x);
   assert.equal(f("COLESTEROL DE ALTA D 40"), "Perfil lipídico: HDL: 40"); assert.equal(f("PROCALCITONINA 0.5"), "Procalcitonina: 0.5");
+});
+test("reportador: un reporte anterior con Ionograma sale como Electrolitos", () => {
+  const { reporteDe } = require("../web/reportes.js"), f = t => reporteDe("> 29/12/2026:\n" + t, false).texto;
+  for (const n of ["Ionograma", "Electrolitos"]) assert.equal(f(`BUN: 18, Crt: 1.1\n${n}: Sodio: 137, Cloro: 103, Potasio: 4.2`), "> 29/12/2026:\nBUN: 18, Crt: 1.1\nElectrolitos: Sodio: 137, Cloro: 103, Potasio: 4.2");
 });

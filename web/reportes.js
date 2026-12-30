@@ -221,8 +221,8 @@ function analizar(texto) {
     if (R_ENCAB.test(t) || soloExtra(l)) { omitidas.push(l); continue; } // títulos, y unidades o rangos sueltos
 
     /* Líneas que ya tienen el formato final (reporte anterior pegado para adicionarle): pasan igual. */
-    const h = /^(hemograma|bun|crt|ionograma|tp|tpt|tamizaje de drogas de abuso|parcial de orina|sedimento urinario|coproscopico|gases|perfil hepatico|perfil lipidico|perfil tiroideo|perfil de hierro): /.exec(t);
-    if (hecho && h && leerHecha(h[1])) { hoy().hechas.push({ g: leerHecha(h[1]), t: l }); continue; }
+    const h = /^(hemograma|bun|crt|ionograma|electrolitos|tp|tpt|tamizaje de drogas de abuso|parcial de orina|sedimento urinario|coproscopico|gases|perfil hepatico|perfil lipidico|perfil tiroideo|perfil de hierro): /.exec(t);
+    if (hecho && h && leerHecha(h[1])) { hoy().hechas.push({ g: leerHecha(h[1]), t: l.replace(/^ionograma:/i, "Electrolitos:") }); continue; }
     if (hecho && /: /.test(l) && (leerLinea(l, false) ?? []).every(x => x.g === "otros" && !x.u)) { hoy().hechas.push({ g: R_CULTIVO.test(t) || R_VERBATIM.test(t) ? "texto" : /^(?:lcr|liquido|orina de 24|orina aislada)/.test(t) ? "liq" : "otros", t: l }); continue; }
 
     const c = /^([^:]{4,30}):\s*(\S.*)$/.exec(l), pre = c && R_GRUPO.test(plano(c[1])) ? c[1] : "";
@@ -256,7 +256,7 @@ function analizar(texto) {
   if (soloVal) avisos.add("Solo venía la fecha de validación: confirma la del estudio.");
   return { dias, omitidas, dudas, avisos };
 }
-const leerHecha = p => ({ hemograma: "hemo", bun: "renal", crt: "renal", ionograma: "iono", tp: "coag", tpt: "coag", "tamizaje de drogas de abuso": "drogas", "parcial de orina": "uro", "sedimento urinario": "sed", coproscopico: "copro", gases: "gases", "perfil hepatico": "hepat", "perfil lipidico": "lipid", "perfil tiroideo": "tiro", "perfil de hierro": "hierro" })[p];
+const leerHecha = p => ({ hemograma: "hemo", bun: "renal", crt: "renal", ionograma: "iono", electrolitos: "iono", tp: "coag", tpt: "coag", "tamizaje de drogas de abuso": "drogas", "parcial de orina": "uro", "sedimento urinario": "sed", coproscopico: "copro", gases: "gases", "perfil hepatico": "hepat", "perfil lipidico": "lipid", "perfil tiroideo": "tiro", "perfil de hierro": "hierro" })[p];
 
 /* Cultivo en una línea; el antibiograma conserva la CIM y su interpretación. */
 function cultivo(xs, omitidas) {
@@ -302,7 +302,7 @@ function lineasDe(d, avisos) {
       const ORO = ["Aspecto", "Color", "Densidad", "pH", "Proteínas", "Leucocitos", "Esterasa leucocitaria", "Nitritos", "Glucosa", "Cuerpos cetónicos", "Urobilinógeno", "Bilirrubina", "Sangre", "Ácido ascórbico"], SED = ["Hematíes", "Leucocitos", "Células escamosas", "Bacterias"], COP = ["color", "consistencia", "ph", "sangre oculta", "flora bacteriana", "leucocitos", "hematies", "levaduras", "parasitos intestinales"];
       const pos = n => { const i = g === "uro" ? ORO.indexOf(n) : g === "sed" ? SED.indexOf(n) : g === "copro" ? COP.indexOf(plano(n)) : o[n] ?? -1; return i < 0 ? 99 : i; };
       const val = x => { let y = limpio(x.v); if (x.n === "Etanol") y = y.replace(/^<\s*/, "Menor a "); if (x.n === "Prueba de embarazo") y = y.replace(/^(Negativ|Positiv|Indeterminad)o$/, "$1a"); return y; };
-      const pre = { iono: "Ionograma: ", drogas: "Tamizaje de drogas de abuso: ", uro: "Parcial de orina: ", sed: "Sedimento urinario: ", copro: "Coproscópico: ", hepat: "Perfil hepático: ", lipid: "Perfil lipídico: ", tiro: "Perfil tiroideo: ", hierro: "Perfil de hierro: ", liq: xs[0].tipo + ": " }[g] ?? "";
+      const pre = { iono: "Electrolitos: ", drogas: "Tamizaje de drogas de abuso: ", uro: "Parcial de orina: ", sed: "Sedimento urinario: ", copro: "Coproscópico: ", hepat: "Perfil hepático: ", lipid: "Perfil lipídico: ", tiro: "Perfil tiroideo: ", hierro: "Perfil de hierro: ", liq: xs[0].tipo + ": " }[g] ?? "";
       sale(g, pre + (g === "drogas" ? xs : [...xs].sort((a, b) => pos(a.n) - pos(b.n))).map(x => `${x.n}: ${g === "texto" ? x.v : val(x)}`).join(", "));
     }
   }
