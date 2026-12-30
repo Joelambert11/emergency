@@ -29,7 +29,7 @@ const EXAMENES = {
     ["Vancomicina", ["niveles de vancomicina", "vancomicina"]], ["Digoxina", ["niveles de digoxina", "digoxina"]], ["Ácido valproico", ["niveles de acido valproico", "acido valproico"]], ["Fenitoína", ["niveles de fenitoina", "fenitoina"]], ["Carbamazepina", ["niveles de carbamazepina", "carbamazepina"]], ["Litio", ["niveles de litio", "litio"]], ["Tacrolimus", ["niveles de tacrolimus", "tacrolimus"]], ["Acetaminofén", ["niveles de acetaminofen", "acetaminofen"]], ["Salicilatos", ["salicilatos"]], ["Carboxihemoglobina", ["carboxihemoglobina"]], ["Metahemoglobina", ["metahemoglobina"]], ["Colinesterasa", ["colinesterasa"]],
     ["Anti-HBs", ["anti-hbs", "anti hbs"]], ["Anti-HBc", ["anti-hbc total", "anti-hbc", "anti hbc"]], ["RPR", ["rpr"]], ["Gota gruesa", ["gota gruesa"]], ["Hemoclasificación", ["hemoclasificacion", "grupo sanguineo"]], ["Coombs directo", ["coombs directo"]], ["Coombs indirecto", ["coombs indirecto"]], ["Aldolasa", ["aldolasa"]], ["Mioglobina", ["mioglobina"]], ["Ácido úrico", ["acido urico"]], ["NT-proBNP", ["nt-probnp", "nt probnp", "pro bnp", "probnp"]], ["BNP", ["bnp"]], ["CK-MB", ["ck-mb", "ck mb", "ckmb"]], ["CK total", ["creatina quinasa", "ck total", "cpk", "ck"]], ["Procalcitonina", ["procalcitonina"]], ["VSG", ["velocidad de sedimentacion", "vsg"]], ["VIH", ["vih 1 y 2", "vih 1/2", "vih", "hiv"]], ["Anticuerpos HTLV", ["htlv i+ii anticuerpos"]], ["Prueba treponémica", ["prueba treponemica", "treponema pallidum", "sifilis"]], ["VDRL", ["vdrl"]], ["HBsAg", ["antigeno de superficie hepatitis b", "hbsag"]], ["Anti-VHC", ["hepatitis c", "anti-vhc", "anti vhc"]], ["Dengue NS1", ["dengue ns1", "ns1"]], ["Dengue IgM", ["dengue igm"]], ["Dengue IgG", ["dengue igg"]]],
   /* Joe pidió no reportarlos: salen en la lista de omitidas. */
-  omitir: [["RDW", ["rdw-cv", "rdw-sd", "rdw cv", "rdw sd", "rdw", "ade"]], ["CHCM", ["chcm", "mchc"]], ["VPM", ["volumen plaquetario medio", "vpm", "mpv"]], ["PDW", ["pdw"]], ["Plaquetocrito", ["plaquetocrito"]], ["NRBC", ["eritrocitos nucleados", "nrbc"]], ["Eritrocitos", ["recuento de eritrocitos", "recuento de globulos rojos", "recuento de rojos", "globulos rojos", "eritrocitos", "rbc"]], ["Basófilos", ["basofilos absolutos", "basofilos #", "basofilos", "baso#", "baso"]], ["Granulocitos inmaduros", ["granulocitos inmaduros", "img"]], ["BE", ["be(ecf)", "be (ecf)", "beecf", "be(b)", "be (b)", "exceso de base", "base exceso", "be"], true], ["CTO2", ["cto2", "tco2"]], ["A-a", ["a apo2", "a-apo2", "a-ado2", "po2(a-a)"], true], ["RI", ["ri"], true], ["Control INR", ["control dia ptinr"]]],
+  omitir: [["RDW", ["rdw-cv", "rdw-sd", "rdw cv", "rdw sd", "rdw", "ade"]], ["CHCM", ["chcm", "mchc"]], ["VPM", ["volumen plaquetario medio", "vpm", "mpv"]], ["PDW", ["pdw"]], ["Plaquetocrito", ["plaquetocrito"]], ["NRBC", ["eritrocitos nucleados", "nrbc"]], ["Eritrocitos", ["recuento de eritrocitos", "recuento de globulos rojos", "recuento de rojos", "globulos rojos", "eritrocitos", "rbc"]], ["Basófilos", ["basofilos absolutos", "basofilos #", "basofilos", "baso#", "baso"]], ["Granulocitos inmaduros", ["granulocitos inmaduros", "img"]], ["BE", ["be(ecf)", "be (ecf)", "beecf", "be(b)", "be (b)", "exceso de base", "base exceso", "be"], true], ["CTO2", ["cto2", "tco2"]], ["A-a", ["a apo2", "a-apo2", "a-ado2", "po2(a-a)", "a-a"], true], ["RI", ["ri"], true], ["Control INR", ["control dia ptinr"]]],
 };
 /* Nombres que en sangre significan otra cosa: solo valen dentro de un uroanálisis. */
 const EN_ORINA = [["pH", ["ph"]], ["Proteínas", ["proteinas"]], ["Leucocitos", ["leucocitos"]], ["Glucosa", ["glucosa"]], ["Bilirrubina", ["bilirrubinas", "bilirrubina"]], ["Sangre", ["sangre", "hemoglobina"]]];
@@ -123,11 +123,21 @@ const tildar = t => t.replace(/\p{L}+/gu, w => { const y = TILDES[w.toLowerCase(
 /* Nombre de un examen fuera de la lista: las siglas cortas y los números romanos quedan en mayúscula. */
 const nombreDe = n => tildar(frase(n)).replace(/[\s.:]+$/, "").split(" ").map((w, i) => { const o = n.replace(/ \| /g, " ").trim().split(" ")[i] ?? ""; return i < 30 && /^\(?\p{Lu}{1,3}\)?$|^\(?[IVX]+\)?$/u.test(o) && !/^(?:de|del|la|las|el|los|en|por|con|y|a|e|para|sin|gap)$/i.test(o) ? o : w; }).join(" ");
 const frase = t => { const x = t.replace(/ \| /g, " ").trim(), y = minusculas(x, true); return y === x && /^\p{Lu}{5,}$/u.test(x) && !SIGLAS.has(x) ? x[0] + x.slice(1).toLowerCase() : y; };
+/* Nombre completo del estudio, sin siglas: TAC, RX, ECO, RMN. */
+const PARTES = /^(?:t[oó]rax|cr[aá]neo|abdomen|cuello|columna|pelvis|senos|rodilla|mano|pie|tobillo|cadera|hombro|codo|mu[nñ]eca|cara|[oó]rbitas|pierna|antebrazo|f[eé]mur|car[oó]tidas?)(?!\p{L})/iu;
+const estudio = n => { const m = [[/^angio[- ]?(?:tac|tc)(?!\p{L})/iu, "Angiografía por tomografía axial computada"], [/^uro[- ]?(?:tac|tc)(?!\p{L})/iu, "Urografía por tomografía axial computada"], [/^angio[- ]?(?:rmn?|resonancia)(?!\p{L})/iu, "Angiografía por resonancia magnética"], [/^colangio[- ]?(?:rmn?|resonancia)(?!\p{L})/iu, "Colangiografía por resonancia magnética"],
+    [/^(?:tac|tc)(?!\p{L})/iu, "Tomografía axial computada"], [/^(?:rx|rayos x)(?!\p{L})/iu, "Radiografía"], [/^eco(?!\p{L})/iu, "Ecografía"], [/^rmn?(?!\p{L})/iu, "Resonancia magnética"], [/^(?:ekg|ecg)(?!\p{L})/iu, "Electrocardiograma"]].find(([r]) => r.test(n));
+  if (!m) return n; const resto = n.replace(m[0], "").trim(); return m[1] + (resto ? (PARTES.test(resto) ? " de " : " ") + resto : ""); };
+/* Las 10 sustancias del tamizaje, en su orden y con su nombre. */
+const DROGAS = [["Amfetamina (AMP)", /\(amp\)|^a[mn]fetaminas?$/], ["Morfina (MOP)", /\(mop\)|^morfina$/], ["MDMA", /mdma|extasis/], ["Benzodiazepinas (BZO)", /\(bzo\)|^benzodia[zc]epinas?$/], ["Antidepresivos tricíclicos (TCA)", /\(tca\)|^antidepresivos triciclicos$/], ["Barbitúricos (BAR)", /\(bar\)|^barbituricos$/], ["Cocaína (COC)", /\(coc\)|^cocaina$/], ["Marihuana (THC)", /\(thc\)|^marihuana$|^cannabinoides$/], ["Fenciclidina (PCP)", /\(pcp\)|^fenciclidina$/], ["Fentanilo (FYL)", /\(fyl\)|^fentanil[o]?$/]];
+const tamizaje = (xs, avisos) => { const de = x => DROGAS.findIndex(([, r]) => r.test(plano(x.n).trim())), k = xs.map(x => ({ ...x, i: de(x) })).map(x => (x.i < 0 ? { ...x, i: 99 } : { ...x, n: DROGAS[x.i][0] })), falta = DROGAS.filter((_, i) => !k.some(x => x.i === i)).map(([n]) => n);
+  if (falta.length && falta.length < 6) avisos.add(`Tamizaje de drogas: no venía ${falta.join(", ")}.`); return k.sort((a, b) => a.i - b.i); };
 /* Valor sin unidad, con punto decimal. Una coma seguida de tres cifras puede ser de miles: queda igual. */
 function limpio(v) {
   let x = String(v).replace(/ \| /g, " ").trim(); const q = plano(x);
   const u = new RegExp(String.raw`^([<>≤≥+\-\d.,\s]*\d|negativ[oa]|positiv[oa]|normal)\s*${UNIDAD}$`).exec(q); if (u) x = x.slice(0, u[1].length);
   x = x.replace(/^([<>≤≥]=?)\s*(?=\d)/, "$1 ").replace(/(\d),(\d{1,2})(?!\d)/g, "$1.$2").replace(/(^|\D)0,(\d{3,})/g, "$10.$2");
+  x = x.replace(/^((?:[<>≤≥]=?\s*)?\d{4,})\.0+$/, "$1").replace(/^((?:[<>≤≥]=?\s*)?\d+\.\d)0$/, "$1"); // ceros de más: 1015.000 y 33.20; una densidad de 1.020 queda igual
   if (/\p{L}{2}/u.test(x) && x === x.toUpperCase()) x = x.toLowerCase();
   return tildar(/^\p{Ll}{2}/u.test(x) ? x[0].toUpperCase() + x.slice(1) : x);
 }
@@ -151,7 +161,7 @@ function analizar(texto) {
   const hoy = () => { if (!dias.has(fecha)) dias.set(fecha, { labs: [], hechas: [], est: [], img: [] }); if (rango === 1) soloVal = true; if (rango === .5) soloRep = true; return dias.get(fecha); };
   const orina = () => ctx.c === "uro" || ctx.c === "sed";
   const pon = (xs, l) => { for (const x of xs) {
-    let { g, n } = x;
+    let { g, n } = x; if (/^sin lectura\W*$/.test(plano(x.v))) { omitidas.push(l); continue; }
     /* En líquidos y en orina el mismo nombre no es el de la sangre: va aparte, con el tipo de muestra. */
     if (ctx.c === "liq") { hoy().labs.push({ ...x, g: "liq", tipo: ctx.n, n: { Glicemia: "Glucosa", Crt: "Creatinina", Hb: "Hemoglobina" }[n] ?? n }); continue; }
     if (ctx.c === "uro" && x.sahi && !["uro", "sed", "emb", "drogas", "etanol", "texto"].includes(g) && !/orina/i.test(n)) { hoy().labs.push({ ...x, g: "otros", n: (n === "Crt" ? "Creatinina" : n) + " en orina" }); continue; }
@@ -207,7 +217,7 @@ function analizar(texto) {
 
     /* Imágenes: título, hallazgos y conclusión; técnica, clínica, dosis y firma se omiten. */
     const ti = R_IMG.exec(t);
-    if (ti && !(im && !im.t && /[.,]$/.test(l) && !ti[2])) { cierra(); const a = l.length - (ti[2]?.length ?? 0); im = { n: tildar(frase(l.slice(0, a).replace(/^\s*estudio\s*:\s*/i, "").replace(/[\s:.]+$/, ""))), h: [], c: [], t: false, m: "h" }; if (ti[2]) { const p = l.slice(a), k = plano(p).search(/(?:^|[.\s])conclusion(?:es)?\s*:/); im.t = true; if (k < 0) im.h.push(frase(p)); else { const b = p.slice(0, k + 1).trim(); if (b) im.h.push(frase(b)); im.c.push(frase(p.slice(k + 1).replace(/^[^:]*:\s*/, ""))); } } continue; }
+    if (ti && !(im && !im.t && /[.,]$/.test(l) && !ti[2])) { cierra(); const a = l.length - (ti[2]?.length ?? 0); im = { n: estudio(tildar(frase(l.slice(0, a).replace(/^\s*estudio\s*:\s*/i, "").replace(/[\s:.]+$/, "")))), h: [], c: [], t: false, m: "h" }; if (ti[2]) { const p = l.slice(a), k = plano(p).search(/(?:^|[.\s])conclusion(?:es)?\s*:/); im.t = true; if (k < 0) im.h.push(frase(p)); else { const b = p.slice(0, k + 1).trim(); if (b) im.h.push(frase(b)); im.c.push(frase(p.slice(k + 1).replace(/^[^:]*:\s*/, ""))); } } continue; }
     const g = R_GRUPO.exec(t.replace(ANTES, "")), est = /^estudio\s*:\s*(.*)$/.exec(t);
     if (im && !g && !est) {
       const s = R_SECC.exec(t), labs = !s && leerLinea(l, false);
@@ -309,9 +319,9 @@ function lineasDe(d, avisos) {
     else {
       const ORO = ["Aspecto", "Color", "Densidad", "pH", "Proteínas", "Leucocitos", "Esterasa leucocitaria", "Nitritos", "Glucosa", "Cuerpos cetónicos", "Urobilinógeno", "Bilirrubina", "Sangre", "Ácido ascórbico"], SED = ["Hematíes", "Leucocitos", "Células escamosas", "Bacterias"], COP = ["color", "consistencia", "ph", "sangre oculta", "flora bacteriana", "leucocitos", "hematies", "levaduras", "parasitos intestinales"];
       const pos = n => { const i = g === "uro" ? ORO.indexOf(n) : g === "sed" ? SED.indexOf(n) : g === "copro" ? COP.indexOf(plano(n)) : o[n] ?? -1; return i < 0 ? 99 : i; };
-      const val = x => { let y = limpio(x.v); if (x.n === "Etanol") y = y.replace(/^<\s*/, "Menor a "); if (x.n === "Prueba de embarazo") y = y.replace(/^(Negativ|Positiv|Indeterminad)o$/, "$1a"); return y; };
+      const val = x => { let y = limpio(x.v); if (x.n === "Etanol") y = y.replace(/^<\s*/, "Menor a "); if (x.n === "Prueba de embarazo") y = y.replace(/^(Negativ|Positiv|Indeterminad)o$/, "$1a"); if (g === "sed" && /campo|xc|cpa/i.test((x.u ?? "") + x.v) && /\d$/.test(y)) y += " por campo"; return y; };
       const pre = { iono: "Electrolitos: ", drogas: "Tamizaje de drogas de abuso: ", uro: "Parcial de orina: ", sed: "Sedimento urinario: ", copro: "Coproscópico: ", hepat: "Perfil hepático: ", lipid: "Perfil lipídico: ", tiro: "Perfil tiroideo: ", hierro: "Perfil de hierro: ", liq: xs[0].tipo + ": " }[g] ?? "";
-      sale(g, pre + (g === "drogas" ? xs : [...xs].sort((a, b) => pos(a.n) - pos(b.n))).map(x => `${x.n}: ${g === "texto" ? x.v : val(x)}`).join(", "));
+      sale(g, pre + (g === "drogas" ? tamizaje(xs, avisos) : [...xs].sort((a, b) => pos(a.n) - pos(b.n))).map(x => `${x.n}: ${g === "texto" ? x.v : val(x)}`).join(", "));
     }
   }
   out.unshift(...d.hechas); // lo ya reportado va antes que lo adicionado
@@ -355,7 +365,8 @@ const frase2 = t => String(t).trim().split(/\r?\n/).map(l => minusculas(l, true)
 const mayusculas = t => t.split(/([µμ])/).map((x, i) => (i % 2 ? "µ" : x.toUpperCase())).join("");
 /* Pasa a minúscula un texto escrito todo en mayúscula. Conserva encabezados, siglas y códigos como L4 o SpO2. Con "todo", también las líneas cortas. */
 const SIGLAS = new Set("QT QTC QRS PR ABCDE ACV AINES ALT AST AVDI BUN DAI DM ECG EKG EPOC ETCO EV FC FR FV GCS HTA IAM IM INR IOT IV LCR PAD PAM PAS PCR PTT RCP RM RX SC SDRA SNC SNG SV TA TAC TAD TAM TAS TCE TEP TP TV TVP UCI VIH VMI VMNI VO VD VI AD AI FEVI TAPSE PSAP LSD LID LSI LII UH DD AMP BZO COC THC MET OPI MOP BAR TCA PCP MTD MDMA FEN CIM BLEE UFC KPC NDM GGT LDH AP PA RADS VDRL RPR ANA ANCA DNA RNA PCR HCG BHCG HCV HBV VPH TSH T4 IGG IGM IGA NS1 BK KOH".split(" "));
-const FORMAS = { mmhg: "mmHg", cmh2o: "cmH2O", meq: "mEq", ml: "mL", dl: "dL", kcal: "kcal", spo2: "SpO2", fio2: "FiO2", pao2: "PaO2", paco2: "PaCO2", ph: "pH", glasgow: "Glasgow", prolene: "Prolene", vicryl: "Vicryl" };
+const FORMAS = { mmhg: "mmHg", cmh2o: "cmH2O", meq: "mEq", ml: "mL", dl: "dL", kcal: "kcal", spo2: "SpO2", fio2: "FiO2", pao2: "PaO2", paco2: "PaCO2", ph: "pH", glasgow: "Glasgow", prolene: "Prolene", vicryl: "Vicryl",
+  ...Object.fromEntries("Murphy Douglas Morison Hounsfield Meckel Crohn Hodgkin Bosniak Fleischner Kerley Hampton Westermark Gerota Glisson Schatzker Weber Schmorl Modic Colles Charcot Virchow Wirsung Vater Oddi Treitz Spiegel Hartmann Stanford Balthazar Fazekas Willis Monro Silvio Chilaiditi Bochdalek Baker Pott".split(" ").map(w => [w.toLowerCase(), w])) };
 const enMayuscula = (t, min = 20) => { const l = t.match(/\p{L}/gu) ?? []; return l.length > min && l.filter(c => c !== c.toLowerCase()).length / l.length > .8; };
 const minusculas = (t, todo) => t.split("\n").map(l => {
   if (!enMayuscula(l, todo ? 4 : 20) || /^\W*[.:=*#-]{3}/.test(l) || !todo && l.trim().length <= 60 && !/[.,;]/.test(l)) return l;
@@ -439,7 +450,8 @@ function compararReportes(reglas, ia, fuente) {
   const cuerpo = String(ia).split("\n").filter(l => !R_FECHA.test(plano(l.trim()))).join("\n").replace(/\b(?:P[CO]?O2|PaO2|SatO2|FiO2|HCO3|T[34]|C[34]|B12)\b/gi, "");
   const nuevos = [...new Set(nums(cuerpo).filter(n => !hay.has(corto(n))))], x = palabras(a.lect.join(" ")), y = palabras(b.lect.join(" ")), sx = new Set([...x, ...palabras(fuente), "conclusion"]), sy = new Set(y);
   const lectura = x.join(" ") === y.join(" ") ? null : { nuevas: [...new Set(y.filter(w => !sx.has(w)))], faltan: [...new Set(x.filter(w => !sy.has(w)))] };
-  return { nuevos, soloIA: [...b.items].filter(([k]) => !a.items.has(k)).map(z => z[1]), faltan: [...a.items].filter(([k]) => !b.items.has(k)).map(z => z[1]), lectura };
+  const cualis = [...b.items].filter(([k, z]) => !a.items.has(k) && /(?:detectable|negativ[oa]|positiv[oa]|reactiv[oa]|normal)\W*$/i.test(z)).map(z => z[1].replace(/^\d\d\/\d\d /, "").replace(/^[^:,]+, /, ""));
+  return { cualis, nuevos, soloIA: [...b.items].filter(([k]) => !a.items.has(k)).map(z => z[1]), faltan: [...a.items].filter(([k]) => !b.items.has(k)).map(z => z[1]), lectura };
 }
 
 if (typeof module !== "undefined") module.exports = { sinIdentidad, pulirIA, compararReportes, paraScores, PAC_LAB, ITEM_LAB, analizar, reporteDe, mayusculas, minusculas, enMayuscula, leerLinea };

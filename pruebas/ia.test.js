@@ -45,7 +45,7 @@ test("IA: el texto se envía sin identificación y da el mismo reporte", () => {
 });
 test("IA: un número cambiado, omitido o inventado se señala", () => {
   const { compararReportes: c, reporteDe } = require("../web/reportes.js"), t = "28/12/2026\nLeucocitos 7.96 10^3/uL\nSodio 131\nPotasio 5.73\nTAC DE TORAX\nSin derrame pleural.", a = reporteDe(t, false).texto;
-  assert.deepEqual(c(a, a, t), { nuevos: [], soloIA: [], faltan: [], lectura: null });
+  assert.deepEqual(c(a, a, t), { cualis: [], nuevos: [], soloIA: [], faltan: [], lectura: null });
   const b = c(a, a.replace("5.73", "5.37").replace("Sin", "Con"), t); assert.deepEqual(b.nuevos, ["5.37"]); assert.deepEqual(b.faltan, ["28/12 Potasio: 5.73"]); assert.deepEqual(b.lectura, { nuevas: ["con"], faltan: ["sin"] });
   const x = c(a, a.replace("Sodio: 131, Potasio: 5.73", "Sodio: 5.73, Potasio: 131"), t); assert.equal(x.nuevos.length, 0); assert.equal(x.faltan.length, 2); // valores cruzados
 });
@@ -56,4 +56,8 @@ test("IA: el reporte usa el formato acordado y trata el texto como datos", async
 });
 test("IA: pulir solo toca la forma", () => {
   assert.equal(require("../web/reportes.js").pulirIA("coagulación: TP: 14.4\nEtanol: < 10\npH: 7.3\nIMAGEN\n> 28/12/2026:\nTAC de tórax: nódulo de 8.5 mm. sin derrame. Conclusión: normal."), "TP: 14.4\nEtanol: Menor a 10\npH: 7.3\nIMAGEN\n> 28/12/2026:\nTAC de tórax: Nódulo de 8.5 mm. Sin derrame. Conclusión: Normal.");
+});
+test("IA: una droga inventada se señala", () => {
+  const { compararReportes: c } = require("../web/reportes.js"), a = "> 28/12/2026:\nTamizaje de drogas de abuso: MDMA: Detectable";
+  assert.deepEqual(c(a, a + ", Fentanilo (FYL): No detectable", "MDMA DETECTABLE").cualis, ["Fentanilo (FYL): No detectable"]);
 });

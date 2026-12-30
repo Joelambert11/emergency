@@ -127,12 +127,12 @@ test("reportador: cualquier examen, aunque no esté en la lista", () => {
   assert.match(rep(D28 + "MICROBIOLOGIA\n** UROCULTIVO\n>Resultado:\nMicroorganismo   ESCHERICHIA COLI\nAMPICILINA   >=32   Resistente\n>Unidades:\n"), /Urocultivo: Microorganismo: Escherichia coli\. Antibiograma: Ampicilina >=32 resistente/);
 });
 test("reportador: gases sin inventar relaciones", () => {
-  assert.equal(rep(dia + "Gases venosos\npH 7.30\npO2 40\nFiO2 0.4"), dia + "Gases: Venoso, pH: 7.30, PO2: 40 (FiO2 40%)");
+  assert.equal(rep(dia + "Gases venosos\npH 7.30\npO2 40\nFiO2 0.4"), dia + "Gases: Venoso, pH: 7.3, PO2: 40 (FiO2 40%)");
   const r = reporteDe(dia + "pH 7.30\npO2 60\nFiO2 40", false); assert.doesNotMatch(r.texto, /PaO2/); assert.equal(r.avisos.length, 1);
 });
 test("reportador: imágenes en su sección, sin técnica ni firma", () => {
   assert.equal(rep("TOMOGRAFIA DE CRANEO SIMPLE\nFecha: 19/12/2026\nInformación clínica: cefalea.\nTécnica: cortes axiales.\nHALLAZGOS:\nNo hay hemorragia.\nLínea media centrada\nCONCLUSIÓN: Estudio normal.\nJuan Perez\nMédico radiólogo\nRM 123456"), "IMAGEN\n> 19/12/2026:\nTomografía de cráneo simple: No hay hemorragia. Línea media centrada. Conclusión: Estudio normal.");
-  assert.equal(rep(dia + "RX DE TORAX: CONSOLIDACION BASAL.\nHb 8\nEKG: RITMO SINUSAL."), dia + "Hemograma: Hb 8\n\nOTROS ESTUDIOS\n" + dia + "EKG: Ritmo sinusal.\n\nIMAGEN\n" + dia + "RX de tórax: Consolidacion basal.");
+  assert.equal(rep(dia + "RX DE TORAX: CONSOLIDACION BASAL.\nHb 8\nEKG: RITMO SINUSAL."), dia + "Hemograma: Hb 8\n\nOTROS ESTUDIOS\n" + dia + "Electrocardiograma: Ritmo sinusal.\n\nIMAGEN\n" + dia + "Radiografía de tórax: Consolidacion basal.");
   assert.equal(rep("NÓDULO DE 8 MM EN LID, 35 UH. SIN TEP."), "Nódulo de 8 mm en LID, 35 UH. Sin TEP."); assert.equal(reporteDe("Nódulo de 5 mm", true).texto, "NÓDULO DE 5 MM");
 });
 test("reportador: lo que sigue a la firma no entra en la imagen", () => {
@@ -230,16 +230,28 @@ test("reportador: un reporte anterior con Ionograma sale como Electrolitos", () 
 });
 
 test("reportador: Sistema AGFA no va en las imágenes", () => {
-  const { reporteDe } = require("../web/reportes.js"), f = t => reporteDe("29/12/2026\n" + t, false), fin = "TAC de tórax: Sin derrame pleural. Conclusión: Normal.";
+  const { reporteDe } = require("../web/reportes.js"), f = t => reporteDe("29/12/2026\n" + t, false), fin = "Tomografía axial computada de tórax: Sin derrame pleural. Conclusión: Normal.";
   for (const t of ["TAC DE TORAX\nSistema AGFA\nSin derrame pleural.\nOPINION: Normal.", "TAC DE TORAX - SISTEMA AGFA\nSin derrame pleural. Sistema AGFA.\nOPINION: Normal.", "Sistema: AGFA\nTAC DE TORAX\nEstudio leído en sistema AGFA. Sin derrame pleural sistema AGFA.\nOPINION: Normal.\nSISTEMA AGFA"]) {
     const r = f(t); assert.equal(r.texto.split("\n").pop(), fin); assert.deepEqual(r.dudas, []); assert.ok(r.omitidas.includes("Sistema AGFA")); }
   assert.match(f("TAC DE TORAX\nSistema nervioso central normal.").texto, /Sistema nervioso central normal/);
 });
 
 test("reportador: Fecha de reporte y Especialidad no salen en las imágenes", () => {
-  const { reporteDe, sinIdentidad } = require("../web/reportes.js"), cab = "Fecha de reporte:\t2026/12/30\nEspecialidad:\tRadiologia E Imagenes Diagnosticas\n", h = "HALLAZGOS:\nSin derrame pleural.\nCONCLUSION: Normal.\n", fin = "TAC de tórax: Sin derrame pleural. Conclusión: Normal.";
+  const { reporteDe, sinIdentidad } = require("../web/reportes.js"), cab = "Fecha de reporte:\t2026/12/30\nEspecialidad:\tRadiologia E Imagenes Diagnosticas\n", h = "HALLAZGOS:\nSin derrame pleural.\nCONCLUSION: Normal.\n", fin = "Tomografía axial computada de tórax: Sin derrame pleural. Conclusión: Normal.";
   for (const t of [cab + "TAC DE TORAX\n" + h, "TAC DE TORAX\n" + cab + h, "TAC DE TORAX\n" + h + cab, "TAC DE TORAX\nHALLAZGOS:\nSin derrame pleural.\n" + cab + "CONCLUSION: Normal.", "TAC DE TORAX\nFecha de reporte: | 2026/12/30, Especialidad: | Radiologia E Imagenes Diagnosticas\n" + h]) {
     const r = reporteDe(t, false); assert.equal(r.texto, "IMAGEN\n> 30/12/2026:\n" + fin); assert.deepEqual(r.dudas, []); assert.match(r.avisos[0], /fecha del reporte/); assert.equal(reporteDe(sinIdentidad(t), false).texto, r.texto); }
   assert.equal(reporteDe("TAC DE TORAX\nFecha: 29/12/2026\n" + cab + h, false).texto, "IMAGEN\n> 29/12/2026:\n" + fin); // manda la del estudio
-  assert.equal(reporteDe(cab + "RADIOGRAFIA DE TORAX\nSin derrame.\n" + cab.replace("12/30", "12/28") + "TAC DE CRANEO\nNormal.", false).texto, "IMAGEN\n> 28/12/2026:\nTAC de cráneo: Normal.\n> 30/12/2026:\nRadiografía de tórax: Sin derrame.");
+  assert.equal(reporteDe(cab + "RADIOGRAFIA DE TORAX\nSin derrame.\n" + cab.replace("12/30", "12/28") + "TAC DE CRANEO\nNormal.", false).texto, "IMAGEN\n> 28/12/2026:\nTomografía axial computada de cráneo: Normal.\n> 30/12/2026:\nRadiografía de tórax: Sin derrame.");
+});
+
+test("reportador: formato del 30/12/2026", () => {
+  const { reporteDe } = require("../web/reportes.js"), f = t => reporteDe("29/12/2026\n" + t, false), u = t => f(t).texto.split("\n").pop(), b = (n, v, x = "") => `** ${n}\n>Resultado: ${v}\n>Unidades: ${x}\n>Valores de Ref.: \n-----\n`;
+  assert.equal(u("Estudio: HEMATOLOGIA\n" + b("HCM", "33.20", "pg") + b("HEMATOCRITO", "48.00", "%") + b("NEUTROFILOS", "5.6", "10^3/uL") + b("NEUTROFILOS %", "54.80", "%")), "Hemograma: N 54.8% (5.600), HCM 33.2, HTO 48.0");
+  assert.equal(u("Estudio: ORINAS\n" + b("DENSIDAD", "1015.000") + b("PH", "6.00")), "Parcial de orina: Densidad: 1015, pH: 6.0");
+  assert.equal(u("Estudio: ORINAS\n" + b("DENSIDAD", "1.020")), "Parcial de orina: Densidad: 1.020");
+  assert.equal(u("Estudio: ORINAS\n" + b("HEMATIES", "10", "XC") + b("BACTERIAS", "ESCASAS")), "Sedimento urinario: Hematíes: 10 por campo, Bacterias: Escasas");
+  const r = f("Estudio: DROGAS DE ABUSO\n" + ["COCAINA (COC)", "MARIHUANA (THC)", "MORFINA (MOP)", "ANFETAMINAS (AMP)", "MDMA", "BENZODIAZEPINAS (BZO)", "ANTIDEPRESIVOS TRICICLICOS (TCA)", "BARBITURICOS (BAR)", "FENTANILO (FYL)"].map(d => b(d, "NO DETECTABLE")).join(""));
+  assert.match(r.texto, /abuso: Amfetamina \(AMP\): No detectable, Morfina \(MOP\).*, Cocaína \(COC\): No detectable, Marihuana \(THC\): No detectable, Fentanilo/); assert.doesNotMatch(r.texto, /Fenciclidina/); assert.match(r.avisos.join(), /no venía Fenciclidina/);
+  assert.doesNotMatch(f("Sodio 131\n" + b("RI", "SIN LECTURA") + b("LACTATO", "SIN LECTURA")).texto, /lectura/i);
+  for (const [a, x] of [["RX TORAX", "Radiografía de tórax"], ["ECO DE ABDOMEN SUPERIOR", "Ecografía de abdomen superior"], ["TAC DE CRANEO SIMPLE", "Tomografía axial computada de cráneo simple"], ["TOMOGRAFIA DE CUELLO", "Tomografía de cuello"]]) assert.equal(u(a + "\nSIGNO DE MURPHY NEGATIVO.\nCONCLUSION:\n"), x + ": Signo de Murphy negativo.");
 });
