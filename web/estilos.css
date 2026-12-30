@@ -185,5 +185,5 @@ nav a[aria-current]{background:color-mix(in srgb,var(--ac) 14%,transparent);colo
 @media(max-width:480px){#volver,#ajustes,#ideas,#vista-sis,#luz,#plantilla{width:34px}}
 @media(max-width:374px){#accesos button{font-size:14px}#accesos .lin{display:none}}
 header h1{margin-top:8px}
-#accesos img{flex:none;width:32px;height:32px}@media(max-width:392px){#accesos{gap:4px}#accesos img{width:28px;height:28px}#accesos button{gap:4px}}
+#accesos #marca{flex:none;height:44px;background:none;border-radius:8px;box-shadow:none}#accesos img{display:block;flex:none;width:32px;height:32px}@media(max-width:392px){#accesos{gap:4px}#accesos img{width:28px;height:28px}#accesos button{gap:4px}}
 .traer{border:1px dashed var(--ac);border-radius:var(--r);padding:14px 16px 4px;margin:16px 0}.traer p{margin:0 0 10px}

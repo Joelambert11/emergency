@@ -496,7 +496,7 @@ document.addEventListener("click", ev => {
   else if (d.atras) { ruta[c.id].splice(-d.atras); pintar(c); }
   else if (b.id === "ajustes") { if (location.hash !== "#ajustes") location.hash = "ajustes"; }
   else if (b.id === "luz") { apar = { ...apar, tema: document.documentElement.dataset.tema === "noche" ? "dia" : "noche" }; persistir("aspecto", apar); vestir(); V.querySelectorAll("[data-asp=tema]").forEach(x => x.setAttribute("aria-pressed", x.dataset.v === apar.tema)); }
-  else if (b.id === "home") { if (location.hash === "#inicio") pagina(); else location.hash = "inicio"; }
+  else if (b.id === "home" || b.id === "marca") { if (location.hash === "#inicio") pagina(); else location.hash = "inicio"; }
   else if (b.id === "plantilla") copiar(HISTORIA);
   else if (b.id === "ideas") { if (location.hash !== "#ideas") location.hash = "ideas"; }
   else if (b.id === "volver" && /^#(ajustes|ideas)$/.test(location.hash)) location.hash = origen || "inicio";
