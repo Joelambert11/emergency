@@ -14,7 +14,7 @@ test("catálogo íntegro", () => {
   assert.ok(CITAS.every(x => CALCS.some(c => c.refs.some(r => r[0] === x.t && r[1].includes("pubmed")))), "cita sin PMID");
 });
 test("puntajes mínimo y máximo publicados", () => {
-  for (const [id, min, max] of [["siari", 0, 11], ["alt70", 0, 7], ["ots", -15, 100], ["burch", 0, 140], ["timi", 0, 7], ["timist", 0, 14], ["chads", 0, 9], ["hasbled", 0, 9], ["csrs", -3, 11], ["tisdale", 0, 21], ["wellstvp", -2, 9], ["geneva", 0, 22], ["spesi", 0, 6], ["decaf", 0, 6], ["macocha", 0, 12], ["sofa", 0, 24], ["news2", 0, 20], ["mews", 0, 14], ["lrinec", 0, 13], ["mascc", 0, 26], ["isth", 0, 8], ["t4", 0, 8], ["plasmic", 0, 7], ["rts", 0, 12], ["abc", 0, 4], ["nihss", 0, 42], ["ich", 0, 6], ["abcd2", 0, 7], ["four", 0, 16], ["gbs", 0, 23], ["rockall", 0, 11], ["aims65", 0, 5], ["oakland", 0, 35], ["bisap", 0, 5], ["ranson", 0, 11], ["child", 5, 15], ["air", 0, 12], ["ciwa", 0, 67], ["cows", 0, 48], ["bishop", 0, 13], ["puqe", 3, 15], ["esas", 0, 90], ["painad", 0, 10], ["bova", 0, 7], ["edacs", -8, 38], ["grace", 1, 372]]) {
+  for (const [id, min, max] of [["twist", 0, 7], ["stone", 0, 13], ["rotterdam", 1, 6], ["denver", 0, 14], ["siari", 0, 11], ["alt70", 0, 7], ["ots", -15, 100], ["burch", 0, 140], ["timi", 0, 7], ["timist", 0, 14], ["chads", 0, 9], ["hasbled", 0, 9], ["csrs", -3, 11], ["tisdale", 0, 21], ["wellstvp", -2, 9], ["geneva", 0, 22], ["spesi", 0, 6], ["decaf", 0, 6], ["macocha", 0, 12], ["sofa", 0, 24], ["news2", 0, 20], ["mews", 0, 14], ["lrinec", 0, 13], ["mascc", 0, 26], ["isth", 0, 8], ["t4", 0, 8], ["plasmic", 0, 7], ["rts", 0, 12], ["abc", 0, 4], ["nihss", 0, 42], ["ich", 0, 6], ["abcd2", 0, 7], ["four", 0, 16], ["gbs", 0, 23], ["rockall", 0, 11], ["aims65", 0, 5], ["oakland", 0, 35], ["bisap", 0, 5], ["ranson", 0, 11], ["child", 5, 15], ["air", 0, 12], ["ciwa", 0, 67], ["cows", 0, 48], ["bishop", 0, 13], ["puqe", 3, 15], ["esas", 0, 90], ["painad", 0, 10], ["bova", 0, 7], ["edacs", -8, 38], ["grace", 1, 372]]) {
     assert.equal(ext(id, -1), min, id + " mínimo"); assert.equal(ext(id, 1), max, id + " máximo"); }
 });
 test("todas las combinaciones dan un resultado completo", () => {
@@ -159,3 +159,7 @@ test("Paraclínica: el número que muestra la pestaña es el de resultados con t
   n("ecohemo", { dtsvi: 20, itv: 18, resp: "Espontánea", pvc: 8, cesp: 18, cins: 8, e: 80, a: 60, elat: 10, esep: 8 });
 });
 test("antídotos: la herramienta enlazada existe", () => { for (const c of require("../web/farmacologia.js").ANTIDOTOS) if (c.calc) assert.ok(D.CALCS.some(x => x.id === c.calc), c.calc); });
+test("Cairo-Bishop separa laboratorio y clínica", () => {
+  const no = Object.fromEntries(C("cairo").items.map(i => [i.id, 0])), t = x => ev("cairo", { ...no, ...x }).res.titulo;
+  assert.match(t({ i0: 1 }), /No cumple/); assert.match(t({ i0: 1, i1: 1 }), /de laboratorio/); assert.match(t({ i0: 1, i1: 1, i4: 1 }), /clínica/); assert.match(t({ i4: 1, i6: 1 }), /No cumple/);
+});
