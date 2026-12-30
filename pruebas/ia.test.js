@@ -96,3 +96,10 @@ test("IA: rótulos olvidados o cambiados, y un examen que no venía se señala",
   const x = "Perfil hepático: AST: 118, Bilirrubina directa: 1.6"; assert.equal(pulirIA(x), x);
   const c = compararReportes("Perfil hepático: Lipasa: 1240", "Perfil hepático: Amilasa: 1240", "Lipasa 1240"); assert.deepEqual(c.cualis, ["Amilasa: 1240"]); assert.deepEqual(c.faltan, ["Lipasa: 1240"]);
 });
+test("reportador: lo que sigue en proceso no sale y se avisa", () => {
+  const { pulirIA, reporteDe } = require("../web/reportes.js"), t = "> 27/12/2026:\nPCR: 16.4\nGases: Arterial, pH: 7.450, PO2: 72.5\nPerfil hepático: AST: 91, Lipasa: 1130\nHemocultivo 1: En proceso\nUrocultivo: Pendiente", y = "> 27/12/2026:\nPerfil hepático: AST: 91, Lipasa: 1130\nPCR: 16.4\nGases: Arterial, pH: 7.450, PO2: 72.5";
+  const r = reporteDe(t, false); assert.equal(r.texto, y); assert.match(r.avisos.join(), /Hemocultivo 1: sin resultado/); assert.equal(pulirIA(t, r.texto), y);
+  const p = "Hemocultivo 1: Negativo a las 48 horas, en proceso"; assert.equal(pulirIA(p), p); // un resultado parcial se conserva
+  assert.equal(pulirIA("BUN: 14\nCoproscópico: No disponible"), "BUN: 14");
+  const i = "IMAGEN\n> 27/12/2026:\nTomografía de cráneo: Sin lesiones. Valoración por neurocirugía pendiente."; assert.equal(pulirIA(i), i);
+});

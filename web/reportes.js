@@ -313,9 +313,10 @@ const ORDEN = ["hemo", "renal", "tropo", "iono", "gluc", "hepat", "lipid", "tiro
 /* Un estudio sin resultado no se escribe. */
 const R_SIN_DATO = /^\(?(?:sin lectura|sin dato|sin resultado|no disponible|no reportad[oa]|no se reporta|pendiente|en proceso)\)?\W*$/;
 const densidad = v => v.replace(/^1[.,](0\d{0,2})$/, (_, x) => "1" + x.padEnd(3, "0")); // 1.030 → 1030
-const conDato = l => { let x = l.replace(/\s*\((?:no disponible|no reportad[oa])\)/gi, ""); if (!/no disponible|no reportad/i.test(l)) return l;
-  x = x.replace(/\s*Conclusi[oó]n:\s*(?:no disponible|no reportad[oa])?\.?\s*$/i, "");
-  const g = /^(?:Hemograma|Electrolitos|Perfil [^:,]+|Parcial de orina|Sedimento urinario|Coprosc[oó]pico|Tamizaje de drogas de abuso|Gases):\s*/i.exec(x)?.[0] ?? "", xs = x.slice(g.length).split(/,\s+(?=\p{L})/u).filter(y => y.trim() && !/:\s*(?:no disponible|no reportad[oa])?\W*$/i.test(y) && !/^(?:no disponible|no reportad[oa])\W*$/i.test(y));
+const ND = "(?:no disponible|no reportad[oa]|en proceso|pendiente|sin resultado|sin dato)", R_ND = new RegExp(ND, "i"), R_ND_SOLO = new RegExp(`(?::\\s*${ND}?)\\W*$`, "i"), R_ND_PAR = new RegExp(`\\s*\\(${ND}\\)`, "gi"), R_ND_FIN = new RegExp(`\\s*Conclusi[oó]n:\\s*${ND}?\\.?\\s*$`, "i");
+const conDato = (l, avisos) => { if (!R_ND.test(l)) return l; const x = l.replace(R_ND_PAR, "").replace(R_ND_FIN, "");
+  const g = /^(?:Hemograma|Electrolitos|Perfil [^:,]+|Parcial de orina|Sedimento urinario|Coprosc[oó]pico|Tamizaje de drogas de abuso|Gases):\s*/i.exec(x)?.[0] ?? "", todos = x.slice(g.length).split(/,\s+(?=\p{L})/u).filter(y => y.trim()), xs = todos.filter(y => !R_ND_SOLO.test(g && todos.length === 1 && !y.includes(":") ? ":" + y : y));
+  for (const y of todos) if (!xs.includes(y) && avisos?.add) avisos.add(`${y.split(":")[0]}: sin resultado todavía. No lo puse en el reporte.`);
   return !xs.length || /^Gases/i.test(g) && xs.length === 1 && /^(?:arterial|venos[oa])$/i.test(xs[0]) ? null : g + xs.join(", "); };
 function lineasDe(d, avisos) {
   const por = new Map(), out = [], de = g => Object.fromEntries((EXAMENES[g] ?? []).map(([n], i) => [n, i]));
@@ -340,7 +341,7 @@ function lineasDe(d, avisos) {
   }
   out.unshift(...d.hechas); // lo ya reportado va antes que lo adicionado
   const vistas = new Set(), fin = out.map((x, i) => ({ ...x, i })).sort((a, b) => orden.indexOf(a.g) - orden.indexOf(b.g) || a.i - b.i).filter(x => { const largo = x.t.split(", ").length > 2; if (largo && vistas.has(x.t)) { avisos.add("Quité una línea que estaba pegada dos veces, idéntica."); return false; } vistas.add(x.t); return true; });
-  return fin.map(x => conDato(tildar(x.t))).filter(Boolean);
+  return fin.map(x => conDato(tildar(x.t), avisos)).filter(Boolean);
 }
 function hemograma(xs, avisos) {
   const de = n => xs.find(y => y.n === n), r = [], cel = (x, plq, n) => { const c = celulas(x, plq), s = /^\s*([<>])/.exec(x.v)?.[1]; if (c == null) { avisos.add(`${n}: no es claro si ${x.v} está en miles. Quedó como venía.`); return limpio(x.v); }
@@ -369,7 +370,7 @@ function reporteDe(texto, may) {
   const a = analizar(texto), M = may ? mayusculas : x => x, fs = [...a.dias.keys()].sort((x, y) => clave(x).localeCompare(clave(y)));
   if (!fs.some(f => a.dias.get(f).labs.some(x => x.g !== "crudo") || a.dias.get(f).hechas.length || a.dias.get(f).est.length || a.dias.get(f).img.length)) return { texto: M(tildar(frase2(sinVisor(texto).replace(R_REPORTE, " ").trim()))), omitidas: [], dudas: [], avisos: [], n: 0 };
   const lab = [], est = [], img = [];
-  for (const f of fs) { const d = a.dias.get(f), h = f ? [`> ${f}:`] : [], ls = lineasDe(d, a.avisos); if (ls.length) lab.push([...h, ...ls].join("\n")); if (d.est.length) est.push([...h, ...d.est].join("\n")); const im = d.img.map(conDato).filter(Boolean); if (im.length) img.push([...h, ...im].join("\n")); }
+  for (const f of fs) { const d = a.dias.get(f), h = f ? [`> ${f}:`] : [], ls = lineasDe(d, a.avisos); if (ls.length) lab.push([...h, ...ls].join("\n")); if (d.est.length) est.push([...h, ...d.est].join("\n")); const im = d.img.map(x => conDato(x, a.avisos)).filter(Boolean); if (im.length) img.push([...h, ...im].join("\n")); }
   if (a.dias.has("")) a.avisos.add("Hay resultados sin fecha: agrégala arriba, por ejemplo 29/12/2026.");
   return { texto: M(lab.concat(est.length ? ["OTROS ESTUDIOS\n" + est.join("\n")] : [], img.length ? ["IMAGEN\n" + separar(img.join("\n").split("\n")).join("\n")] : []).join("\n\n")), omitidas: a.omitidas, dudas: a.dudas, avisos: [...a.avisos], n: lab.length + est.length + img.length };
 }
