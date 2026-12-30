@@ -186,3 +186,4 @@ nav a[aria-current]{background:color-mix(in srgb,var(--ac) 14%,transparent);colo
 header h1{margin-top:8px}
 #accesos #marca{flex:none;height:44px;background:none;border-radius:8px;box-shadow:none}#accesos img{display:block;flex:none;width:36px;height:36px}
 .enlaces{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:0 0 16px}.enlaces a{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border:1px solid var(--lin);border-radius:var(--r);background:var(--sup);color:var(--ac);font-weight:600;text-decoration:none;overflow-wrap:anywhere}
+.campos label input,.campos label select{height:50px}

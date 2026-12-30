@@ -21,6 +21,7 @@ const contiene = (t, f) => { for (let i = t.indexOf(f); i >= 0; i = t.indexOf(f,
 const ORDEN = PATOLOGIAS.map(([s, n]) => ({ s, n, ls: llano(s), ln: llano(n) }));
 const POR_NOMBRE = [...ORDEN].sort((a, b) => b.n.length - a.n.length);
 function tituloCompleto(t) {
+  t = t.replace("Estado hiperosmolar (estado hiperosmolar hiperglucémico (EHH))", "Estado hiperosmolar (EHH)"); // título que guardó una versión anterior
   const p = llano(t), sola = t.replace(/[^\p{L}]/gu, "").length, hechas = new Set(); let out = "", i = 0;
   const larga = /\p{L}/u.test(t) && t === t.toUpperCase() && sola > 8;
   while (i < t.length) {
@@ -29,7 +30,8 @@ function tituloCompleto(t) {
       if (!hechas.has(nom.s) && !contiene(p, nom.ls)) out += ` (${nom.s})`; hechas.add(nom.s); continue; }
     const sig = ORDEN.find(x => p.startsWith(x.ls, i) && limite(p, x.ls, i) && (t.startsWith(x.s, i) || sola === x.s.length));
     if (sig) { const inicio = !/[\p{L}\d]/u.test(t.slice(0, i));
-      if (hechas.has(sig.s) || contiene(p, sig.ln)) out += t.slice(i, i + sig.s.length);
+      const explicada = i > 1 && t[i - 1] === "(" && t[i + sig.s.length] === ")"; // "Estado hiperosmolar (EHH)" ya está completo
+      if (explicada || hechas.has(sig.s) || contiene(p, sig.ln)) out += t.slice(i, i + sig.s.length);
       else out += `${larga ? sig.n.toUpperCase() : inicio ? sig.n : sig.n[0].toLowerCase() + sig.n.slice(1)} (${sig.s})`;
       hechas.add(sig.s); i += sig.s.length; continue; }
     out += t[i++];

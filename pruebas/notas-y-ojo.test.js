@@ -10,3 +10,8 @@ test("notas del sitio: ids, libretas y espacios válidos", () => {
   assert.equal(o.notas.length, 186); assert.equal(new Set(o.notas.map(n => n.id)).size, 186);
   for (const n of o.notas) { assert.ok(/^[\w-]+$/.test(n.id) && n.t && n.c && [n.lib, ...(n.mas ?? [])].every(l => ls.has(l)), n.id); assert.equal(n.c.split("{").length, n.c.split("}").length, n.id); assert.ok(!/\S+@\S+\.\w|contraseñ/i.test(n.c + (n.pie ?? "")), n.id); }
 });
+test("un título que ya trae la sigla entre paréntesis no se repite", () => {
+  const { tituloCompleto: f } = require("../web/siglas.js"), T = "Estado hiperosmolar (EHH)";
+  assert.equal(f(T), T); assert.equal(f("Estado hiperosmolar (estado hiperosmolar hiperglucémico (EHH))"), T);
+  for (const n of require("../web/notas.json").notas) { const t = f(n.t); assert.equal(f(t), t); assert.ok(!/\([^)]*\(/.test(t), t); }
+});
