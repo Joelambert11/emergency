@@ -75,7 +75,7 @@ const CAP = [["Un punto cada uno", 1, ["IMC mayor de 25", "Cirugía mayor en el 
   ["Dos puntos cada uno", 2, ["Cáncer actual o previo", "En cama por más de 72 horas", "Yeso que inmoviliza la pierna en el último mes", "Acceso venoso central"]],
   ["Tres puntos cada uno", 3, ["TVP o TEP previos", "Familiar con trombosis venosa", "Factor V Leiden", "Mutación 20210A de la protrombina", "Anticoagulante lúpico", "Anticuerpos anticardiolipina", "Homocisteína elevada", "Trombocitopenia inducida por heparina", "Otra trombofilia, congénita o adquirida"]],
   ["Cinco puntos cada uno, en el último mes", 5, ["ACV", "Fractura de cadera, pelvis o pierna", "Trauma múltiple", "Lesión medular aguda con parálisis"]]];
-pon({ id: "caprini", n: "Caprini", sub: "Riesgo de trombosis venosa en cirugía", sis: ["qx", "resp", "cardio"], tags: "tvp tep trombosis tromboembolismo profilaxis tromboprofilaxis enoxaparina heparina cirugia posoperatorio", campos: ["edad"], req: ["edad"],
+pon({ id: "caprini", n: "Caprini", sub: "Riesgo de trombosis venosa en cirugía", sis: ["cardio", "anest"], tags: "tvp tep trombosis tromboembolismo profilaxis tromboprofilaxis enoxaparina heparina cirugia posoperatorio", campos: ["edad"], req: ["edad"],
   items: [{ id: "cx", txt: "Cirugía actual o planeada", ops: [[0, "Ninguna"], [1, "Menor, hasta 45 minutos"], [2, "Mayor, abierta o laparoscópica, de más de 45 minutos; o artroscópica"], [5, "Reemplazo electivo de cadera o rodilla"]] },
     ...CAP.flatMap(([g, n, xs], a) => xs.map((txt, b) => ({ id: `c${a}${b}`, txt, casilla: g, ops: [[0, "No"], [n, "Sí"]] })))],
   calc: ({ p, s }) => { const e = p.edad >= 75 ? 3 : p.edad >= 61 ? 2 : p.edad >= 41 ? 1 : 0, t = e + suma(s), i = t >= 5 ? 3 : t >= 3 ? 2 : t >= 1 ? 1 : 0;
