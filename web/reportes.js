@@ -309,7 +309,7 @@ function celulas(x, plq) {
 const RARAS = { Crt: /mol/, Glicemia: /mol/, BUN: /mol/, Lactato: /mg/, Hb: /mol|g\/l/, "Dímero D": /[uµμ]g\/ml|mg\/l/, Troponina: /ng\/ml|[uµμ]g\/l/, Calcio: /mol/, Magnesio: /mol/ };
 
 /* Orden de los grupos en cada fecha. Lo que no está en la lista de Joe va entre la glicemia y el lactato; los gases, al final. */
-const ORDEN = ["hemo", "renal", "tropo", "iono", "gluc", "hepat", "lipid", "tiro", "hierro", "otros", "liq", "texto", "crudo", "lact", "pcr", "coag", "dimero", "etanol", "drogas", "emb", "uro", "sed", "copro", "gases"];
+const ORDEN_REP = ["hemo", "renal", "tropo", "iono", "gluc", "hepat", "lipid", "tiro", "hierro", "otros", "liq", "texto", "crudo", "lact", "pcr", "coag", "dimero", "etanol", "drogas", "emb", "uro", "sed", "copro", "gases"];
 /* Un estudio sin resultado no se escribe. */
 const R_SIN_DATO = /^\(?(?:sin lectura|sin dato|sin resultado|no disponible|no reportad[oa]|no se reporta|pendiente|en proceso)\)?\W*$/;
 const densidad = v => v.replace(/^1[.,](0\d{0,2})$/, (_, x) => "1" + x.padEnd(3, "0")); // 1.030 → 1030
@@ -324,7 +324,7 @@ function lineasDe(d, avisos) {
   for (const x of d.labs) { const k = ["gases", "liq"].includes(x.g) ? x.g + x.tipo : x.g; if (!por.has(k)) por.set(k, []); const xs = por.get(k);
     if (["otros", "texto", "crudo"].includes(x.g) || !xs.length || xs.at(-1).some(y => y.n === x.n)) xs.push([x]); else xs.at(-1).push(x);
     if (RARAS[x.n]?.test(plano(x.u ?? "").replace(/\s/g, ""))) avisos.add(`${x.n} venía en ${x.u}: el reporte va sin unidad.`); }
-  const orden = ORDEN, sale = (g, t) => { if (t) out.push({ g, t }); };
+  const orden = ORDEN_REP, sale = (g, t) => { if (t) out.push({ g, t }); };
   for (const [k, ins] of por) for (const xs of ins) {
     const g = xs[0].g, o = de(g), v = n => { const x = xs.find(y => y.n === n); return x && limpio(x.v, g === "gases"); }; // en gases, los decimales exactos del laboratorio
     if (g === "hemo") sale(g, hemograma(xs, avisos));
