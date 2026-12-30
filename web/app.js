@@ -92,10 +92,10 @@ MANEJO EN CASA:
 ACOMPAÑANTE: 
 ANTECEDENTES: 
 SIGNOS VITALES: 
-PARACLÍNICOS DE INGRESO:  
+PARACLÍNICOS DE INGRESO: 
 EXAMEN FÍSICO DESTACADO: 
 DIAGNÓSTICO: 
-PLAN:`;
+PLAN: `;
 const norm = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const estrella = id => `<button class="estrella" data-fav="${id}" aria-pressed="${fav.includes(id)}" aria-label="Favorito">${linea("estrella")}</button>`;
 const lista = (cs, ico) => `<div class="lista">${cs.map(c => `<div class="fila${c.destaca ? " destacada" : ""}">${c.destaca || ico ? icono(c.destaca || c[ico]) : ""}<a href="#calc-${c.id}"><b>${c.n}</b><span class="mut">${c.sub}</span></a>${estrella(c.id)}</div>`).join("")}</div>`;
