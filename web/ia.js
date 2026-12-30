@@ -1,4 +1,4 @@
-/* Reportador con foto: la persona tapa y recorta, /api/leer (ia/worker.mjs) la pasa a texto y reportes.js arma el reporte en el teléfono.
+/* Reportador con foto o con texto pegado. El texto pegado lo arma reportes.js en el teléfono, sin enviar nada. Con foto: la persona tapa y recorta, /api/leer (ia/worker.mjs) la pasa a texto y reportes.js arma el reporte en el teléfono.
    Foto y texto viven solo en memoria. */
 function PantallaIA({ $, V, esc, linea, titulo, aviso, pintarReporte, confirmar, ops }) {
   const ERRORES = { pausa: "Van muchas lecturas seguidas. Espera un minuto e intenta de nuevo.", cupo: "Se acabó el cupo gratis de hoy. Vuelve a las 7 p. m., hora de Colombia. Mientras tanto, usa el reportador clásico.",
@@ -46,7 +46,7 @@ function PantallaIA({ $, V, esc, linea, titulo, aviso, pintarReporte, confirmar,
     titulo("Reportador de paraclínicos", false, "tubo");
     V.innerHTML = `<a class="boton ancho" href="#reportador-clasico">${linea("pegar")}&nbsp;Reportador clásico</a>${img ? editor() : botonFoto(fotos.length ? "Agregar otra foto" : "Foto de los paraclínicos")}<p class="error" id="ia-estado" role="alert">${esc(estado)}</p>
     ${fotos.length ? `<details class="ia-fotos" open><summary>${fotos.length > 1 ? `Fotos leídas (${fotos.length})` : "Foto leída"}</summary>${fotos.map((f, i) => `<img src="${f}" alt="Foto leída ${i + 1}">`).join("")}</details>` : ""}
-    <div id="ia-texto"${txt || fotos.length ? "" : " hidden"}><label>Texto leído: corrige aquí lo que no coincida<textarea id="ia-txt" spellcheck="false"></textarea></label>${ops()}<button class="ancho" id="ia-limpiar">${linea("papelera")} Limpiar todo</button></div><div id="rep-res" aria-live="polite"></div>`;
+    <label class="ia-caja">${fotos.length ? "Texto leído: corrige aquí lo que no coincida, o pega más" : "O pega aquí los paraclínicos o la lectura de la imagen"}<textarea id="ia-txt" spellcheck="false"></textarea></label><button class="ancho${img ? "" : " pri"}" id="ia-pegar">${linea("pegar")} Pegar</button>${ops()}<button class="ancho" id="ia-limpiar">${linea("papelera")} Limpiar todo</button><div id="rep-res" aria-live="polite"></div>`;
     $("#ia-txt").value = txt; if (img) { lienzo ??= armar(); pintarFoto(); dedo($("#ia-lienzo")); } pintarReporte();
   }
   const repintar = () => { if (!aqui()) return; const y = scrollY; pintar(); scrollTo(0, y); };
@@ -78,7 +78,8 @@ function PantallaIA({ $, V, esc, linea, titulo, aviso, pintarReporte, confirmar,
     else if (b.id === "ia-comparado") { falta = false; pintarReporte(); aviso("Listo para copiar"); }
     else return false; return true;
   }
-  function escribir(e) { if (e.id !== "ia-txt") return false; txt = e.value; pintarReporte(); return true; }
+  function escribir(e) { if (e.id !== "ia-txt") return false; poner(e.value); return true; }
+  function poner(t) { txt = t; if (!txt.trim()) falta = cortado = false; pintarReporte(); }
   document.addEventListener("change", e => { if (e.target.id === "ia-foto" && e.target.files[0]) abrir(e.target.files[0]); });
-  return { pintar, clic, escribir, limpiar, texto: () => txt, falta: () => falta, cortado: () => cortado, hay: () => !!(txt || fotos.length || img) };
+  return { pintar, clic, poner, escribir, limpiar, texto: () => txt, falta: () => falta, cortado: () => cortado, hay: () => !!(txt || fotos.length || img) };
 }

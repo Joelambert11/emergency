@@ -396,7 +396,7 @@ function reportador() {
 const juntas = xs => { const m = new Map(); xs.forEach(x => m.set(x, (m.get(x) ?? 0) + 1)); return [...m].map(([x, k]) => (k > 1 ? `${x} (${k} veces)` : x)); };
 let dudasAb = false;
 function pintarReporte() {
-  if ($("#r-limpiar")) $("#r-limpiar").hidden = !rep; const conFoto = location.hash === "#reportador", falta = conFoto && Ia.falta(); dudasAb = !!$("#rep-res details.revisa")?.open;
+  const conFoto = location.hash === "#reportador"; $(conFoto ? "#ia-limpiar" : "#r-limpiar").hidden = !(conFoto ? Ia.hay() : rep); const falta = conFoto && Ia.falta(); dudasAb = !!$("#rep-res details.revisa")?.open;
   const r = reporteDe(repVivo(), repMay);
   if (conFoto && Ia.cortado()) r.avisos.unshift("La lectura quedó cortada: faltan resultados del final. Recorta la foto en partes y léelas por separado.");
   const lista = (t, xs) => (xs.length ? `<div class="revisa"><b>${t}</b><ul>${xs.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "");
@@ -406,9 +406,9 @@ function pintarReporte() {
 /* Pega lo copiado; si ya hay texto, lo agrega debajo. El iPhone pide confirmar con su propio aviso "Pegar". */
 async function pegarReporte() {
   let t; try { t = (await navigator.clipboard.readText()).trim(); } catch { return aviso("No se pudo leer lo copiado. Pégalo en la caja"); }
-  const caja = $("#r-txt"); if (!caja) return;
-  if (!t) return aviso("No hay texto copiado"); if (rep.trimEnd().endsWith(t)) return aviso("Ese texto ya está pegado");
-  rep = rep.trim() ? rep.trimEnd() + "\n" + t : t; caja.value = rep; pintarReporte(); aviso("Pegado");
+  const caja = $("#ia-txt") ?? $("#r-txt"); if (!caja) return; const hay = repVivo();
+  if (!t) return aviso("No hay texto copiado"); if (hay.trimEnd().endsWith(t)) return aviso("Ese texto ya está pegado");
+  const todo = hay.trim() ? hay.trimEnd() + "\n" + t : t; caja.value = todo; if (caja.id === "ia-txt") Ia.poner(todo); else { rep = todo; pintarReporte(); } aviso("Pegado");
 }
 /* Ideas y documentos. Las ideas van en localStorage y en el respaldo; los documentos, en IndexedDB, solo en este dispositivo. */
 const MAX_DOC = 50;
@@ -481,7 +481,7 @@ const cuentaHtml = () => { if (!cuentas) return ""; const s = cuentas.sesion();
   : `<p>Entraste como <b>${esc(cuentas.usuario())}</b></p><p class="mut" id="c-estado" role="status">${esc(cuentas.estado() || "Sincronizando…")}</p><div class="acc"><button id="c-sinc">Sincronizar ahora</button><button id="c-salir">Cerrar sesión</button></div>
     <details><summary>Cambiar contraseña</summary><form id="f-clave"><input type="text" autocomplete="username" value="${esc(cuentas.usuario())}" hidden><label>Nueva contraseña, mínimo 8 caracteres<input id="c-nueva" type="password" autocomplete="new-password" minlength="8" required></label><label>Repítela<input id="c-repite" type="password" autocomplete="new-password" minlength="8" required></label><p class="error" role="alert"></p><div class="acc"><button>Cambiar contraseña</button></div></form></details>`); };
 /* Se muestra en Ajustes. El número es el de VERSION en sw.js: cambia los dos en cada publicación. */
-const EDICION = { n: 119, fecha: "30 de diciembre de 2026" };
+const EDICION = { n: 120, fecha: "30 de diciembre de 2026" };
 function ajustes() {
   titulo("Ajustes", true, "controles");
   V.innerHTML = `${cuentaHtml()}<h2>Pantalla</h2><div class="ops">${TEMAS.map(([k, n]) => `<button data-asp="tema" data-v="${k}" aria-pressed="${apar.tema === k}">${n}</button>`).join("")}</div>
@@ -554,7 +554,7 @@ document.addEventListener("click", ev => {
   else if (d.definitivo) { const x = papelera.find(y => y.id === d.definitivo); if (x) confirmar("¿Eliminar para siempre?", `“${x.t || "Sin título"}” no se podrá recuperar.`, "Eliminar", () => { papelera = papelera.filter(y => y.id !== x.id); persistir("papelera", papelera); verPapelera(); aviso("Nota eliminada"); }); }
   else if (b.id === "vaciar") confirmar("¿Vaciar la papelera?", papelera.length > 1 ? `Las ${papelera.length} notas no se podrán recuperar.` : "La nota no se podrá recuperar.", "Vaciar", () => { papelera = []; persistir("papelera", papelera); verPapelera(); aviso("Papelera vacía"); });
   else if (Paginas.clic(b) || Ia.clic(b)); else if (d.rep) copiar(reporteDe(repVivo(), repMay).texto, b);
-  else if (b.id === "r-pegar") pegarReporte();
+  else if (b.id === "r-pegar" || b.id === "ia-pegar") pegarReporte();
   else if (b.id === "r-limpiar") { rep = ""; $("#r-txt").value = ""; pintarReporte(); $("#r-txt").focus({ preventScroll: true }); scrollTo(0, 0); }
   else if (b.id === "subir") { scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
   else if (d.may) { repMay = d.may === "si"; persistir("rep-mayus", repMay); const y = scrollY; pagina(); scrollTo(0, y); }
