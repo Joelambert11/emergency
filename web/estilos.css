@@ -153,6 +153,6 @@ nav a[aria-current]{background:color-mix(in srgb,var(--ac) 14%,transparent);colo
 #crear-lib{background:none;box-shadow:none}:is(.fuentes,.antidoto .fuentes) summary{border-color:var(--lin);font-weight:600;font-size:15px}.credito .lin{color:var(--mut)}
 .sis.enlista a,.sis.enlista a.destacada{padding-inline:0}#ajustes,#ideas{scroll-margin-top:120px}
 #r-pegar{margin:10px 0}
-/* Bombillo: encendido de día, apagado de noche */
-[data-tema=dia] #luz .lin{fill:var(--orof);color:var(--oro)}
+/* Sol de día, luna de noche */
+#luz .lin{fill:var(--orof);color:var(--oro)}[data-tema=dia] .luna,[data-tema=noche] .sol{display:none}
 .acc{justify-content:center}#g-mezcla .mut{flex:1 1 100%;text-align:center}
