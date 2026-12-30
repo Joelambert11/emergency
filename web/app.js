@@ -96,14 +96,14 @@ if (fav.includes("infusion") || anot.infusion) { fav = [...new Set(fav.map(id =>
 const cortes = n => n.replace("Dexmedetomidina", "Dexmede&shy;tomidina").replace("ecocardiografía", "ecocardio&shy;grafía");
 /* Cada pestaña recuerda su propia vista; "vista" es la general de antes y sirve de punto de partida. */
 const pesta = () => location.hash.slice(1) || "inicio", enLista = () => (apar.vistas?.[pesta()] ?? apar.vista) === "b";
-const rejilla = xs => { const b = enLista(); return `<div class="sis${b ? " enlista" : ""}">${xs.map(x => `<a href="#${x.h}" class="${x.d ? "destacada " : ""}${x.d || x.ancha ? "ancha" : ""}">${icono(x.ic)}<b>${cortes(x.n)}</b>${x.k && (b || x.ancha) ? `<span>${x.k}${b ? "" : " herramientas"}</span>` : ""}</a>`).join("")}</div>`; };
+const rejilla = xs => { const b = enLista(); return `<div class="sis${b ? " enlista" : ""}">${xs.map(x => `<a href="#${x.h}" class="${x.d ? "destacada " : ""}${x.d && !x.media || x.ancha ? "ancha" : ""}">${icono(x.ic)}<b>${cortes(x.n)}</b>${x.k && (b || x.ancha) ? `<span>${x.k}${b ? "" : " herramientas"}</span>` : ""}</a>`).join("")}</div>`; };
 const favs = () => fav.map(id => CALCS.find(c => c.id === id)).filter(Boolean);
 /* Títulos: las palabras de enlace van finas para que resalten las importantes. */
 const fino = t => esc(t).replace(/(?<= )(y|e|de|del|la|los|las|en|con|and) /g, "<i>$1</i>&nbsp;");
 const titulo = (t, volver = true, ic = "") => { $("#titulo").innerHTML = (ic && linea(ic) + "&nbsp;") + fino(t); $("#volver").hidden = !volver; };
 
 /* Pie de página: vive fuera de la vista, por eso sale en todas las páginas. */
-$("#pie").innerHTML = `<p class="mut credito">Hecho con ${linea("corazon", "amor")} y mucho ${linea("cafe", "café")} por Joe A. Lambert<br>Residente medicina de urgencias PUJ - HUSI</p>`;
+$("#pie").innerHTML = `<p class="mut credito">Hecho con ${linea("corazon", "amor")} y mucho ${linea("cafe", "café")} por Joe A. Lambert<br>Residente de Medicina de Urgencias, PUJ - HUSI</p>`;
 const icono = id => `<i class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONOS[id] ?? ICONOS.libreta}"/></svg></i>`;
 const EN_PARA = "vent"; // sistema que vive en la pestaña Paraclínica y no en el inicio
 const MARCA = `<span class="marca">${linea("esteto")} Scores <i>and</i> tools</span>`;
@@ -184,7 +184,7 @@ function pintar(c) {
 function pintarGoteo(c, e) {
   const x = ext[c.id], otro = x.de === "ml" ? "dosis" : "ml"; x[otro] = e.res ? String(e.res.valor).replace(".", ",") : ""; $("#x-" + otro).value = x[otro];
   const std = [c.goteo.masa, c.goteo.vol], hoy = [leer(x.masa, 0.01, 1e6), leer(x.vol, 1, 5000)], mia = dilu[c.id], igual = (a, b) => !!b && a[0] === b[0] && a[1] === b[1];
-  $("#g-mezcla").innerHTML = (hoy.every(Boolean) && !igual(hoy, mia ?? std) ? `<button data-mezcla="guardar">Guardar como mi mezcla</button>` : "") + (mia || !igual(hoy, std) ? `<button data-mezcla="estandar">Volver a la estándar</button>` : "") + `<span class="mut">${igual(hoy, mia) ? "Es tu mezcla guardada." : igual(hoy, std) ? "Concentración estándar de ASHP: compárala con la de tu servicio." : ""}</span>`;
+  $("#g-mezcla").innerHTML = (hoy.every(Boolean) && !igual(hoy, mia ?? std) ? `<button data-mezcla="guardar">Guardar como mi mezcla</button>` : "") + (mia || !igual(hoy, std) ? `<button data-mezcla="estandar">Volver a la estándar</button>` : "") + `<span class="mut">${igual(hoy, mia) ? "Es tu mezcla guardada." : igual(hoy, std) ? `${c.goteo.propia ? "Mezcla de los ensayos" : "Concentración estándar de ASHP"}: compárala con la de tu servicio.` : ""}</span>`;
 }
 function mezclar(c, que) {
   const x = ext[c.id]; dilu = { ...dilu }; if (que === "guardar") dilu[c.id] = [leer(x.masa, 0.01, 1e6), leer(x.vol, 1, 5000)]; else { delete dilu[c.id]; [x.masa, x.vol] = mezclaDe(c); $("#x-masa").value = x.masa; $("#x-vol").value = x.vol; }
@@ -448,7 +448,7 @@ function pagina() {
   else if (h === "paro") paro.pintar();
   else if (h === "farmacologia") farmacologia(); else if (/^antidotos(-|$)/.test(h)) antidotos(h.slice(10));
   else if (h === "ajustes") ajustes(); else if (h === "ideas") verIdeas(); else if (h === "reportador") reportador();
-  else if (h === "paraclinica") { titulo("Paraclínica", false, "onda"); V.innerHTML = `<div class="para">${rejilla([...CALCS.filter(x => x.para).sort((a, b) => !!b.destaca - !!a.destaca || porNombre(a.n, b.n)).map(c => ({ h: "calc-" + c.id, ic: c.para, n: c.n, k: c.cuenta, d: c.destaca, ancha: true })), { h: "sis-" + EN_PARA, ic: EN_PARA, n: SISTEMAS.find(x => x[0] === EN_PARA)[1], k: CALCS.filter(x => x.sis.includes(EN_PARA)).length, d: true, ancha: true }])}</div>`; }
+  else if (h === "paraclinica") { titulo("Paraclínica", false, "onda"); V.innerHTML = `<div class="para">${rejilla([...CALCS.filter(x => x.para).sort((a, b) => !!b.destaca - !!a.destaca || porNombre(a.n, b.n)).map(c => ({ h: "calc-" + c.id, ic: c.para, n: c.n, k: c.cuenta, d: c.destaca })), { h: "sis-" + EN_PARA, ic: EN_PARA, n: SISTEMAS.find(x => x[0] === EN_PARA)[1], k: CALCS.filter(x => x.sis.includes(EN_PARA)).length, d: true, media: true }])}</div>`; }
   else if (s) { titulo(s[1], true, s[0]); const cs = CALCS.filter(x => x.sis.includes(s[0])).sort((a, b) => !!b.pri - !!a.pri || porNombre(a.n, b.n)); V.innerHTML = (cs.length ? lista(cs) : `<p>Todavía no hay herramientas en este sistema.</p>`) + grupo("Mis notas", enLibreta(s[0])); }
   else if (h === "favoritos") { titulo("Favoritos", true, "estrella"); V.innerHTML = favs().length ? lista(favs().sort((a, b) => porNombre(a.n, b.n))) : `<p>Toca la estrella ${linea("estrella")} de una herramienta para tenerla aquí.</p>`; }
   else inicio();

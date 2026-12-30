@@ -63,7 +63,7 @@ test("intubación e infusiones", () => {
   assert.equal(ev("g-norepinefrina", {}, {}, { dosis: 0.1, masa: 4, vol: 250 }).res, null); assert.deepEqual(ev("g-vasopresina", {}, {}, { masa: 20, vol: 100 }).falta, ["Dosis o velocidad"]);
   // Todos los goteos: ida y vuelta, y la mezcla de partida es la concentración de ASHP
   const F = require("../web/farmacologia.js"), ASHP = { norepinefrina: 0.016, vasopresina: 0.2, epinefrina: 0.02, fenilefrina: 0.08, dobutamina: 2, dopamina: 1.6, milrinona: 0.2, nitroglicerina: 0.2, nitroprusiato: 0.2, labetalol: 1, nicardipino: 0.1, esmolol: 10, diltiazem: 1, amiodarona: 1.8, propofol: 10, dexmedetomidina: 4, midazolam: 1, fentanilo: 10, ketamina: 2, insulina: 1, insulinaalta: 16, heparina: 100, octreotido: 5 };
-  for (const d of F.GOTEOS) { cerca(d.masa / d.vol, ASHP[d.id], 1e-9); for (const p of d.pasos) { assert.ok(p >= d.min && p <= d.max, d.id); cerca(F.aDosis(d, F.aMl(d, p, 83, d.masa, d.vol), 83, d.masa, d.vol) / p, 1, 1e-9); } }
+  for (const d of F.GOTEOS) { cerca(d.masa / d.vol, d.propia ? 0.2 : ASHP[d.id], 1e-9); for (const p of d.pasos) { assert.ok(p >= d.min && p <= d.max, d.id); cerca(F.aDosis(d, F.aMl(d, p, 83, d.masa, d.vol), 83, d.masa, d.vol) / p, 1, 1e-9); } }
 });
 test("antídotos por peso y con tope", () => {
   const { ANTIDOTOS, GRUPOS_ANT } = require("../web/farmacologia.js"), v = (id, kg, inr) => ANTIDOTOS.find(c => c.id === id).d(kg, inr).map(f => f[1]);
