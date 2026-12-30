@@ -118,9 +118,9 @@ dialog form{margin-top:14px}dialog form .error{margin:8px 0 0}
 :root[data-color=clasico][data-tema=noche]{--ac:#8fcbda;--sac:#0c2229}
 body{font-variant-numeric:tabular-nums}b{font-weight:650}
 /* Encabezado: íconos sueltos, sin círculos */
-header{gap:0;padding-bottom:10px;grid-template-columns:auto minmax(0,1fr) repeat(5,auto)}h1{grid-row:2}#volver,#ajustes,#ideas,#vista-sis,#luz,#plantilla{flex:none;display:grid;place-content:center;padding:0;border:0;border-radius:50%;box-shadow:none}#vista-sis[hidden],#volver[hidden]{display:none}#vista-sis{grid-column:3}#plantilla{grid-column:4;grid-row:1}#ideas{grid-column:5}#luz{grid-column:6}#ajustes{grid-column:7}#plantilla .lin{width:24px;height:24px}
-#volver,#ajustes,#ideas,#vista-sis,#luz,#plantilla{width:44px;min-height:44px;height:44px;background:none;color:var(--mut)}#volver{margin-left:-10px;color:var(--ac)}#ajustes{margin-right:-10px}
-#ajustes[aria-current],#ideas[aria-current]{background:none;color:var(--ac);outline:none}#plantilla[hidden]{display:none}
+header{gap:0;padding-bottom:10px;grid-template-columns:auto minmax(0,1fr) repeat(5,auto)}h1{grid-row:2}#volver,#ajustes,#ideas,#vista-sis,#luz{flex:none;display:grid;place-content:center;padding:0;border:0;border-radius:50%;box-shadow:none}#vista-sis[hidden],#volver[hidden]{display:none}#vista-sis{grid-column:3}#ideas{grid-column:5}#luz{grid-column:6}#ajustes{grid-column:7}
+#volver,#ajustes,#ideas,#vista-sis,#luz{width:44px;min-height:44px;height:44px;background:none;color:var(--mut)}#volver{margin-left:-10px;color:var(--ac)}#ajustes{margin-right:-10px}
+#ajustes[aria-current],#ideas[aria-current]{background:none;color:var(--ac);outline:none}
 h1,.marca{font-weight:700}h1{font-size:clamp(20px,6vw,25px);letter-spacing:-.022em}.marca{font-size:min(27px,6.5vw);letter-spacing:-.028em}:is(h1,h2) i{font-weight:400;opacity:1;color:var(--mut)}h1>.lin,.marca .lin{width:.95em;height:.95em;stroke-width:1.7}
 h2{font-size:17px;font-weight:700;letter-spacing:-.01em;margin:30px 0 12px}.sis+h2{margin-top:28px}
 main>p.mut:first-child{text-align:center;margin-top:-4px}
@@ -159,7 +159,7 @@ nav a[aria-current]{background:color-mix(in srgb,var(--ac) 14%,transparent);colo
 /* ---------- Modo paro: rojo fijo en todos los temas ---------- */
 :root{--paro:#c4162a;--rce:#176a40}
 #accesos{grid-column:2;grid-row:1;display:flex;align-items:center;gap:6px;min-width:0}#accesos button{flex:0 1 79px;display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:38px;height:38px;padding:0;border:0;border-radius:99px;font-size:15px;font-weight:700;white-space:nowrap}#accesos .lin{width:21px;height:21px;flex:none}#paro-b{background:var(--paro);color:#fff}
-.en-paro #accesos,.en-paro nav,.en-paro #subir,.en-paro #ideas,.en-paro #plantilla{display:none}
+.en-paro #accesos,.en-paro nav,.en-paro #subir,.en-paro #ideas{display:none}
 #paro-b.vivo{animation:vivo 1.6s infinite}@keyframes vivo{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--paro) 30%,transparent)}}@media(prefers-reduced-motion:reduce){#paro-b.vivo{animation:none}}
 .en-paro main{padding-top:0;max-width:560px}.en-paro #pie{padding-bottom:calc(28px + env(safe-area-inset-bottom))}.p-h{margin:16px 0 8px}
 .p-rojo{background:var(--paro);border-color:var(--paro);color:#fff;font-weight:700;min-height:54px}.p-verde{background:var(--rce);border-color:var(--rce);color:#fff;font-weight:700;min-height:52px;margin-top:8px}.p-inicio{min-height:72px;font-size:20px;margin:16px 0}.p-sep{margin-top:12px}
@@ -182,6 +182,7 @@ nav a[aria-current]{background:color-mix(in srgb,var(--ac) 14%,transparent);colo
 .boton{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 18px;margin:0;border:1px solid var(--lin);border-radius:var(--r);background:var(--sup);color:var(--tx,inherit);font-size:16px;font-weight:600;cursor:pointer;overflow:hidden}.boton input{position:absolute;inset:0;opacity:0;cursor:pointer;margin:0;height:100%}.boton:focus-within{outline:3px solid var(--ac);outline-offset:2px}
 .formula{border-top:1px solid var(--lin);padding:12px 0}.formula p{margin:0 0 10px}
 /* En el teléfono los íconos de arriba se juntan para que el ícono y RCP quepan en la misma fila */
-@media(max-width:480px){#volver,#ajustes,#ideas,#vista-sis,#luz,#plantilla{width:38px}}
+@media(max-width:480px){#volver,#ajustes,#ideas,#vista-sis,#luz{width:38px}}
 header h1{margin-top:8px}
 #accesos #marca{flex:none;height:44px;background:none;border-radius:8px;box-shadow:none}#accesos img{display:block;flex:none;width:36px;height:36px}
+.enlaces{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:0 0 16px}.enlaces a{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border:1px solid var(--lin);border-radius:var(--r);background:var(--sup);color:var(--ac);font-weight:600;text-decoration:none;overflow-wrap:anywhere}

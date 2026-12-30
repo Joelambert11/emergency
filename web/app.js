@@ -70,21 +70,6 @@ const aviso = t => { $("#aviso").textContent = t; clearTimeout(reloj); reloj = s
 const persistir = (k, v) => { const bien = guardar(k, v); if (!bien) aviso("No se pudo guardar en este dispositivo"); else if (["fav", "notas", "libretas", "anot", "papelera"].includes(k)) cuentas?.hubo(); };
 /* El botón que copió queda destacado hasta que se use el otro o cambie el contenido. */
 const copiar = async (t, b, nota = "") => { try { await navigator.clipboard.writeText(t); aviso("Copiado" + nota); if (b) { b.parentElement.querySelectorAll(".copia").forEach(x => x.setAttribute("aria-pressed", x === b)); } } catch { aviso("No se pudo copiar"); } };
-/* Botón de copiar del encabezado: se copia tal cual. */
-const HISTORIA = `SEXO: 
-EDAD: 
-MOTIVO CONSULTA: 
-TIEMPO: 
-SÍNTOMAS PRINCIPALES: 
-SÍNTOMAS ASOCIADOS: 
-MANEJO EN CASA: 
-ACOMPAÑANTE: 
-ANTECEDENTES: 
-SIGNOS VITALES: 
-PARACLÍNICOS DE INGRESO:  
-EXAMEN FÍSICO DESTACADO: 
-DIAGNÓSTICO: 
-PLAN:`;
 const norm = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const estrella = id => `<button class="estrella" data-fav="${id}" aria-pressed="${fav.includes(id)}" aria-label="Favorito">${linea("estrella")}</button>`;
 const lista = (cs, ico) => `<div class="lista">${cs.map(c => `<div class="fila${c.destaca ? " destacada" : ""}">${c.destaca || ico ? icono(c.destaca || c[ico]) : ""}<a href="#calc-${c.id}"><b>${c.n}</b><span class="mut">${c.sub}</span></a>${estrella(c.id)}</div>`).join("")}</div>`;
@@ -351,12 +336,14 @@ const copiaNota = (n, b, t) => { const k = borr?.id === n.id ? 0 : faltan(n); co
 const guiaSir = n => { if (n.id !== "np-sir") return ""; const c = PROCS.find(x => x.id === "sir"), p = { sexo: pac.sexo }; for (const k of ["peso", "talla"]) p[k] = leer(pac[k], CAMPOS[k][2], CAMPOS[k][3]) ?? undefined; const f = c.calc(p);
   return f.length ? `<p class="mut">Dosis calculadas, solo como guía: ${coma(f.slice(0, RSI.length).map(x => `${x[0].toLowerCase()} ${x[1]}`).join(", "))}. Escribe la que administraste.</p>` : ""; };
 const altoNota = () => { const c = $("#n-c"); c.style.height = "auto"; c.style.height = c.scrollHeight + 2 + "px"; };
+/* Los enlaces del texto de una nota, para poder tocarlos. */
+const enlaces = t => { const l = [...new Set(t.match(/https?:\/\/[^\s)]+/g) ?? [])]; return l.length ? `<div class="enlaces">${l.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">Abrir ${esc(u.replace(/^https?:\/\/(www\.)?/, "").split("/")[0])}</a>`).join("")}</div>` : ""; };
 function nota(n) {
   const ed = borr?.id === n.id, x = ed ? borr : n, huecos = ed ? [] : espacios(n.c), v = valores(n);
   titulo("Nota", true, "libreta");
   V.innerHTML = `<div class="acc pares"><button class="copia" id="n-copiar">Copiar normal</button><button class="copia" id="n-may">Copiar en MAYÚSCULAS</button></div><div class="acc pares">${ed ? `<button class="pri" id="n-guardar">Guardar</button><button id="n-cancelar">Cancelar</button>` : `<button id="n-editar">Habilitar edición</button>`}</div>
   <p class="mut">${ed ? "Edición habilitada: toca Guardar para conservar los cambios." : huecos.length ? "Llena los espacios y copia: el texto de abajo cambia solo. Lo que escribas no se guarda." : "Solo lectura."}</p>${huecos.length ? `<details class="huecos" ${huecos.length <= 8 || Object.keys(lleno[n.id] ?? {}).length ? "open" : ""}><summary>Llenar espacios (${huecos.length})</summary><div class="campos" id="huecos">${huecos.map(h => `<label>${esc(h.n)}${h.ops ? `<select data-hueco="${esc(h.n)}"><option value="">Elegir</option>${h.ops.map(o => `<option>${esc(o)}</option>`).join("")}</select>` : `<input data-hueco="${esc(h.n)}" autocomplete="off">`}</label>`).join("")}</div>${guiaSir(n)}<div class="acc"><button data-vaciar="1">Vaciar espacios</button></div></details>` : ""}<label>Título<input id="n-t"></label><label>Libreta<select id="n-lib">${todasLib().map(l => `<option value="${l.id}">${esc(l.n)}</option>`).join("")}</select></label>
-  ${ed ? `<details class="tambien"><summary>También en otras libretas</summary><div class="chequeos">${todasLib().map(l => `<label class="check"><input type="checkbox" data-mas="${l.id}"${x.mas?.includes(l.id) ? " checked" : ""}>${esc(l.n)}</label>`).join("")}</div></details>` : x.mas?.length ? `<p class="mut">También en: ${x.mas.map(i => esc(todasLib().find(l => l.id === i)?.n ?? "")).filter(Boolean).join(", ")}.</p>` : ""}<label>Texto<textarea id="n-c"></textarea></label>${ed ? `<label>Recordatorio al pie (no se copia)<textarea id="n-pie"></textarea></label>` : x.pie ? `<aside class="recuerda"><b>Recordatorio, no se copia</b><p>${esc(x.pie)}</p></aside>` : ""}${huecos.length ? `<p class="mut">Revisa que describa lo que realmente hiciste.</p>` : ""}${ed ? `<p class="mut">Para dejar un espacio por llenar escribe {Peso}; para elegir entre opciones, {Lado: derecho/izquierdo}.</p><div class="acc">${enMayuscula(x.c) ? `<button id="n-min">Pasar a minúscula</button>` : ""}<button id="n-borrar">Eliminar nota</button></div>` : ""}`;
+  ${ed ? `<details class="tambien"><summary>También en otras libretas</summary><div class="chequeos">${todasLib().map(l => `<label class="check"><input type="checkbox" data-mas="${l.id}"${x.mas?.includes(l.id) ? " checked" : ""}>${esc(l.n)}</label>`).join("")}</div></details>` : x.mas?.length ? `<p class="mut">También en: ${x.mas.map(i => esc(todasLib().find(l => l.id === i)?.n ?? "")).filter(Boolean).join(", ")}.</p>` : ""}<label>Texto<textarea id="n-c"></textarea></label>${ed ? `<label>Recordatorio al pie (no se copia)<textarea id="n-pie"></textarea></label>` : x.pie ? `<aside class="recuerda"><b>Recordatorio, no se copia</b><p>${esc(x.pie)}</p></aside>` : ""}${ed ? "" : enlaces(x.c)}${huecos.length ? `<p class="mut">Revisa que describa lo que realmente hiciste.</p>` : ""}${ed ? `<p class="mut">Para dejar un espacio por llenar escribe {Peso}; para elegir entre opciones, {Lado: derecho/izquierdo}.</p><div class="acc">${enMayuscula(x.c) ? `<button id="n-min">Pasar a minúscula</button>` : ""}<button id="n-borrar">Eliminar nota</button></div>` : ""}`;
   $("#n-t").value = x.t; $("#n-c").value = huecos.length ? llenar(x.c, v) : x.c; V.querySelectorAll("[data-hueco]").forEach(e => { e.value = v[e.dataset.hueco] ?? ""; }); $("#n-lib").value = x.lib;
   if (ed) $("#n-pie").value = x.pie ?? ""; $("#n-t").readOnly = $("#n-c").readOnly = $("#n-lib").disabled = !ed; altoNota();
 }
@@ -476,7 +463,6 @@ function pagina() {
   const vs = $("#vista-sis"); vs.hidden = !V.querySelector(".sis"); vs.innerHTML = linea(enLista() ? "cuadros" : "renglones");
   for (const k of ["ajustes", "ideas"]) $("#" + k).toggleAttribute("aria-current", h === k);
   const act = h === "ajustes" || h === "ideas" ? "" : /^proc/.test(h) ? "procedimientos" : /^(farmacologia|antidotos|oftalmologia)/.test(h) || c?.goteo && antes !== "inicio" && !/^sis-|^favoritos/.test(antes) ? "farmacologia" : h === "reportador" || h === "paraclinica" ? h : h === "sis-" + EN_PARA || c && antes === "sis-" + EN_PARA || c?.para && antes !== "inicio" && !/^sis-|^favoritos/.test(antes) ? "paraclinica" : /^(nota|libreta|papelera)/.test(h) ? "notas" : "inicio";
-  $("#plantilla").hidden = act === "notas";
   if (document.activeElement?.closest("header")) document.activeElement.blur(); // sin círculo sobre el ícono tocado
   document.querySelectorAll("nav a").forEach(a => a.hash === "#" + act ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   scrollTo(0, 0);
@@ -499,7 +485,6 @@ document.addEventListener("click", ev => {
   else if (b.id === "ajustes") { if (location.hash !== "#ajustes") location.hash = "ajustes"; }
   else if (b.id === "luz") { apar = { ...apar, tema: document.documentElement.dataset.tema === "noche" ? "dia" : "noche" }; persistir("aspecto", apar); vestir(); V.querySelectorAll("[data-asp=tema]").forEach(x => x.setAttribute("aria-pressed", x.dataset.v === apar.tema)); }
   else if (b.id === "marca") { if (location.hash === "#inicio") pagina(); else location.hash = "inicio"; }
-  else if (b.id === "plantilla") copiar(HISTORIA);
   else if (b.id === "ideas") { if (location.hash !== "#ideas") location.hash = "ideas"; }
   else if (b.id === "volver" && /^#(ajustes|ideas)$/.test(location.hash)) location.hash = origen || "inicio";
   else if (d.idea || d.doc || /^(idea|doc)-/.test(b.id)) tocarIdeas(b, d);
@@ -536,10 +521,14 @@ document.addEventListener("click", ev => {
 /* Notas del sitio (notas.json): se agregan una sola vez en cada dispositivo. No reemplazan notas que ya existan ni devuelven
    las que se eliminaron; sin conexión, se intenta en la próxima apertura. */
 async function traerNotas() {
-  if (cargar("privadas", 0)) return;
+  const van = cargar("privadas", 0); if (van >= 2) return; // sube este número cuando notas.json traiga cambios nuevos
   let o; try { const r = await fetch("notas.json"); if (!r.ok) return; o = await r.json(); } catch { return; }
+  /* Correcciones a notas ya cargadas: solo cambia esa línea, así que lo que la persona editó se conserva. */
+  const previas = notas; notas = notas.map(n => { const [a, b] = o.cambios?.[n.id] ?? []; return a && n.c.split("\n").includes(a) ? { ...n, c: n.c.split("\n").map(l => l === a ? b : l).join("\n") } : n; });
+  if (JSON.stringify(notas) !== JSON.stringify(previas)) { if (!guardar("notas", notas)) { notas = previas; return; } if (location.hash === "#nota-nn-marfil" && !borr) pagina(); }
+  if (van) { guardar("privadas", 2); return; }
   const nuevas = o.notas.filter(x => ![...notas, ...papelera].some(y => y.id === x.id)); if (nuevas.length && !restaurarCopia(JSON.stringify({ ...o, notas: nuevas }), true)) return;
-  guardar("privadas", 1);
+  guardar("privadas", 2);
 }
 function restaurarCopia(txt, callada) { try { const o = JSON.parse(txt);
       if (!Array.isArray(o.notas) || !o.notas.every(x => /^[\w-]+$/.test(x.id) && typeof x.t === "string" && typeof x.c === "string" && (x.mas === undefined || Array.isArray(x.mas) && x.mas.every(i => typeof i === "string")) && (x.pie === undefined || typeof x.pie === "string"))) throw 0;
