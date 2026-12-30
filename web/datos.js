@@ -159,7 +159,7 @@ const CALCS = [
         filas: RSI.map(d => { const w = d.peso === "ideal" ? ideal : v.p.peso, a = d.min * w, b = d.max * w, c = v.x[d.id];
           const rango = (x, y, k) => x === y ? `${r(x, k)}` : `${r(x, k)} a ${r(y, k)}`;
           return [d.n, rango(a, b, 0) + " mg", `${d.grupo}. ${rango(d.min, d.max, 1)} mg/kg de peso ${d.peso}. ` + (!v.x.ok ? "Confirma las concentraciones para ver mL." : c ? `${rango(a / c, b / c, 1)} mL a ${c} mg/mL.` : "Falta la concentración para ver mL.")]; }),
-        conducta: ["Con hipotensión o índice de choque de 0,9 o más: reanima antes, prefiere etomidato; ketamina como alternativa. Reduce la dosis del inductor.", "No uses succinilcolina con hiperkalemia, quemadura o aplastamiento no reciente, denervación, miopatía o antecedente de hipertermia maligna."] }; },
+        conducta: ["Con hipotensión o índice de choque de 0,9 o más: reanima antes, prefiere etomidato; ketamina como alternativa. Reduce la dosis del inductor.", "El etomidato no tiene registro vigente en Colombia (INVIMA, diciembre de 2026): si no lo hay, ketamina.", "No uses succinilcolina con hiperkalemia, quemadura o aplastamiento no reciente, denervación, miopatía o antecedente de hipertermia maligna."] }; },
     lim: "Dosis habituales de urgencias que debes contrastar con tu fuente. El peso para dosificar en obesidad está en discusión. La concentración cambia según la ampolla: verifícala siempre.",
     refs: [RSI23, ["Ketamina o etomidato. N Engl J Med 2026;394:1608", "https://doi.org/10.1056/NEJMoa2511420"]] },
 

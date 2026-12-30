@@ -564,10 +564,10 @@ document.addEventListener("click", ev => {
 /* Notas del sitio (notas.json): se agregan una sola vez en cada dispositivo. No reemplazan notas que ya existan ni devuelven
    las que se eliminaron; sin conexión, se intenta en la próxima apertura. */
 async function traerNotas() {
-  const van = cargar("privadas", 0); if (van >= 4 || borr) return; // sube este número cuando notas.json traiga cambios nuevos
+  const van = cargar("privadas", 0); if (van >= 5 || borr) return; // sube este número cuando notas.json traiga cambios nuevos
   let o; try { const r = await fetch("notas.json"); if (!r.ok) return; o = await r.json(); } catch { return; }
   /* Correcciones a notas ya cargadas: solo cambia esa línea, así que lo que la persona editó se conserva. */
-  const antesDe = [notas, papelera, libretas]; notas = notas.map(n => { const [a, b] = o.cambios?.[n.id] ?? []; return a && n.c.split("\n").includes(a) ? { ...n, c: n.c.split("\n").map(l => l === a ? b : l).join("\n") } : n; });
+  const antesDe = [notas, papelera, libretas]; notas = notas.map(n => { const pie = o.pies?.[n.id]; let ls = n.c.split("\n"); for (const [a, b] of o.cambios?.[n.id] ?? []) ls = ls.map(l => l === a ? b : l); const c = ls.join("\n"), p = pie && n.pie === pie[0]; return c !== n.c || p ? { ...n, c, ...(p && { pie: pie[1] }) } : n; });
   /* Los egresos pasan de la libreta Egreso a la de su especialidad; se respeta el título o la libreta que la persona haya cambiado. */
   const egr = libretas.find(l => l.id === "nn-egr" || norm(l.n) === "egreso")?.id;
   const mover = n => { const e = o.egresos?.[n.id]; if (!e) return n; const x = { ...n }; if ([e[0], tituloCompleto(e[0])].includes(x.t)) x.t = tituloCompleto(e[1]);
@@ -577,9 +577,9 @@ async function traerNotas() {
   if (JSON.stringify([notas, papelera, libretas]) !== JSON.stringify(antesDe)) {
     if (!["notas", "papelera", "libretas"].every((k, i) => guardar(k, [notas, papelera, libretas][i]))) { [notas, papelera, libretas] = antesDe; return; }
     if (/^#nota-nn-/.test(location.hash) || location.hash === "#notas" && !$("#buscar-nota").value) pagina(); }
-  if (van) { guardar("privadas", 4); return; }
+  if (van) { guardar("privadas", 5); return; }
   const nuevas = o.notas.filter(x => ![...notas, ...papelera].some(y => y.id === x.id)); if (nuevas.length && !restaurarCopia(JSON.stringify({ ...o, notas: nuevas }), true)) return;
-  guardar("privadas", 4);
+  guardar("privadas", 5);
 }
 function restaurarCopia(txt, callada) { try { const o = JSON.parse(txt);
       if (!Array.isArray(o.notas) || !o.notas.every(x => /^[\w-]+$/.test(x.id) && typeof x.t === "string" && typeof x.c === "string" && (x.mas === undefined || Array.isArray(x.mas) && x.mas.every(i => typeof i === "string")) && (x.pie === undefined || typeof x.pie === "string"))) throw 0;
@@ -673,7 +673,7 @@ const releer = () => { fav = cargar("fav", fav); notas = cargar("notas", notas);
 /* Repinta sin quitarle el teclado a quien está escribiendo. */
 function refrescar(claves) {
   const h = location.hash.slice(1), e = document.activeElement, escribe = e && /^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName), y = scrollY;
-  if (h === "ajustes") { const x = $("#c-estado"); if (x) x.textContent = cuentas.estado(); if (!!x !== !!(cuentas.sesion() && !cuentas.sesion().vencida) && !escribe) pagina(); return; }
+  if (h === "ajustes") { if (!cuentas) return; const x = $("#c-estado"); if (x) x.textContent = cuentas.estado(); if (!!x !== !!(cuentas.sesion() && !cuentas.sesion().vencida) && !escribe) pagina(); return; }
   if (!claves.length || h === "reportador") return;
   if (h.startsWith("nota-") ? claves.includes("nota:" + h.slice(5)) : !escribe) { pagina(); scrollTo(0, y); }
 }
