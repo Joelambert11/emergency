@@ -442,7 +442,7 @@ const camposEntrar = v => `<label>Usuario<input id="c-usuario" autocomplete="use
     <p class="error" role="alert"></p>`;
 function entrada() {
   $("#titulo").textContent = "Scores and tools";
-  V.innerHTML = `<form class="entrada" id="f-entrar"><img src="icono-192.png" alt="" width="76" height="76"><h2>${MARCA}</h2>${camposEntrar("")}<button class="pri">Entrar</button><p class="mut">Si no tienes cuenta u olvidaste la contraseña, pídele ayuda a quien administra la app.</p></form>`;
+  V.innerHTML = `<form class="entrada" id="f-entrar"><img src="app-192.png" alt="" width="76" height="76"><h2>${MARCA}</h2>${camposEntrar("")}<button class="pri">Entrar</button><p class="mut">Si no tienes cuenta u olvidaste la contraseña, pídele ayuda a quien administra la app.</p></form>`;
 }
 /* Cuenta: ver cuentas.js. Sin configurar en config.js, esta sección no aparece. */
 const cuentaHtml = () => { if (!cuentas) return ""; const s = cuentas.sesion();
