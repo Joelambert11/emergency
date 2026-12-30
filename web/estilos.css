@@ -158,7 +158,7 @@ nav a[aria-current]{background:color-mix(in srgb,var(--ac) 14%,transparent);colo
 .acc{justify-content:center}#g-mezcla .mut{flex:1 1 100%;text-align:center}
 /* ---------- Modo paro: rojo fijo en todos los temas ---------- */
 :root{--paro:#c4162a;--rce:#176a40}
-#accesos{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:repeat(2,112px);justify-content:center;gap:8px;margin:2px 0 10px}#accesos button{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:40px;height:40px;padding:0 8px;border:0;border-radius:99px;font-size:15px;font-weight:700;white-space:nowrap}#accesos .lin{width:21px;height:21px;flex:none}#home{background:var(--ac);color:var(--sac)}#paro-b{background:var(--paro);color:#fff}
+#accesos{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:repeat(2,79px);justify-content:center;gap:8px;margin:2px 0 10px}#accesos button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:38px;height:38px;padding:0;border:0;border-radius:99px;font-size:15px;font-weight:700;white-space:nowrap}#accesos .lin{width:21px;height:21px;flex:none}#home{background:var(--ac);color:var(--sac)}#paro-b{background:var(--paro);color:#fff}
 .en-paro #accesos,.en-paro nav,.en-paro #subir,.en-paro #ideas,.en-paro #plantilla{display:none}
 #paro-b.vivo{animation:vivo 1.6s infinite}@keyframes vivo{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--paro) 30%,transparent)}}@media(prefers-reduced-motion:reduce){#paro-b.vivo{animation:none}}
 .en-paro main{padding-top:0;max-width:560px}.en-paro #pie{padding-bottom:calc(28px + env(safe-area-inset-bottom))}.p-h{margin:16px 0 8px}
