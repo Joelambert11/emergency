@@ -12,6 +12,8 @@ const error = mal => (mal.length ? `<div class="res error">${mal.map(x => `<p>${
 const poner = () => { for (const k of ["edad", "sexo", "peso", "talla", "creat"]) { const e = $("#p-" + k); if (e) e.value = A.pac[k] ?? ""; } };
 const busca = (id, txt, v) => `<div class="busca"><input id="${id}" type="search" placeholder="${txt}" aria-label="Buscar" autocomplete="off" value="${esc(v)}"><button class="limpiar" data-limpiar>Limpiar</button></div>`;
 const marca = (id, txt, v) => `<label class="check"><input type="checkbox" id="${id}"${v ? " checked" : ""}>${txt}</label>`;
+/* Mismo botón de las calculadoras: borra todo lo del paciente, también foco, alergia y riesgos. */
+const LIMPIAR = `<div class="acc centro"><button data-nuevo="1">Limpiar datos (otro paciente)</button></div>`;
 const NADA = `<p class="mut">Sin resultados.</p>`;
 
 /* ---------- ECG ---------- */
@@ -39,7 +41,7 @@ function ecg(x) {
 const ficha = (n, d, nota, c = "") => `<div class="dosis ${c}"><b>${n}</b><b>${d}</b>${nota ? `<span class="mut">${nota}</span>` : ""}</div>`;
 function dosis() {
   titulo("Dosis por peso", true, "gota");
-  V.innerHTML = `<div class="campos">${campo("peso")}${campo("edad", true)}${campo("talla", true)}${campo("sexo")}${campo("creat", true)}</div>${busca("dosis-q", "Buscar: fentanilo, convulsión, enoxaparina…", fil.dosis)}<div id="dosis-res"></div>${fuentes(Dosis.FUENTES_PESO)}`; poner(); pintarDosis();
+  V.innerHTML = `<div class="campos">${campo("peso")}${campo("edad", true)}${campo("talla", true)}${campo("sexo")}${campo("creat", true)}</div>${LIMPIAR}${busca("dosis-q", "Buscar: fentanilo, convulsión, enoxaparina…", fil.dosis)}<div id="dosis-res"></div>${fuentes(Dosis.FUENTES_PESO)}`; poner(); pintarDosis();
 }
 function pintarDosis() {
   const { p, mal } = paciente(), t = partir(fil.dosis), ab = i => t.length || dos.includes(i);
@@ -48,7 +50,7 @@ function pintarDosis() {
 }
 
 /* ---------- Ajuste renal ---------- */
-const camposRenal = () => `<div class="campos">${campo("edad")}${campo("sexo")}${campo("peso")}${campo("creat")}${campo("talla", true)}<label>O la depuración, si ya la tienes (mL/min)<input id="ren-cl" inputmode="decimal" autocomplete="off" value="${esc(ren.cl)}"></label></div>${marca("ren-hd", "Está en hemodiálisis", ren.hd)}`;
+const camposRenal = () => `<div class="campos">${campo("edad")}${campo("sexo")}${campo("peso")}${campo("creat")}${campo("talla", true)}<label>O la depuración, si ya la tienes (mL/min)<input id="ren-cl" inputmode="decimal" autocomplete="off" value="${esc(ren.cl)}"></label></div>${marca("ren-hd", "Está en hemodiálisis", ren.hd)}${LIMPIAR}`;
 const funcion = () => { const { p, mal } = paciente(), m = leer(ren.cl, 0, 250); if (m === null) mal.push("Depuración: escribe un valor entre 0 y 250 mL/min."); const c = m !== undefined && m !== null ? { cl: m, real: m, dada: true } : Dosis.depurar(p); return { p, mal, c }; };
 const dice = (c, hd) => hd ? "Hemodiálisis intermitente." : c ? `Depuración: <b>${Math.round(c.cl)} mL/min</b>${c.dada ? "" : ` (Cockcroft-Gault${c.ajustado ? `, con peso ajustado por obesidad; con peso real, ${Math.round(c.real)}` : ""})`}.` : "";
 function renal() {
@@ -97,13 +99,14 @@ function pasar() {
 const PAGINAS = { ecg: galeria, dosis, renal, antibioticos }, REPINTA = { dosis: pintarDosis, renal: pintarRenal, antibioticos: pintarFoco }, aqui = () => location.hash.slice(1);
 const pintar = h => { const x = uno(h), f = Object.hasOwn(PAGINAS, h) && PAGINAS[h]; if (x) ecg(x); else if (f) f(); else return false; return true; };
 const volver = h => (h === "ecg" ? (A.antes === "inicio" ? A.antes : "paraclinica") : uno(h) ? (A.antes === "inicio" ? A.antes : "ecg") : Object.hasOwn(REPINTA, h) ? (A.antes === "inicio" || A.antes === "reportador" || uno(A.antes) ? A.antes : "farmacologia") : "");
-/* Resultados para los buscadores del inicio y del Vademécum. */
+/* Resultados para los buscadores: en Scores, solo ECG; en el Vademécum, solo medicamentos. */
 function hallar(t, donde) {
   if (!t.length) return ""; const f = (h, ic, n, s) => `<div class="fila">${icono(ic)}<a href="#${h}"><b>${n}</b><span class="mut">${coma(s)}</span></a></div>`, xs = [];
+  if (donde === "vade") {
   if (va(t, "dosis por peso mg ml", ...Dosis.POR_PESO.flatMap(g => [g.g])) || Dosis.POR_PESO.some(g => g.xs.some(x => va(t, x.n, x.tags, g.g)))) xs.push(f("dosis", "gota", "Dosis por peso", "mg y mL de medicamentos de urgencias"));
   if (va(t, "ajuste renal depuracion creatinina dosis") || Dosis.RENAL.some(m => va(t, m.n, "ajuste renal"))) xs.push(f("renal", "renal", "Ajuste renal", "Dosis según la depuración"));
   if (va(t, "antibioticos por foco alergia penicilina", ...Dosis.FOCOS.flatMap(x => [x.n, ...x.casos.map(y => y[1])]), "celulitis pielonefritis cistitis itu nac peritonitis apendicitis colecistitis")) xs.push(f("antibioticos", "infectologia", "Antibióticos por foco", "Esquema inicial, alergia y ajuste"));
-  if (donde !== "vade") { if (va(t, "ecg electrocardiograma ekg de alto riesgo")) xs.push(f("ecg", "corazon", "ECG de alto riesgo", `${Ecg.LISTA.length} patrones con imagen`)); else for (const x of Ecg.LISTA.filter(x => va(t, x.n, x.sub, x.tags, "ecg electrocardiograma"))) xs.push(f("ecg-" + x.id, "corazon", x.n, "ECG: " + x.sub)); }
+  } else { if (va(t, "ecg electrocardiograma ekg de alto riesgo")) xs.push(f("ecg", "corazon", "ECG de alto riesgo", `${Ecg.LISTA.length} patrones con imagen`)); else for (const x of Ecg.LISTA.filter(x => va(t, x.n, x.sub, x.tags, "ecg electrocardiograma"))) xs.push(f("ecg-" + x.id, "corazon", x.n, "ECG: " + x.sub)); }
   return xs.length ? `<div class="lista para">${xs.join("")}</div>` : "";
 }
 const CAJAS = { "ecg-q": ["ecg", pintarGaleria], "dosis-q": ["dosis", pintarDosis], "ren-q": ["renal", pintarRenal] };

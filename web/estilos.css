@@ -199,3 +199,8 @@ details.revisa{padding-block:4px}details.revisa summary{padding:11px 0;font-weig
 .dosis{padding:12px 0;border-top:1px solid var(--lin)}.dosis>b{display:block;font-weight:600}.dosis>b+b{font-size:19px;font-weight:700;color:var(--ac);font-variant-numeric:tabular-nums}.dosis .mut{display:block;font-size:15px;margin:2px 0 0;overflow-wrap:anywhere}.plegable .dosis span{margin-left:0;font-weight:400}.res>.dosis:first-child{border-top:0}.hoja{padding-block:8px}
 .ajusta{font-style:normal;font-size:12px;font-weight:650;color:var(--medio);border:1px solid currentColor;border-radius:99px;padding:1px 8px;margin-left:4px;white-space:nowrap}
 .check input{flex:none}.trazo.chico button{width:min(100%,300px);margin:auto}.trazo.chico button[aria-pressed=true] img{width:600px}.res>h2:first-child{margin-top:0}
+/* Casillas dibujadas aquí: el iPhone agrandaba la suya con el relleno de las cajas de texto y el marco salía deformado al tocarla. */
+input[type=checkbox][type=checkbox]{-webkit-appearance:none;appearance:none;box-sizing:border-box;flex:none;display:inline-grid;place-content:center;width:24px;height:24px;min-width:0;min-height:0;padding:0;margin:0;border:2px solid var(--bor);border-radius:7px;background:var(--sup);cursor:pointer}
+input[type=checkbox][type=checkbox]::before{content:"";width:14px;height:14px;background:var(--sac);clip-path:polygon(14% 47%,4% 58%,38% 90%,97% 22%,86% 12%,37% 68%);opacity:0}
+input[type=checkbox][type=checkbox]:checked{background:var(--ac);border-color:var(--ac)}input[type=checkbox][type=checkbox]:checked::before{opacity:1}
+input[type=checkbox][type=checkbox]:focus{outline:0}input[type=checkbox][type=checkbox]:focus-visible{outline:3px solid color-mix(in srgb,var(--ac) 40%,transparent);outline-offset:2px}
