@@ -73,9 +73,11 @@ test("IA: la app corrige orden, ortografía, decimales de gases y espacio entre 
   assert.equal(pulirIA("BUN y creatinina: Crt: 1.1\nIMAGEN\n> 30/12/2026:\nRadiografía de tórax: Normal.\n> 30/12/2026:\nEcografía renal: Normal."), "Crt: 1.1\n\nIMAGEN\n> 30/12/2026:\nRadiografía de tórax: Normal.\n\nEcografía renal: Normal.");
   assert.equal(pulirIA("> 30/12/2026:\nUrocultivo: Escherichia coli\nsensible a gentamicina\nBUN: 14"), "> 30/12/2026:\nBUN: 14\nUrocultivo: Escherichia coli\nsensible a gentamicina");
 });
-test("IA: un resultado repetido en otra fecha queda solo en la suya", () => {
+test("IA: un resultado en la fecha equivocada vuelve a la suya", () => {
   const { pulirIA } = require("../web/reportes.js"), r = "> 28/12/2026:\nBUN: 14\n\n> 30/12/2026:\nBUN: 14\nGlicemia: 70";
   assert.equal(pulirIA("> 29/12/2026:\nGlicemia: 70\n\n> 30/12/2026:\nGlicemia: 70", "> 30/12/2026:\nGlicemia: 70"), "> 30/12/2026:\nGlicemia: 70");
   assert.equal(pulirIA(r, r), r); // el mismo valor en dos días de verdad se conserva
-  assert.equal(pulirIA("> 29/12/2026:\nGlicemia: 70", "> 30/12/2026:\nGlicemia: 70"), "> 29/12/2026:\nGlicemia: 70"); // sin la correcta no se quita nada: lo señala el panel
+  assert.equal(pulirIA("> 29/12/2026:\nGlicemia: 70", "> 30/12/2026:\nGlicemia: 70"), "> 30/12/2026:\nGlicemia: 70");
+  assert.equal(pulirIA("> 29/12/2026:\nGlicemia: 71", "> 30/12/2026:\nGlicemia: 70"), "> 29/12/2026:\nGlicemia: 71"); // si no es idéntica no se mueve: lo señala el panel
+  assert.equal(pulirIA("> 29/12/2026:\nBUN: 14\n\n> 30/12/2026:\nGlicemia: 70\nIMAGEN\n> 29/12/2026:\nEcografía renal: Normal.", "> 30/12/2026:\nBUN: 14\nGlicemia: 70\n\nIMAGEN\n> 29/12/2026:\nEcografía renal: Normal."), "> 30/12/2026:\nBUN: 14\nGlicemia: 70\n\nIMAGEN\n> 29/12/2026:\nEcografía renal: Normal.")
 });

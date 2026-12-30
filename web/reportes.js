@@ -448,10 +448,13 @@ const ordenar = ls => { const out = []; let g = [], r = -1; const cierra = () =>
   cierra(); return out; };
 /* pH, PO2, PCO2 y HCO3 por fecha, tal como los reporta el laboratorio. */
 const gasesPorFecha = t => { const m = {}; let f = ""; for (const l of String(t).split("\n")) { const d = R_FECHA.exec(plano(l.trim())); if (d) f = dia(d[1]); if (/^Gases:/.test(l)) for (const [, k, v] of l.matchAll(/(?<![\p{L}\d/])(pH|PO2|PCO2|HCO3): (\d+(?:\.\d+)?)(?![\d.])/gu)) (m[f + k] ??= []).push(v); } return m; };
-/* Una línea que la IA repitió igual en otra fecha: queda solo donde la ponen las reglas. */
-const sinRepetir = (ls, reglas) => { const llave = l => plano(l).replace(/\s+/g, " ").trim(), con = xs => { let f = ""; return xs.map(l => { const d = R_FECHA.exec(llave(l)); if (d) f = dia(d[1]); return { l, f, d: !!d, k: llave(l) }; }); };
-  const r = new Set(con(String(reglas).split(/\n(?=IMAGEN|OTROS ESTUDIOS)/)[0].split("\n")).filter(x => !x.d && x.k).map(x => x.f + x.k)), xs = con(ls), bien = new Set(xs.filter(x => r.has(x.f + x.k)).map(x => x.k)), quedan = xs.filter(x => x.d || !x.k || !bien.has(x.k) || r.has(x.f + x.k));
-  return quedan.length === xs.length ? ls : quedan.filter(x => !x.d || quedan.some(y => !y.d && y.k && y.f === x.f)).map(x => x.l).join("\n").replace(/^\n+/, "").replace(/\n{3,}/g, "\n\n").split("\n"); };
+/* La IA a veces pone un resultado en la fecha de la imagen. Si la línea es idéntica a la de las reglas y allí tiene una sola fecha (la que la precede en el texto), vuelve a esa. Lo demás no se mueve. */
+const fechar = (ls, reglas) => { const llave = l => plano(l).replace(/\s+/g, " ").trim(), con = xs => { let f = ""; return xs.flatMap(l => { const k = llave(l), d = R_FECHA.exec(k); if (d) { f = dia(d[1]); return []; } return k ? [{ l, f, k }] : []; }); };
+  const de = new Map(); for (const x of con(String(reglas).split(/\n(?=IMAGEN|OTROS ESTUDIOS)|^(?=IMAGEN|OTROS ESTUDIOS)/)[0].split("\n"))) de.set(x.k, (de.get(x.k) ?? new Set()).add(x.f));
+  const xs = con(ls); let hubo = false, g = new Map(), vistos = new Set();
+  for (const x of xs) { const s = de.get(x.k), f = s && !s.has(x.f) && s.size === 1 ? [...s][0] : x.f; if (f !== x.f) hubo = true; if (s && vistos.has(f + x.k)) continue; vistos.add(f + x.k); if (!g.has(f)) g.set(f, []); g.get(f).push(x.l); }
+  if (!hubo) return ls;
+  return [...g].sort(([x], [y]) => clave(x).localeCompare(clave(y))).flatMap(([f, l], i) => [...(i ? [""] : []), ...(f ? [`> ${f}:`] : []), ...ordenar(l)]); };
 const pulirIA = (t, reglas = "") => {
   const ls = tildar(String(t).trim()).split("\n").map(l => l.trimEnd()), i = ls.findIndex(l => /^\s*imagen(?:es)?\s*:?\s*$/i.test(l)), lab = i < 0 ? ls : ls.slice(0, i), gas = gasesPorFecha(reglas); let f = "";
   let a = ordenar(lab.map(l => l.replace(/^Hemograma:.*/, h => h.replace(/\b(Hb|VCM|HCM|HTO|PLQ|[NLME]): /g, "$1 ")).replace(/^coagulaci[oó]n:\s*(?=TP|INR|TPT)/i, "").replace(/^BUN y creatinina:\s*(?=BUN|Crt)/i, "").replace(/^(Etanol:)\s*<\s*/i, "$1 Menor a "))).map(l => {
@@ -459,7 +462,7 @@ const pulirIA = (t, reglas = "") => {
     return !/^Gases:/.test(l) ? l : l.replace(/(?<![\p{L}\d/])(pH|PO2|PCO2|HCO3): (\d+(?:\.\d+)?)(?![\d.])/gu, (todo, k, v) => { const xs = new Set((gas[f + k] ?? []).filter(x => Number(x) === Number(v))); return xs.size === 1 ? `${k}: ${[...xs][0]}` : todo; }); });
   const b = i < 0 ? [] : ls.slice(i + 1).filter(l => l.trim()).map(l => l.replace(/((?:^|[^\s.\d][.:])\s*)(?<=^|\s)(\p{Ll})/gu, (_, x, y) => x + y.toUpperCase()));
   let u = ""; const c = b.filter(l => { const d = R_FECHA.exec(plano(l.trim())); if (!d) return true; const igual = dia(d[1]) === u; u = dia(d[1]); return !igual; }); // la misma fecha no se repite
-  a = sinRepetir(a, reglas); while (a.length && !a.at(-1).trim()) a.pop();
+  a = fechar(a, reglas); while (a.length && !a.at(-1).trim()) a.pop();
   return [...a, ...(i < 0 ? [] : [...(a.length ? [""] : []), "IMAGEN", ...separar(c)])].join("\n"); };
 /* Compara el reporte de la IA con el de las reglas y con el texto de origen. Devuelve lo que la persona debe mirar. */
 function compararReportes(reglas, ia, fuente) {
