@@ -30,6 +30,9 @@ test("antibióticos: todo esquema completo y sin betalactámicos si hay alergia 
       if (al === "grave") assert.doesNotMatch(m.n, /cilina|Cef|penem|tazobactam/, `${F.id} ${c}: ${m.n}`); if (al === "pen") assert.doesNotMatch(m.n, /cilina|Cefalexina/, `${F.id} ${c}: ${m.n}`); }
     if (samr && c !== "amb" && c !== "cistitis" && c !== "enc" && c !== "pus" && !(al !== "no" && c === "celulitis") && !(F.id === "orina" && al === "grave")) assert.ok(meds.some(m => /Vancomicina|Linezolid/.test(m.n)) || F.id === "orina" || F.id === "abdomen", `${F.id} ${c} ${al}`); }
 });
+test("sepsis sin foco: piperacilina tazobactam es opción salvo con alergia", () => {
+  const F = Dosis.FOCOS.find(x => x.id === "sepsis"); for (const [c] of F.casos) for (const [al] of Dosis.ALERGIAS) for (const pseudo of [false, true]) assert.equal(F.esquema(c, { alergia: al, pseudo }).q.some(q => q[1].some(m => m.id === "piptazo")), al === "no");
+});
 test("del reportador a los scores", () => {
   const T = "28/12/2026\nBILIRRUBINA TOTAL 2.4 mg/dL\n29/12/2026\nCREATININA 1.2 mg/dL\nSODIO 138\nCLORO 102\nPLAQUETAS 88 10^3/uL\nINR 1.9\nGASES ARTERIALES\nPH 7.30\nPCO2 32 mmHg\nPO2 60 mmHg\nHCO3 16 mmol/L\nFIO2 40 %\nUROANALISIS\nPH 6.0\nGLUCOSA NEGATIVO", o = R.paraScores(T);
   assert.deepEqual([o.pac.creat, o.pac.na, o.pac.ph, o.pac.po2, o.pac.fio2], ["1,2", "138", "7,3", "60", "40"]); assert.deepEqual(o.sel.sofa, { i1: 2, i2: 2, i0: 2 }); assert.equal(o.sel.child.i0, 1); assert.equal(o.ext.meld.inr, "1,9");

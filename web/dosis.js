@@ -191,8 +191,9 @@ const FOCOS = [
   { id: "sepsis", n: "Sepsis sin foco claro", ic: "sepsis", casos: [["sep", "Sepsis"], ["choque", "Choque séptico"]], refs: [F.ssc, F.vanco, F.alergia], esquema: (c, o) => {
     const q = [], ch = c === "choque";
     if (o.alergia === "grave") q.push(["Sin betalactámicos comunes", [AZT, VANCO, ...(o.pseudo ? [M("amikacina", "15 a 20 mg/kg IV")] : [])], NOLE]);
-    else if (o.pseudo) q.push(["Con riesgo de resistencia", mas(o, [ch ? MERO : FEP]), ch ? "Sin BLEE previa sirve cefepime 2 g o piperacilina tazobactam 4.5 g." : "Meropenem 1 g cada 8 h si tuvo BLEE."]);
+    else if (o.pseudo) q.push(["Con riesgo de resistencia", mas(o, [ch ? MERO : FEP]), ch ? "Sin BLEE previa sirve cefepime 2 g cada 8 h." : "Meropenem 1 g cada 8 h si tuvo BLEE."]);
     else q.push(["Con bajo riesgo de resistencia", mas(o, [ch ? FEP : CTX]), "La guía no nombra un antibiótico: esta es una propuesta según sus reglas."]);
+    if (o.alergia === "no") q.push([`O en vez de ${(o.pseudo ? (ch ? MERO : FEP) : ch ? FEP : CTX).n.toLowerCase()}`, [PTZ], `Útil si el foco puede ser abdominal o necrosante: ya cubre anaerobios, no agregues metronidazol.${o.pseudo ? " No la uses si tuvo BLEE." : ""}${o.samr ? " Sigue con vancomicina." : ""}`]);
     q.push(["Si puede ser abdominal, ginecológico, necrosante o de cabeza y cuello", [METRO], "Agrégalo para anaerobios, salvo que ya lleve piperacilina tazobactam o meropenem."]);
     return { q, notas: [ch ? "Choque: antibiótico en la primera hora." : "Sepsis probable: en la primera hora. Solo posible y sin choque: investiga rápido y decide antes de 3 horas.", "La guía de 2026 sugiere no cubrir anaerobios, multirresistentes ni hongos si no hay factores de riesgo.", "Da la primera dosis en bolo y sigue el betalactámico en infusión prolongada.", "Hemocultivos antes, sin atrasar. Busca y controla el foco."] }; } },
 ];
