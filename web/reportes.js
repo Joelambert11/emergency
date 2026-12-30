@@ -14,7 +14,7 @@ const EXAMENES = {
   dimero: [["Dímero D", ["dimero-d", "dimero d"]]],
   etanol: [["Etanol", ["alcohol etilico", "etanol", "alcoholemia"]]],
   drogas: [],
-  emb: [["Prueba de embarazo", ["prueba de embarazo en suero", "prueba de embarazo en orina", "prueba de embarazo", "gravindex"]], ["BHCG", ["gonadotropina corionica", "beta hcg", "b-hcg", "bhcg", "hcg"]]],
+  emb: [["Prueba de embarazo", ["prueba de embarazo en suero", "prueba de embarazo en orina", "prueba de embarazo", "p embarazo. eia", "p. embarazo. eia", "p. embarazo eia", "p embarazo eia", "p. embarazo", "p embarazo", "test de embarazo", "embarazo eia", "gravindex"]], ["BHCG", ["gonadotropina corionica", "beta hcg", "b-hcg", "bhcg", "hcg"]]],
   uro: [["Aspecto", ["aspecto"]], ["Color", ["color"]], ["Densidad", ["densidad"]], ["Esterasa leucocitaria", ["esterasa leucocitaria"]], ["Nitritos", ["nitritos"]], ["Glucosa", ["glucosa en orina"]], ["Cuerpos cetónicos", ["cuerpos cetonicos", "cetonas"]], ["Urobilinógeno", ["urobilinogeno"]], ["Ácido ascórbico", ["acido ascorbico"]]],
   sed: [["Hematíes", ["hematies"]], ["Células escamosas", ["celulas escamosas"]], ["Células epiteliales", ["celulas epiteliales"]], ["Bacterias", ["bacterias"]], ["Moco", ["moco"]], ["Cilindros", ["cilindros"]], ["Cristales", ["cristales"]], ["Uratos amorfos", ["uratos amorfos"]]],
   copro: [],
@@ -298,7 +298,7 @@ function lineasDe(d, avisos) {
     else {
       const ORO = ["Aspecto", "Color", "Densidad", "pH", "Proteínas", "Leucocitos", "Esterasa leucocitaria", "Nitritos", "Glucosa", "Cuerpos cetónicos", "Urobilinógeno", "Bilirrubina", "Sangre", "Ácido ascórbico"], SED = ["Hematíes", "Leucocitos", "Células escamosas", "Bacterias"], COP = ["color", "consistencia", "ph", "sangre oculta", "flora bacteriana", "leucocitos", "hematies", "levaduras", "parasitos intestinales"];
       const pos = n => { const i = g === "uro" ? ORO.indexOf(n) : g === "sed" ? SED.indexOf(n) : g === "copro" ? COP.indexOf(plano(n)) : o[n] ?? -1; return i < 0 ? 99 : i; };
-      const val = x => { let y = limpio(x.v); if (x.n === "Etanol") y = y.replace(/^<\s*/, "Menor a "); if (x.n === "Prueba de embarazo") y = y.replace(/^(Negativ|Positiv)o$/, "$1a"); return y; };
+      const val = x => { let y = limpio(x.v); if (x.n === "Etanol") y = y.replace(/^<\s*/, "Menor a "); if (x.n === "Prueba de embarazo") y = y.replace(/^(Negativ|Positiv|Indeterminad)o$/, "$1a"); return y; };
       const pre = { iono: "Ionograma: ", drogas: "Tamizaje de drogas de abuso: ", uro: "Parcial de orina: ", sed: "Sedimento urinario: ", copro: "Coproscópico: ", hepat: "Perfil hepático: ", lipid: "Perfil lipídico: ", tiro: "Perfil tiroideo: ", hierro: "Perfil de hierro: ", liq: xs[0].tipo + ": " }[g] ?? "";
       sale(g, pre + (g === "drogas" ? xs : [...xs].sort((a, b) => pos(a.n) - pos(b.n))).map(x => `${x.n}: ${g === "texto" ? x.v : val(x)}`).join(", "));
     }

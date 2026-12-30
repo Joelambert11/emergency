@@ -214,3 +214,7 @@ test("reportador: nombres repetidos y encabezados se omiten; los comentarios de 
   const o = reporteDe("29/12/2026\n" + h("SODIO 138 mmol/L") + h("BUN 18 mg/dL") + "DOCTOR: NOMBRE FICTICIO | Medicina de Urgencias\nReg. Médico: 1234567", false);
   assert.deepEqual([...new Set(o.dudas)], ["MUESTRA HEMOLIZADA"]); assert.equal(o.texto, "> 29/12/2026:\nBUN: 18\nIonograma: Sodio: 138");
 });
+test("reportador: P embarazo EIA sale como Prueba de embarazo, en femenino", () => {
+  const { reporteDe } = require("../web/reportes.js"), f = t => reporteDe("29/12/2026\n" + t, false).texto.split("\n")[1];
+  assert.equal(f("P EMBARAZO. EIA\tNEGATIVO"), "Prueba de embarazo: Negativa"); assert.equal(f("P embarazo. EIA: Positivo"), "Prueba de embarazo: Positiva"); assert.equal(f("P EMBARAZO. EIA INDETERMINADO"), "Prueba de embarazo: Indeterminada");
+});
