@@ -64,6 +64,10 @@ Tomografía axial computada de cráneo simple: [hallazgos en un solo párrafo]. 
 17. Si la conclusión viene vacía, omítela y reporta solo los hallazgos. Nunca la inventes.
 18. Si hay varias imágenes, usa un solo encabezado IMAGEN con cada fecha y estudio debajo, en orden cronológico, y una línea en blanco entre una imagen y la siguiente.
 
+ERRORES FRECUENTES (evítalos)
+(1) NO recalcules absolutos: copia los del laboratorio.
+(2) NO incluyas estudios sin resultado ("en proceso", "pendiente", "no disponible"): omite la línea. Un resultado parcial sí se conserva.
+
 VERIFICACIÓN FINAL (hazla antes de responder, sin escribirla)
 - ¿Cada porcentaje y absoluto coincide con el informe, sin recalcular?
 - ¿Reporté todas las drogas recibidas si había tamizaje, sin inventar ninguna?
