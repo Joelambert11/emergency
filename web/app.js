@@ -522,14 +522,22 @@ document.addEventListener("click", ev => {
 /* Notas del sitio (notas.json): se agregan una sola vez en cada dispositivo. No reemplazan notas que ya existan ni devuelven
    las que se eliminaron; sin conexión, se intenta en la próxima apertura. */
 async function traerNotas() {
-  const van = cargar("privadas", 0); if (van >= 2) return; // sube este número cuando notas.json traiga cambios nuevos
+  const van = cargar("privadas", 0); if (van >= 3 || borr) return; // sube este número cuando notas.json traiga cambios nuevos
   let o; try { const r = await fetch("notas.json"); if (!r.ok) return; o = await r.json(); } catch { return; }
   /* Correcciones a notas ya cargadas: solo cambia esa línea, así que lo que la persona editó se conserva. */
-  const previas = notas; notas = notas.map(n => { const [a, b] = o.cambios?.[n.id] ?? []; return a && n.c.split("\n").includes(a) ? { ...n, c: n.c.split("\n").map(l => l === a ? b : l).join("\n") } : n; });
-  if (JSON.stringify(notas) !== JSON.stringify(previas)) { if (!guardar("notas", notas)) { notas = previas; return; } if (location.hash === "#nota-nn-marfil" && !borr) pagina(); }
-  if (van) { guardar("privadas", 2); return; }
+  const antesDe = [notas, papelera, libretas]; notas = notas.map(n => { const [a, b] = o.cambios?.[n.id] ?? []; return a && n.c.split("\n").includes(a) ? { ...n, c: n.c.split("\n").map(l => l === a ? b : l).join("\n") } : n; });
+  /* Los egresos pasan de la libreta Egreso a la de su especialidad; se respeta el título o la libreta que la persona haya cambiado. */
+  const egr = libretas.find(l => l.id === "nn-egr" || norm(l.n) === "egreso")?.id;
+  const mover = n => { const e = o.egresos?.[n.id]; if (!e) return n; const x = { ...n }; if ([e[0], tituloCompleto(e[0])].includes(x.t)) x.t = tituloCompleto(e[1]);
+    if (egr && x.lib === egr) { const m = (x.mas ?? []).filter(i => i !== egr && todasLib().some(l => l.id === i)); x.lib = m[0] ?? e[2]; delete x.mas; if (m.length > 1) x.mas = m.slice(1); if (!todasLib().some(l => l.id === x.lib)) return { ...n, t: x.t }; }
+    return x; };
+  if (van) { notas = notas.map(mover); papelera = papelera.map(mover); if (![...notas, ...papelera].some(n => n.lib === "nn-egr" || n.mas?.includes("nn-egr"))) libretas = libretas.filter(l => l.id !== "nn-egr"); }
+  if (JSON.stringify([notas, papelera, libretas]) !== JSON.stringify(antesDe)) {
+    if (!["notas", "papelera", "libretas"].every((k, i) => guardar(k, [notas, papelera, libretas][i]))) { [notas, papelera, libretas] = antesDe; return; }
+    if (/^#nota-nn-/.test(location.hash) || location.hash === "#notas" && !$("#buscar-nota").value) pagina(); }
+  if (van) { guardar("privadas", 3); return; }
   const nuevas = o.notas.filter(x => ![...notas, ...papelera].some(y => y.id === x.id)); if (nuevas.length && !restaurarCopia(JSON.stringify({ ...o, notas: nuevas }), true)) return;
-  guardar("privadas", 2);
+  guardar("privadas", 3);
 }
 function restaurarCopia(txt, callada) { try { const o = JSON.parse(txt);
       if (!Array.isArray(o.notas) || !o.notas.every(x => /^[\w-]+$/.test(x.id) && typeof x.t === "string" && typeof x.c === "string" && (x.mas === undefined || Array.isArray(x.mas) && x.mas.every(i => typeof i === "string")) && (x.pie === undefined || typeof x.pie === "string"))) throw 0;
