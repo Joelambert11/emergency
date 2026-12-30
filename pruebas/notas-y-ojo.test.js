@@ -6,7 +6,7 @@ test("vademécum de oftalmología: fórmulas completas y sin datos raros", () =>
   assert.match(O.formulas(O.LISTA[0])[0][1], /#6 frascos\. Aplicar 1 gota cada 6 horas en ambos ojos\. Tratamiento por 6 meses\./);
 });
 test("notas del sitio: ids, libretas y espacios válidos", () => {
-  const o = require("../web/notas.json"), ls = new Set([...o.libretas.map(l => l.id), "procs", ...D.SISTEMAS.map(s => s[0]).filter(s => !["palia", "vent", "via"].includes(s))]);
+  const o = require("../web/notas.json"), ls = new Set([...o.libretas.map(l => l.id), "procs", ...D.SISTEMAS.map(s => s[0]).filter(s => !["anest", "palia", "vent", "via"].includes(s))]);
   assert.equal(o.notas.length, 186); assert.equal(new Set(o.notas.map(n => n.id)).size, 186);
   for (const n of o.notas) { assert.ok(/^[\w-]+$/.test(n.id) && n.t && n.c && [n.lib, ...(n.mas ?? [])].every(l => ls.has(l)), n.id); assert.equal(n.c.split("{").length, n.c.split("}").length, n.id); assert.ok(!/\S+@\S+\.\w|contraseñ/i.test(n.c + (n.pie ?? "")), n.id); }
 });

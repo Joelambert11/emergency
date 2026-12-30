@@ -266,7 +266,7 @@ function algoritmo(c) {
 }
 /* Toda nota va en una libreta (lib). Los sistemas son libretas fijas; las demás las crea la persona. */
 const porNombre = (a, b) => a.localeCompare(b, "es", { numeric: true });
-const SIN_LIBRETA = ["palia", "vent", "via"]; // sistemas de Scores que no son libreta en Notas
+const SIN_LIBRETA = ["anest", "palia", "vent", "via"]; // sistemas de Scores que no son libreta en Notas
 const FIJAS = [{ id: "procs", n: "Notas de procedimientos", fija: true, destaca: true }, ...SISTEMAS.filter(([id]) => !SIN_LIBRETA.includes(id)).map(([id, n]) => ({ id, n, fija: true }))]; // "destaca" va arriba en Notas
 const letras = t => t.replace(/^[^\p{L}\d]+/u, "") || t; // un emoji o símbolo inicial no altera el orden alfabético
 const todasLib = () => [...FIJAS, ...libretas].sort((a, b) => porNombre(letras(a.n), letras(b.n)));
@@ -277,7 +277,7 @@ function unificar() {
   notas = notas.map(({ sis, ...n }) => { if (n.id === "sutura" && sis === undefined && !n.lib) sis = "procs";
     const lib = igual.get(n.lib) ?? n.lib, hay = id => todasLib().some(l => l.id === id); if (n.mas) { n.mas = [...new Set(n.mas.map(i => igual.get(i) ?? i))].filter(i => hay(i) && i !== lib); if (!n.mas.length) delete n.mas; } return { ...n, lib: hay(lib) ? lib : hay(sis) ? sis : "general", ...(n.c === mayusculas(PLANTILLAS[0].c) && { c: PLANTILLAS[0].c }) }; });
   if (notas.some(n => n.lib === "general") && !libretas.some(l => l.id === "general")) { // notas que no tenían libreta
-    const g = libretas.find(l => norm(l.n) === "general"); if (g) notas = notas.map(n => n.lib === "general" ? { ...n, lib: g.id } : n); else libretas = [...libretas, { id: "general", n: "General" }]; }
+    const g = libretas.find(l => l.id === "nn-gen" || norm(l.n) === "general"); if (g) notas = notas.map(n => n.lib === "general" ? { ...n, lib: g.id } : n); else libretas = [...libretas, { id: "general", n: "General" }]; }
   notas = notas.map(n => ({ ...n, t: tituloCompleto(n.t) }));
 }
 /* Una sola vez en cada dispositivo: agrega las notas de procedimientos y la idea para el futuro a lo que ya había. */
