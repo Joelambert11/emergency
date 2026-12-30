@@ -83,6 +83,29 @@ const NUEVAS = GOTEOS.map(d => ({ id: "g-" + d.id, n: d.n, sub: `Goteo en ${d.u}
   calc: calcGoteo(d), lim: d.l + (d.propia ? "" : " La mezcla de partida es una concentración estándar de ASHP: cámbiala si tu servicio usa otra."), refs: [...(d.propia ? [] : [ASHP]), FDA(d.f), ...(d.p ? [PADIS] : []), ...(d.x ? [d.x] : []), ...(d.y ? [d.y] : [])] }));
 D.CALCS.push(...NUEVAS);
 
+/* Furosemida: dosis, prueba de estrés e índice de respuesta (FRI). "med" la deja solo en el Vademécum, en ese grupo. */
+const DIU = "Diuréticos", SI_NO = ["No", "Sí"], op = (id, n, u, min, max) => ({ id, n, u, min, max, opc: true });
+const furosemida = ({ p, x }) => {
+  const kg = p.peso, { lra, previa, dada, diur } = x, F = [], mg = f => (kg ? `${r(kg * f, 0)} mg` : `${f} mg/kg`), ml = f => (kg ? `${r(kg * f / 10)} mL de 10 mg/mL. ` : ""), fri = dada && diur !== undefined ? diur / dada : undefined, c = [];
+  if (fri !== undefined) F.push(["Respuesta en 2 horas"], ["FRI", `${r(fri)} mL/mg`, `${diur} mL / ${dada} mg. Buena respuesta: más de 4`, fri <= 4], ["Diuresis en 2 horas", `${diur} mL`, "Buena respuesta: más de 200", diur <= 200]);
+  F.push(["Dosis habitual, IV"], ["Edema", "20 a 40 mg", "2 a 4 mL de 10 mg/mL, en 1 a 2 minutos. Repite o sube 20 mg, no antes de 2 horas"], ["Edema agudo de pulmón", "40 mg", "4 mL en 1 a 2 minutos. Si no responde en 1 hora, 80 mg"], ["Si ya la toma en casa", "Igual o más", "Dosis IV igual o mayor que la oral de todo el día, en falla cardíaca"], ["Dosis altas o infusión", "Hasta 4 mg/min", "Más rápido aumenta el riesgo de sordera"]);
+  F.push(["Prueba de estrés: una dosis IV"]); const fila = (a, b) => F.push([`${a ? "Con" : "Sin"} lesión renal aguda, ${b ? "con" : "sin"} furosemida en 7 días`, mg(a ? (b ? 1.5 : 1) : b ? 0.5 : 0.25), `${ml(a ? (b ? 1.5 : 1) : b ? 0.5 : 0.25)}${kg ? `${a ? (b ? 1.5 : 1) : b ? 0.5 : 0.25} mg/kg. ` : ""}${a ? "" : "Dosis baja propuesta en 2026, sin validar"}`]);
+  for (const a of [true, false]) if (!lra || (lra === "Sí") === a) for (const b of [false, true]) if (!previa || (previa === "Sí") === b) fila(a, b);
+  if (fri !== undefined) {
+    const v = diur > 200, i = fri > 4; if (v !== i) c.push(`Los dos criterios no coinciden: cumple ${v ? "la diuresis de más de 200 mL, pero no el FRI" : "el FRI, pero no los 200 mL"}. El artículo acepta cualquiera de los dos.`);
+    c.push(v || i ? "Responde al diurético. Eso no dice que tolere perder líquido: antes de seguir revisa perfusión, vasopresor estable, elevación pasiva de piernas negativa y signos de congestión." : "Una respuesta baja no prohíbe retirar líquido ni indica dar más. Revisa la causa, la perfusión y la función renal; valora sumar otro diurético, o ultrafiltración si la sobrecarga persiste.");
+    if (lra === "Sí" && diur < 200) c.push("Con lesión renal aguda temprana y 1 a 1.5 mg/kg, menos de 200 mL en 2 horas predijo progresión a estadio 3 (sensibilidad 87 %, especificidad 84 %).");
+    return { valor: r(fri), unidad: "mL/mg en 2 h", nivel: v || i ? "ok" : "medio", titulo: v || i ? "Buena respuesta diurética" : "Respuesta diurética insuficiente", filas: F, conducta: [...c, "Mide potasio, magnesio, sodio, bicarbonato y creatinina."] };
+  }
+  return { valor: "20 a 40", unidad: "mg IV", nivel: "info", titulo: "Dosis inicial habitual en edema", filas: F, conducta: ["Contraindicada con anuria. No la des con hipovolemia o hipoperfusión sin corregir.", "Para calcular el FRI escribe la dosis que diste y la diuresis de las 2 horas siguientes.", "Mide potasio, magnesio, sodio, bicarbonato y creatinina."] };
+};
+D.CALCS.push({ id: "furosemida", med: DIU, libre: true, n: "Furosemida", sub: "Dosis, prueba de estrés e índice de respuesta (FRI)", sis: ["renal", "cardio"], tags: "furosemide lasix diuretico asa edema pulmon falla cardiaca fri fst prueba de estres indice de respuesta desresucitacion drt diuresis", tipo: "dosis",
+  campos: ["peso"], opc: ["peso"], items: [], grupos: [["Paciente", ["peso", "lra", "previa"]], ["Índice de respuesta (FRI)", ["dada", "diur"]]],
+  extra: [{ id: "lra", n: "Lesión renal aguda", ops: SI_NO, opc: true }, { id: "previa", n: "Furosemida en los últimos 7 días", ops: SI_NO, opc: true }, op("dada", "Dosis dada", "mg", 1, 1000), op("diur", "Diuresis acumulada en 2 horas", "mL", 0, 6000)],
+  calc: furosemida, como: "FRI = diuresis acumulada en 2 horas (mL) / dosis de furosemida (mg). Mide la diuresis cada hora, con sonda si hace falta.",
+  lim: "El FRI mide la respuesta al diurético, no la tolerancia a la desresucitación. El corte de más de 4 mL/mg y las dosis de 0.25 y 0.5 mg/kg son una propuesta de una revisión de 2026: sus autores piden validarla antes de usarla en la práctica. El corte de 200 mL se estudió para predecir progresión de lesión renal aguda.",
+  refs: [["Nasa. Prueba de estrés con furosemida y desresucitación. Ann Intensive Care 2026;16:100202", "https://doi.org/10.1016/j.aicoj.2026.100202"], ["Chawla. Prueba de estrés con furosemida. Crit Care 2013;17:R207", "https://doi.org/10.1186/cc13015"], ["Guía AHA/ACC/HFSA de falla cardíaca. Circulation 2022;145:e895", pm(35363499)], FDA("furosemide injection")] });
+
 /* Reversión y antídotos */
 const ACC = ["Consenso ACC de sangrado con anticoagulantes orales. J Am Coll Cardiol 2020;76:594", pm(32680646)], ICH = ["Guía AHA/ASA de hemorragia intracerebral. Stroke 2022;53:e282", pm(35579034)], NCS = ["Guía NCS/SCCM de reversión de antitrombóticos. Neurocrit Care 2016;24:6", pm(26714677)];
 const QC = (n, u) => [`Centro de antídotos de Quebec: ${n}`, "https://www.ciusss-capitalenationale.gouv.qc.ca/en/antidotes/" + u], UM = (n, i) => [`Universidad de Maryland: ${n}`, "https://www.medschool.umaryland.edu/em/cme/umem-educational-pearls/?id=" + i];
@@ -162,6 +185,6 @@ const ANTIDOTOS = [
     d: () => [["Ciproheptadina", "8 a 12 mg oral", "O por sonda. Luego 2 mg cada 2 horas hasta mejorar"], ["Primero", "Benzodiacepina", "Para agitación, rigidez y temperatura"]],
     notas: ["Suspende los serotoninérgicos. Con temperatura mayor de 41 °C: seda, relaja e intuba.", "La evidencia de la ciproheptadina es débil."], refs: [UM("ciproheptadina", 1163)], calc: "hunter" },
 ];
-return { GOTEOS, ANTIDOTOS, GRUPOS: [VASO, PRES, SEDA, OTRO], GRUPOS_ANT: [REV, TOX], aMl, aDosis };
+return { GOTEOS, ANTIDOTOS, GRUPOS: [VASO, PRES, DIU, SEDA, OTRO], GRUPOS_ANT: [REV, TOX], aMl, aDosis };
 })(typeof module !== "undefined" ? require("./datos.js") : { CALCS });
 if (typeof module !== "undefined") module.exports = Farmacos;

@@ -40,3 +40,9 @@ test("del reportador a los scores", () => {
   const v = R.paraScores("29/12/2026\nGASES VENOSOS\nPH 7.36\nPCO2 45\nPO2 40\nHCO3 22"); assert.equal(v.pac.ph, undefined); assert.equal(v.ext.gases.pvco2, "45");
   for (const [n, m] of Object.entries(R.ITEM_LAB)) for (const [c, [k, f]] of Object.entries(m)) { const it = D.CALCS.find(x => x.id === c).items.find(x => x.id === k); assert.ok(it, c + k); for (const x of [0.5, 1.5, 2.5, 8, 11, 12.5, 14, 30, 90, 300]) for (const s of ["M", "F"]) { const y = f(x, s); assert.ok(y === undefined || it.ops[y], `${n} ${c} ${x}`); } }
 });
+test("furosemida: FRI, cortes y dosis de la prueba", () => {
+  const c = D.CALCS.find(x => x.id === "furosemida"), f = (x, pac = {}) => D.evaluar(c, {}, pac, x).res, dosis = (x, pac) => f(x, pac).filas.filter(y => /lesión renal/.test(y[0])).map(y => y[1]);
+  assert.deepEqual([f({ dada: "40", diur: "200" }).valor, f({ dada: "40", diur: "200" }).nivel], [5, "ok"]); assert.match(f({ dada: "40", diur: "200" }).conducta[0], /no coinciden/);
+  assert.equal(f({ dada: "40", diur: "160" }).nivel, "medio"); assert.equal(f({ dada: "40", diur: "0" }).valor, 0); assert.match(f({ dada: "100", diur: "300" }).conducta[0], /200 mL, pero no el FRI/); assert.doesNotMatch(f({ dada: "40", diur: "400" }).conducta.join(), /no coinciden/);
+  assert.deepEqual(dosis({}, { peso: "80" }), ["80 mg", "120 mg", "20 mg", "40 mg"]); assert.deepEqual(dosis({ lra: "Sí", previa: "Sí" }, { peso: "80" }), ["120 mg"]); limpio(JSON.stringify(f({}).filas));
+});

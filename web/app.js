@@ -110,8 +110,8 @@ const cortes = n => n.replace("Dexmedetomidina", "Dexmede&shy;tomidina").replace
 const pesta = () => location.hash.slice(1) || "inicio", enLista = () => (apar.vistas?.[pesta()] ?? apar.vista) === "b";
 const rejilla = xs => { const b = enLista(); return `<div class="sis${b ? " enlista" : ""}">${xs.map(x => `<a href="#${x.h}" class="${x.d ? "destacada " : ""}${x.d && !x.media || x.ancha ? "ancha" : ""}">${icono(x.ic)}<b>${cortes(x.n)}</b>${x.k && (b || x.ancha) ? `<span>${x.k}${b ? "" : " herramientas"}</span>` : ""}</a>`).join("")}</div>`; };
 /* Los medicamentos (goteos) viven solo en el Vademécum: ni sistemas, ni buscador, ni favoritos de Scores. */
-const DE_SCORES = CALCS.filter(c => !c.goteo);
-const favs = (med = false) => fav.map(id => CALCS.find(c => c.id === id)).filter(c => c && !!c.goteo === med);
+const esMed = c => !!(c.goteo || c.med), DE_SCORES = CALCS.filter(c => !esMed(c));
+const favs = (med = false) => fav.map(id => CALCS.find(c => c.id === id)).filter(c => c && esMed(c) === med);
 /* Títulos: las palabras de enlace van finas para que resalten las importantes. */
 const fino = t => esc(t).replace(/(?<= )(y|e|de|del|la|los|las|en|con|and) /g, "<i>$1</i>&nbsp;");
 const titulo = (t, volver = true, ic = "") => { $("#titulo").innerHTML = (ic && linea(ic) + "&nbsp;") + fino(t); $("#volver").hidden = !volver; };
@@ -135,7 +135,7 @@ function buscar(q) {
 }
 /* Desde el buscador de Scores solo se ofrece ir al Vademécum, con la misma búsqueda. */
 let vadeQ = "";
-const enVade = t => { const va = (...x) => { const s = norm(x.join(" ")); return t.every(w => s.includes(w)); }; return !!Paginas.hallar(t, "vade") || CALCS.some(c => c.goteo && va(c.n, c.sub, c.tags, c.goteo.g, "goteo infusion")) || Farmacos.ANTIDOTOS.some(c => va(c.n, c.a, c.tags, "antidoto reversion")) || Oftalmo.LISTA.some(x => va(...x.slice(0, 4), "ojo oftalmico oftalmologia gotas")); };
+const enVade = t => { const va = (...x) => { const s = norm(x.join(" ")); return t.every(w => s.includes(w)); }; return !!Paginas.hallar(t, "vade") || CALCS.some(c => esMed(c) && va(c.n, c.sub, c.tags, c.med ?? c.goteo.g, c.med ? "" : "goteo infusion")) || Farmacos.ANTIDOTOS.some(c => va(c.n, c.a, c.tags, "antidoto reversion")) || Oftalmo.LISTA.some(x => va(...x.slice(0, 4), "ojo oftalmico oftalmologia gotas")); };
 const campo = (k, opc) => LISTAS[k] ? `<label>${LISTAS[k][0]}${opc ? ", opcional" : ""}<select id="p-${k}">${LISTAS[k][2] ? "" : `<option value="">Elegir</option>`}${LISTAS[k][1].map(o => `<option>${o}</option>`).join("")}</select></label>` : k === "sexo" ? `<label>Sexo<select id="p-sexo"><option value="">Elegir</option><option value="F">Femenino</option><option value="M">Masculino</option></select></label>`
   : `<label>${CAMPOS[k][0]}${opc ? ", opcional" : ""}${CAMPOS[k][1] ? ` (${CAMPOS[k][1]})` : ""}<input id="p-${k}" inputmode="decimal" autocomplete="off"></label>`;
 
@@ -217,9 +217,9 @@ function farmacologia() {
 /* Sin texto muestra todo por grupos; con texto, los goteos y antídotos que coinciden. */
 function pintarVade(q) {
   const t = norm(q).split(/\s+/).filter(Boolean), va = (...x) => { const s = norm(x.join(" ")); return t.every(w => s.includes(w)); }, tarjeta = c => ({ h: "calc-" + c.id, ic: "farma", n: c.n });
-  const gs = CALCS.filter(c => c.goteo && va(c.n, c.sub, c.tags, c.goteo.g, "goteo infusion")).sort((a, b) => porNombre(a.n, b.n)), as = t.length ? Farmacos.ANTIDOTOS.filter(c => va(c.n, c.a, c.tags, "antidoto reversion")) : [], of = t.length ? Oftalmo.LISTA.filter(x => va(...x.slice(0, 4), "ojo oftalmico oftalmologia gotas")) : [];
-  $("#vade-res").innerHTML = !t.length ? `<div class="para">${rejilla([...Paginas.VADE, { h: "antidotos", ic: "escudo", n: "Reversión y antídotos", k: Farmacos.ANTIDOTOS.length, d: true }])}</div>` + (favs(true).length ? `<h2>Favoritos</h2>${rejilla(favs(true).sort((a, b) => porNombre(a.n, b.n)).map(tarjeta))}` : "") + Farmacos.GRUPOS.map(g => `<h2>${fino(g)}</h2>${rejilla(gs.filter(c => c.goteo.g === g).map(tarjeta))}`).join("") + `<div class="para al-final">${rejilla([{ h: "oftalmologia", ic: "ojo", n: "Oftalmología", k: Oftalmo.LISTA.length, d: true }])}</div>`
-    : Paginas.hallar(t, "vade") + (gs.length ? `<h2>Goteos</h2>${rejilla(gs.map(tarjeta))}` : "") + (as.length ? `<h2>Antídotos</h2><div class="lista">${as.map(c => `<div class="fila"><a href="#antidotos-${c.id}"><b>${c.n}</b><span class="mut">${c.a}</span></a></div>`).join("")}</div>` : "") + (of.length ? `<h2>Oftalmología</h2>${tarjetasOjo(of)}` : "") || `<p class="mut">Sin resultados.</p>`;
+  const gs = CALCS.filter(c => esMed(c) && va(c.n, c.sub, c.tags, c.med ?? c.goteo.g, c.med ? "" : "goteo infusion")).sort((a, b) => porNombre(a.n, b.n)), as = t.length ? Farmacos.ANTIDOTOS.filter(c => va(c.n, c.a, c.tags, "antidoto reversion")) : [], of = t.length ? Oftalmo.LISTA.filter(x => va(...x.slice(0, 4), "ojo oftalmico oftalmologia gotas")) : [];
+  $("#vade-res").innerHTML = !t.length ? `<div class="para">${rejilla([...Paginas.VADE, { h: "antidotos", ic: "escudo", n: "Reversión y antídotos", k: Farmacos.ANTIDOTOS.length, d: true }])}</div>` + (favs(true).length ? `<h2>Favoritos</h2>${rejilla(favs(true).sort((a, b) => porNombre(a.n, b.n)).map(tarjeta))}` : "") + Farmacos.GRUPOS.map(g => `<h2>${fino(g)}</h2>${rejilla(gs.filter(c => (c.med ?? c.goteo.g) === g).map(tarjeta))}`).join("") + `<div class="para al-final">${rejilla([{ h: "oftalmologia", ic: "ojo", n: "Oftalmología", k: Oftalmo.LISTA.length, d: true }])}</div>`
+    : Paginas.hallar(t, "vade") + (gs.length ? `<h2>Medicamentos</h2>${rejilla(gs.map(tarjeta))}` : "") + (as.length ? `<h2>Antídotos</h2><div class="lista">${as.map(c => `<div class="fila"><a href="#antidotos-${c.id}"><b>${c.n}</b><span class="mut">${c.a}</span></a></div>`).join("")}</div>` : "") + (of.length ? `<h2>Oftalmología</h2>${tarjetasOjo(of)}` : "") || `<p class="mut">Sin resultados.</p>`;
 }
 /* Vademécum de oftalmología: ojo, frecuencia, días y cantidad llenan todas las fórmulas; viven en memoria. */
 let ojo = { q: "" };
@@ -499,7 +499,7 @@ function pagina() {
   V.querySelectorAll("h2:not(:has(*))").forEach(e => { e.innerHTML = fino(e.textContent); });
   const vs = $("#vista-sis"); vs.hidden = !V.querySelector(".sis"); vs.innerHTML = linea(enLista() ? "cuadros" : "renglones");
   for (const k of ["ajustes", "ideas"]) $("#" + k).toggleAttribute("aria-current", h === k);
-  const act = h === "ajustes" || h === "ideas" ? "" : /^proc/.test(h) ? "procedimientos" : /^(farmacologia|antidotos|oftalmologia|dosis$|renal$|antibioticos)/.test(h) || c?.goteo ? "farmacologia" : h === "reportador" || h === "paraclinica" ? h : /^ecg(-|$)/.test(h) || h === "sis-" + EN_PARA || c && antes === "sis-" + EN_PARA || c?.para && antes !== "inicio" && !/^sis-|^favoritos/.test(antes) ? "paraclinica" : /^(nota|libreta|papelera)/.test(h) ? "notas" : "inicio";
+  const act = h === "ajustes" || h === "ideas" ? "" : /^proc/.test(h) ? "procedimientos" : /^(farmacologia|antidotos|oftalmologia|dosis$|renal$|antibioticos)/.test(h) || c && esMed(c) ? "farmacologia" : h === "reportador" || h === "paraclinica" ? h : /^ecg(-|$)/.test(h) || h === "sis-" + EN_PARA || c && antes === "sis-" + EN_PARA || c?.para && antes !== "inicio" && !/^sis-|^favoritos/.test(antes) ? "paraclinica" : /^(nota|libreta|papelera)/.test(h) ? "notas" : "inicio";
   if (document.activeElement?.closest("header")) document.activeElement.blur(); // sin círculo sobre el ícono tocado
   document.querySelectorAll("nav a").forEach(a => a.hash === "#" + act ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   scrollTo(0, 0);
@@ -527,7 +527,7 @@ document.addEventListener("click", ev => {
   else if (b.id === "volver" && /^#(ajustes|ideas)$/.test(location.hash)) location.hash = origen || "inicio";
   else if (d.idea || d.doc || /^(idea|doc)-/.test(b.id)) tocarIdeas(b, d);
   else if (b.id === "plantilla") { copiar(HISTORIA); b.classList.remove("tocado"); void b.offsetWidth; b.classList.add("tocado"); clearTimeout(b.luego); b.luego = setTimeout(() => b.classList.remove("tocado"), 780); } // parpadea en rojo
-  else if (b.id === "volver") { const s = c && c.sis[0]; location.hash = location.hash === "#sis-" + EN_PARA ? "paraclinica" : Paginas.volver(location.hash.slice(1)) ? Paginas.volver(location.hash.slice(1)) : /^#(antidotos|oftalmologia)/.test(location.hash) ? (antes === "inicio" ? antes : "farmacologia") : procActual() ? (antes === "inicio" ? antes : "procedimientos") : n ? trasNota() : libActual() || location.hash === "#papelera" ? "notas" : s && antes === "sis-" + s ? antes : antes && antes !== location.hash.slice(1) && !/^(calc|nota)-/.test(antes) ? antes : c?.goteo ? "farmacologia" : "inicio"; }
+  else if (b.id === "volver") { const s = c && c.sis[0]; location.hash = location.hash === "#sis-" + EN_PARA ? "paraclinica" : Paginas.volver(location.hash.slice(1)) ? Paginas.volver(location.hash.slice(1)) : /^#(antidotos|oftalmologia)/.test(location.hash) ? (antes === "inicio" ? antes : "farmacologia") : procActual() ? (antes === "inicio" ? antes : "procedimientos") : n ? trasNota() : libActual() || location.hash === "#papelera" ? "notas" : s && antes === "sis-" + s ? antes : antes && antes !== location.hash.slice(1) && !/^(calc|nota)-/.test(antes) ? antes : c && esMed(c) ? "farmacologia" : "inicio"; }
   else if (d.desmarcar) { hecho[d.desmarcar] = {}; V.querySelectorAll("[data-hecho]").forEach(x => { x.checked = false; }); aviso("Lista sin marcas"); }
   else if (d.nuevo) { hecho = {}; pac = {}; sel = {}; ext = {}; Paginas.nuevo(); ruta = {}; rep = ""; gas = ""; lleno = {}; anti = { inr: "", q: "", ab: [] }; pagina(); aviso("Datos del paciente borrados"); }
   else if (d.crear !== undefined) { const id = "n" + Date.now().toString(36); notas = [{ id, t: "", c: "", lib: d.crear }, ...notas]; persistir("notas", notas); ponBorr({ id, t: "", c: "", lib: d.crear }); location.hash = "nota-" + id; }

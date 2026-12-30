@@ -151,6 +151,7 @@ const USOS = {
   "g-norepinefrina": ["Vasopresor de primera línea.", "Choque séptico y la mayoría de los choques con vasodilatación."],
   "g-vasopresina": ["Segundo vasopresor: permite bajar la norepinefrina.", "Choque séptico con norepinefrina de 0,25 mcg/kg/min o más."],
   "g-epinefrina": ["Vasopresor e inotrópico.", "Anafilaxia refractaria, choque séptico refractario o bradicardia."],
+  furosemida: ["Da la dosis IV y mide si el riñón responde: prueba de estrés e índice de respuesta (FRI).", "Edema, edema agudo de pulmón o sobrecarga de líquidos, sin anuria."],
   "g-fenilefrina": ["Sube la presión sin acelerar el corazón.", "Hipotensión por anestesia o con taquiarritmia."],
   "g-dobutamina": ["Inotrópico: mejora la contractilidad.", "Choque cardiogénico o séptico con disfunción miocárdica."],
   "g-dopamina": ["Sube la frecuencia y la presión; de segunda línea.", "Bradicardia sintomática que no responde a atropina."],
