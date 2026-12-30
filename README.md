@@ -12,6 +12,9 @@ Webapp para adultos: scores, dosis, goteos, antídotos y notas, por sistemas. Fu
 - `web/procedimientos.js`: pestaña Procedimientos, listas de SIR, CVC, tubo de tórax, toracocentesis, paracentesis, punción lumbar y cardioversión.
 - `web/farmacologia.js`: pestaña Vademécum: goteos (dosis y mL/h en ambos sentidos) y reversión y antídotos.
 - `web/oftalmologia.js`: vademécum de oftalmología, con fórmulas para copiar.
+- `web/dosis.js`: dosis por peso, ajuste renal y antibióticos por foco (contenido y cuentas).
+- `web/ecg.js` y `web/ecg/`: ECG de alto riesgo. Trazados de LITFL con licencia CC BY-NC-SA 4.0: conserva el crédito y no los uses con fines comerciales (ver `web/ecg/LICENCIA.txt`).
+- `web/paginas.js`: páginas de los dos anteriores y paso del reportador a los scores.
 - `web/notas.json`: notas del sitio; se agregan una vez en cada dispositivo.
 - `web/usos.js`: para qué sirve y en quién se usa cada herramienta.
 - `web/plantillas.js`: notas de procedimientos que se llenan, con espacios `{Campo}` y `{Campo: a/b}`.

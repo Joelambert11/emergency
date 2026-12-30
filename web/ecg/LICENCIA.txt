@@ -1,0 +1,5 @@
+Trazados de ECG de Life in the Fast Lane (LITFL), https://litfl.com/ecg-library/
+Autores: Ed Burns, Robert Buttner, Mike Cadogan y colaboradores de LITFL.
+Licencia: Creative Commons BY-NC-SA 4.0, https://creativecommons.org/licenses/by-nc-sa/4.0/
+Cambios: convertidos a WebP y, si eran grandes, reducidos a 1200 px de ancho.
+La página de origen de cada trazado está en web/ecg.js, campo "pag". Uso sin fines comerciales, con crédito y misma licencia.

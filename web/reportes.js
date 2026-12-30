@@ -354,4 +354,47 @@ const minusculas = (t, todo) => t.split("\n").map(l => {
   return l.replace(/[\p{L}\d]+/gu, w => FORMAS[w.toLowerCase()] ?? (SIGLAS.has(w) || /^\p{Lu}+\d/u.test(w) ? w : w.toLowerCase()))
     .replace(/(^[^\p{L}\d]*|[.!?:]\s+)(\p{Ll})(?!H\b)/gu, (_, a, b) => a + b.toUpperCase()).replace(/\b(bi|ti|pi|li|lung)-RADS/gi, w => w.toUpperCase());
 }).join("\n");
-if (typeof module !== "undefined") module.exports = { analizar, reporteDe, mayusculas, minusculas, enMayuscula, leerLinea };
+/* Del reporte a los scores: el valor más reciente de cada examen, en las unidades de la app. Los gases salen todos de un mismo día y tipo.
+   Devuelve { pac, ext, sel, usados: [{ n, v, f, viejo }], avisos }. "sel" guarda la opción elegida de cada ítem. */
+const PAC_LAB = { Crt: "creat", BUN: "bun", Sodio: "na", Cloro: "cl", Albúmina: "alb", Lactato: "lact", LDH: "ldhs", Glicemia: "glus" };
+const corte = (v, ...cs) => cs.filter(c => v >= c).length;
+const ITEM_LAB = {
+  PLQ: { sofa: ["i1", v => 4 - corte(v, 20, 50, 100, 150)], isth: ["i0", v => 2 - corte(v, 50, 100)], preec: ["i1", v => +(v < 100)] },
+  "Bilirrubina total": { sofa: ["i2", v => corte(v, 1.2, 2, 6, 12)], child: ["i0", v => (v < 2 ? 0 : v <= 3 ? 1 : 2)], asge: ["i2", v => +(v > 4)] },
+  INR: { child: ["i2", v => (v < 1.7 ? 0 : v <= 2.3 ? 1 : 2)], aims65: ["i1", v => +(v > 1.5)] },
+  Leucocitos: { lrinec: ["i1", v => (v < 15 ? 0 : v <= 25 ? 1 : 2)], ranson: ["i1", v => +(v > 16)], tg18: ["i1", v => +(v > 18)], alvarado: ["l", v => +(v > 10)], air: ["i5", v => corte(v, 10, 15)], alt70: ["i1", v => +(v >= 10)], sirs: ["i3", v => (v > 12 || v < 4 ? 1 : undefined)] },
+  Hb: { gbs: ["i1", (v, sexo) => (v < 10 ? 3 : sexo === "M" ? (v >= 13 ? 0 : v >= 12 ? 1 : 2) : sexo === "F" ? (v >= 12 ? 0 : 1) : undefined)], lrinec: ["i2", v => (v > 13.5 ? 0 : v >= 11 ? 1 : 2)], oakland: ["i6", v => corte(v, 7, 9, 11, 13, 16)] },
+  Glicemia: { lrinec: ["i5", v => +(v > 180)], ranson: ["i2", v => +(v > 200)], psi: ["i14", v => +(v >= 250)] },
+  HTO: { psi: ["i15", v => +(v < 30)], sfsr: ["i1", v => +(v < 30)] },
+};
+function paraScores(texto, sexo) {
+  const { dias } = analizar(texto), orden = [...dias.keys()].sort((a, b) => clave(b).localeCompare(clave(a))), hoy = orden.find(f => dias.get(f).labs.length), o = { pac: {}, ext: {}, sel: {}, usados: [], avisos: [] }, S = new Set(["liq", "uro", "sed", "copro", "drogas", "verb", "gases"]);
+  const num = v => { const m = /^\*?\s*(\d+(?:[.,]\d+)?)\s*(?:%|$)/.exec(String(v ?? "").trim()); return m ? Number(m[1].replace(",", ".")) : undefined; }, txt = v => String(Number(v.toFixed(2))).replace(".", ",");
+  const usa = (n, v, f) => o.usados.push({ n, v: txt(v), f, viejo: f !== hoy }), en = (c, k, v) => { if (v !== undefined) (o.sel[c] ??= {})[k] = v; };
+  const saca = (n, xs) => { const vs = xs.filter(l => l.n === n).map(l => ({ v: num(l.v), u: String(l.u ?? "").toLowerCase() })).filter(x => x.v !== undefined); return vs; };
+  const varios = (n, vs, f) => { if (new Set(vs.map(x => x.v)).size > 1) o.avisos.push(`${n}: hay ${vs.length} valores${f ? ` el ${f}` : ""}. Usé ${txt(vs.at(-1).v)}; revísalo.`); };
+  for (const n of new Set([...Object.keys(PAC_LAB), ...Object.keys(ITEM_LAB), "Urea"])) for (const f of orden) {
+    const vs = saca(n, dias.get(f).labs.filter(l => !S.has(l.g))); if (!vs.length) continue; let { v, u } = vs.at(-1);
+    if (n === "Lactato" && /mg/.test(u)) v /= 9; else if ((n === "Albúmina" || n === "Hb") && /g\/l$/.test(u)) v /= 10; else if (RARAS[n]?.test(u) || /mol/.test(u) && !/Lactato|Sodio|Cloro/.test(n)) { o.avisos.push(`${n}: no lo usé porque viene en ${u}.`); break; }
+    if (n === "Leucocitos" && v >= 500 || n === "PLQ" && v >= 2000) v /= 1000;
+    if (n === "Urea") { if (o.pac.bun) break; v /= 2.14; o.avisos.push("BUN calculado desde la urea."); o.pac.bun = txt(v); usa("BUN", v, f); break; }
+    varios(n, vs, f); usa(n, v, f);
+    if (PAC_LAB[n]) o.pac[PAC_LAB[n]] = txt(v); for (const [c, [k, fn]] of Object.entries(ITEM_LAB[n] ?? {})) en(c, k, fn(v, sexo));
+    if (n === "INR") (o.ext.meld ??= {}).inr = txt(v); if (n === "Bilirrubina total") (o.ext.meld ??= {}).bili = txt(v); if (n === "Hb") (o.ext.gases ??= {}).hb = txt(v);
+    break;
+  }
+  const f = orden.find(x => dias.get(x).labs.some(l => l.g === "gases" && l.n === "pH")), gs = f === undefined ? [] : dias.get(f).labs.filter(l => l.g === "gases");
+  for (const [ven, xs] of [[false, gs.filter(l => l.tipo !== "Venoso")], [true, gs.filter(l => l.tipo === "Venoso")]]) {
+    if (!xs.length) continue; const nom = ven ? " venoso" : "", dato = n => { const vs = saca(n, xs); if (!vs.length) return undefined; varios(n + nom, vs, f); return vs.at(-1).v; };
+    if (ven) { const e = o.ext.gases ??= {}; for (const [n, k] of [["PCO2", "pvco2"], ["PO2", "pvo2"], ["Sat", "svo2"]]) { const v = dato(n); if (v !== undefined) { e[k] = txt(v); usa(n + nom, v, f); } }
+      if (gs.every(l => l.tipo === "Venoso")) o.avisos.push("Los gases son venosos: van a los campos venosos y no sirven para la PaFi."); continue; }
+    if (!xs[0].tipo) o.avisos.push("Los gases no dicen si son arteriales: los tomé como arteriales.");
+    const hco3 = dato("HCO3c") ?? dato("HCO3") ?? dato("HCO3s"); let fi = dato("FiO2"); if (fi <= 1) fi *= 100; const g = { ph: dato("pH"), pco2: dato("PCO2"), po2: dato("PO2"), hco3, fio2: fi >= 21 && fi <= 100 ? fi : undefined };
+    for (const [k, n] of [["ph", "pH"], ["pco2", "PCO2"], ["po2", "PO2"], ["hco3", "HCO3"], ["fio2", "FiO2"]]) if (g[k] !== undefined) { o.pac[k] = txt(g[k]); usa(n, g[k], f); }
+    const pf = g.po2 && g.fio2 ? g.po2 / g.fio2 * 100 : dato("PaFi"), sa = dato("Sat"); if (sa !== undefined && sa >= 20) (o.ext.gases ??= {}).sao2 = txt(sa);
+    if (pf) { en("sofa", "i0", pf >= 400 ? 0 : pf >= 300 ? 1 : 2); if (pf < 200) o.avisos.push(`PaFi de ${Math.round(pf)}: puse 2 puntos en SOFA. Con soporte ventilatorio son ${pf < 100 ? 4 : 3}: cámbialo.`); }
+  }
+  if (o.usados.some(x => x.viejo)) o.avisos.push("Hay datos de fechas distintas: revisa que sirvan para el mismo momento.");
+  return o;
+}
+if (typeof module !== "undefined") module.exports = { paraScores, PAC_LAB, ITEM_LAB, analizar, reporteDe, mayusculas, minusculas, enMayuscula, leerLinea };

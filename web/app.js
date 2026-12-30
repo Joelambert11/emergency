@@ -129,8 +129,8 @@ function buscar(q) {
   const h = CALCS.filter(c => { const s = norm([c.n, c.sub, c.tags, ...c.sis.map(i => SISTEMAS.find(x => x[0] === i)[1])].join(" ")); return t.every(w => s.includes(w)); });
   const ps = PROCS.filter(c => { const s = norm([c.n, c.sub, c.tags, "procedimiento"].join(" ")); return t.every(w => s.includes(w)); });
   const as = Farmacos.ANTIDOTOS.filter(c => { const s = norm([c.n, c.a, c.tags, "antidoto reversion"].join(" ")); return t.every(w => s.includes(w)); });
-  const mp = t.every(w => "modo rcp paro cardiaco reanimacion cardiopulmonar acls codigo azul fv asistolia aesp desfibrilar adrenalina".includes(w));
-  $("#hallado").innerHTML = !t.length ? "" : `<h2>Resultados</h2>` + (h.length || ps.length || as.length || mp ? (mp ? `<div class="lista para"><div class="fila">${icono("paro")}<a href="#paro"><b>Modo RCP</b><span class="mut">Cronómetro y registro de reanimación</span></a></div></div>` : "") + (as.length ? `<div class="lista para">${as.map(c => `<div class="fila">${icono("escudo")}<a href="#antidotos-${c.id}"><b>${c.n}</b><span class="mut">Antídoto: ${c.a[0].toLowerCase() + c.a.slice(1)}</span></a></div>`).join("")}</div>` : "") + (ps.length ? listaProc(ps) : "") + (h.length ? lista(h) : "") : `<p class="mut">Sin resultados.</p>`);
+  const px = Paginas.hallar(t), mp = t.every(w => "modo rcp paro cardiaco reanimacion cardiopulmonar acls codigo azul fv asistolia aesp desfibrilar adrenalina".includes(w));
+  $("#hallado").innerHTML = !t.length ? "" : `<h2>Resultados</h2>` + (h.length || ps.length || as.length || mp || px ? px + (mp ? `<div class="lista para"><div class="fila">${icono("paro")}<a href="#paro"><b>Modo RCP</b><span class="mut">Cronómetro y registro de reanimación</span></a></div></div>` : "") + (as.length ? `<div class="lista para">${as.map(c => `<div class="fila">${icono("escudo")}<a href="#antidotos-${c.id}"><b>${c.n}</b><span class="mut">Antídoto: ${c.a[0].toLowerCase() + c.a.slice(1)}</span></a></div>`).join("")}</div>` : "") + (ps.length ? listaProc(ps) : "") + (h.length ? lista(h) : "") : `<p class="mut">Sin resultados.</p>`);
 }
 const campo = (k, opc) => LISTAS[k] ? `<label>${LISTAS[k][0]}${opc ? ", opcional" : ""}<select id="p-${k}">${LISTAS[k][2] ? "" : `<option value="">Elegir</option>`}${LISTAS[k][1].map(o => `<option>${o}</option>`).join("")}</select></label>` : k === "sexo" ? `<label>Sexo<select id="p-sexo"><option value="">Elegir</option><option value="F">Femenino</option><option value="M">Masculino</option></select></label>`
   : `<label>${CAMPOS[k][0]}${opc ? ", opcional" : ""}${CAMPOS[k][1] ? ` (${CAMPOS[k][1]})` : ""}<input id="p-${k}" inputmode="decimal" autocomplete="off"></label>`;
@@ -214,8 +214,8 @@ function farmacologia() {
 function pintarVade(q) {
   const t = norm(q).split(/\s+/).filter(Boolean), va = (...x) => { const s = norm(x.join(" ")); return t.every(w => s.includes(w)); }, tarjeta = c => ({ h: "calc-" + c.id, ic: "farma", n: c.n });
   const gs = CALCS.filter(c => c.goteo && va(c.n, c.sub, c.tags, c.goteo.g, "goteo infusion")).sort((a, b) => porNombre(a.n, b.n)), as = t.length ? Farmacos.ANTIDOTOS.filter(c => va(c.n, c.a, c.tags, "antidoto reversion")) : [], of = t.length ? Oftalmo.LISTA.filter(x => va(...x.slice(0, 4), "ojo oftalmico oftalmologia gotas")) : [];
-  $("#vade-res").innerHTML = !t.length ? `<div class="para">${rejilla([{ h: "antidotos", ic: "escudo", n: "Reversión y antídotos", k: Farmacos.ANTIDOTOS.length, d: true }])}</div>` + Farmacos.GRUPOS.map(g => `<h2>${fino(g)}</h2>${rejilla(gs.filter(c => c.goteo.g === g).map(tarjeta))}`).join("") + `<div class="para al-final">${rejilla([{ h: "oftalmologia", ic: "ojo", n: "Oftalmología", k: Oftalmo.LISTA.length, d: true }])}</div>`
-    : (gs.length ? `<h2>Goteos</h2>${rejilla(gs.map(tarjeta))}` : "") + (as.length ? `<h2>Antídotos</h2><div class="lista">${as.map(c => `<div class="fila"><a href="#antidotos-${c.id}"><b>${c.n}</b><span class="mut">${c.a}</span></a></div>`).join("")}</div>` : "") + (of.length ? `<h2>Oftalmología</h2>${tarjetasOjo(of)}` : "") || `<p class="mut">Sin resultados.</p>`;
+  $("#vade-res").innerHTML = !t.length ? `<div class="para">${rejilla([...Paginas.VADE, { h: "antidotos", ic: "escudo", n: "Reversión y antídotos", k: Farmacos.ANTIDOTOS.length, d: true }])}</div>` + Farmacos.GRUPOS.map(g => `<h2>${fino(g)}</h2>${rejilla(gs.filter(c => c.goteo.g === g).map(tarjeta))}`).join("") + `<div class="para al-final">${rejilla([{ h: "oftalmologia", ic: "ojo", n: "Oftalmología", k: Oftalmo.LISTA.length, d: true }])}</div>`
+    : Paginas.hallar(t, "vade") + (gs.length ? `<h2>Goteos</h2>${rejilla(gs.map(tarjeta))}` : "") + (as.length ? `<h2>Antídotos</h2><div class="lista">${as.map(c => `<div class="fila"><a href="#antidotos-${c.id}"><b>${c.n}</b><span class="mut">${c.a}</span></a></div>`).join("")}</div>` : "") + (of.length ? `<h2>Oftalmología</h2>${tarjetasOjo(of)}` : "") || `<p class="mut">Sin resultados.</p>`;
 }
 /* Vademécum de oftalmología: ojo, frecuencia, días y cantidad llenan todas las fórmulas; viven en memoria. */
 let ojo = { q: "" };
@@ -390,7 +390,7 @@ function pintarReporte() {
   $("#r-limpiar").hidden = !rep; dudasAb = !!$("#rep-res details.revisa")?.open;
   const r = reporteDe(rep, repMay);
   const lista = (t, xs) => (xs.length ? `<div class="revisa"><b>${t}</b><ul>${xs.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "");
-  $("#rep-res").innerHTML = !r.texto && !r.dudas.length ? "" : `${lista("Revisa antes de copiar", r.avisos)}${r.dudas.length ? `<details class="revisa"${dudasAb ? " open" : ""}><summary>No entró al reporte: ${juntas(r.dudas).length}</summary><ul>${juntas(r.dudas).map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>` : ""}${r.texto ? `<div class="res"><p class="texto">${esc(r.texto)}</p><button class="copia ancho" data-rep="1">Copiar reporte</button></div>
+  $("#rep-res").innerHTML = !r.texto && !r.dudas.length ? "" : `${lista("Revisa antes de copiar", r.avisos)}${r.dudas.length ? `<details class="revisa"${dudasAb ? " open" : ""}><summary>No entró al reporte: ${juntas(r.dudas).length}</summary><ul>${juntas(r.dudas).map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>` : ""}${r.texto ? `<div class="res"><p class="texto">${esc(r.texto)}</p><button class="copia ancho" data-rep="1">Copiar reporte</button></div>${Paginas.llevar()}
   <p class="mut">Compara con el original antes de copiar.</p>` : ""}${r.omitidas.length ? `<details><summary>Omitido a propósito: ${r.omitidas.length}</summary><p class="mut texto">${esc(juntas(r.omitidas).join("\n"))}</p></details>` : ""}`;
 }
 /* Pega lo copiado; si ya hay texto, lo agrega debajo. El iPhone pide confirmar con su propio aviso "Pegar". */
@@ -486,8 +486,8 @@ function pagina() {
   else if (h === "procedimientos") { titulo("Procedimientos", false, "proc"); V.innerHTML = `<div class="para">${rejilla([...PROCS].sort((a, b) => !!b.destaca - !!a.destaca || porNombre(a.n, b.n)).map(c => ({ h: "proc-" + c.id, ic: c.ico, n: c.n, d: c.destaca })))}</div>`; }
   else if (h === "paro") paro.pintar();
   else if (h === "farmacologia") farmacologia(); else if (h === "oftalmologia") oftalmologia(); else if (/^antidotos(-|$)/.test(h)) antidotos(h.slice(10));
-  else if (h === "ajustes") ajustes(); else if (h === "ideas") verIdeas(); else if (h === "reportador") reportador();
-  else if (h === "paraclinica") { titulo("Paraclínica", false, "onda"); V.innerHTML = `<div class="para">${rejilla([...CALCS.filter(x => x.para).sort((a, b) => !!b.destaca - !!a.destaca || porNombre(a.n, b.n)).map(c => ({ h: "calc-" + c.id, ic: c.para, n: c.n, k: c.cuenta, d: c.destaca })), { h: "sis-" + EN_PARA, ic: EN_PARA, n: SISTEMAS.find(x => x[0] === EN_PARA)[1], k: CALCS.filter(x => x.sis.includes(EN_PARA)).length, d: true, media: true }])}</div>`; }
+  else if (Paginas.pintar(h)); else if (h === "ajustes") ajustes(); else if (h === "ideas") verIdeas(); else if (h === "reportador") reportador();
+  else if (h === "paraclinica") { titulo("Paraclínica", false, "onda"); V.innerHTML = `<div class="para">${rejilla([...[...CALCS.filter(x => x.para).sort((a, b) => !!b.destaca - !!a.destaca || porNombre(a.n, b.n)).map(c => ({ h: "calc-" + c.id, ic: c.para, n: c.n, k: c.cuenta, d: c.destaca })), { h: "ecg", ic: "corazon", n: "ECG de alto riesgo", k: Ecg.LISTA.length, d: true }].sort((a, b) => !!b.d - !!a.d), { h: "sis-" + EN_PARA, ic: EN_PARA, n: SISTEMAS.find(x => x[0] === EN_PARA)[1], k: CALCS.filter(x => x.sis.includes(EN_PARA)).length, d: true, media: true }])}</div>`; }
   else if (s) { titulo(s[1], true, s[0]); const cs = CALCS.filter(x => x.sis.includes(s[0])).sort((a, b) => !!b.pri - !!a.pri || porNombre(a.n, b.n)); V.innerHTML = (cs.length ? lista(cs) : `<p>Todavía no hay herramientas en este sistema.</p>`) + grupo("Mis notas", enLibreta(s[0])); }
   else if (h === "favoritos") { titulo("Favoritos", true, "estrella"); V.innerHTML = favs().length ? lista(favs().sort((a, b) => porNombre(a.n, b.n))) : `<p>Toca la estrella ${linea("estrella")} de una herramienta para tenerla aquí.</p>`; }
   else inicio();
@@ -495,7 +495,7 @@ function pagina() {
   V.querySelectorAll("h2:not(:has(*))").forEach(e => { e.innerHTML = fino(e.textContent); });
   const vs = $("#vista-sis"); vs.hidden = !V.querySelector(".sis"); vs.innerHTML = linea(enLista() ? "cuadros" : "renglones");
   for (const k of ["ajustes", "ideas"]) $("#" + k).toggleAttribute("aria-current", h === k);
-  const act = h === "ajustes" || h === "ideas" ? "" : /^proc/.test(h) ? "procedimientos" : /^(farmacologia|antidotos|oftalmologia)/.test(h) || c?.goteo && antes !== "inicio" && !/^sis-|^favoritos/.test(antes) ? "farmacologia" : h === "reportador" || h === "paraclinica" ? h : h === "sis-" + EN_PARA || c && antes === "sis-" + EN_PARA || c?.para && antes !== "inicio" && !/^sis-|^favoritos/.test(antes) ? "paraclinica" : /^(nota|libreta|papelera)/.test(h) ? "notas" : "inicio";
+  const act = h === "ajustes" || h === "ideas" ? "" : /^proc/.test(h) ? "procedimientos" : /^(farmacologia|antidotos|oftalmologia|dosis$|renal$|antibioticos)/.test(h) || c?.goteo && antes !== "inicio" && !/^sis-|^favoritos/.test(antes) ? "farmacologia" : h === "reportador" || h === "paraclinica" ? h : /^ecg(-|$)/.test(h) || h === "sis-" + EN_PARA || c && antes === "sis-" + EN_PARA || c?.para && antes !== "inicio" && !/^sis-|^favoritos/.test(antes) ? "paraclinica" : /^(nota|libreta|papelera)/.test(h) ? "notas" : "inicio";
   if (document.activeElement?.closest("header")) document.activeElement.blur(); // sin círculo sobre el ícono tocado
   document.querySelectorAll("nav a").forEach(a => a.hash === "#" + act ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   scrollTo(0, 0);
@@ -522,9 +522,9 @@ document.addEventListener("click", ev => {
   else if (b.id === "volver" && /^#(ajustes|ideas)$/.test(location.hash)) location.hash = origen || "inicio";
   else if (d.idea || d.doc || /^(idea|doc)-/.test(b.id)) tocarIdeas(b, d);
   else if (b.id === "plantilla") { copiar(HISTORIA); b.classList.remove("tocado"); void b.offsetWidth; b.classList.add("tocado"); clearTimeout(b.luego); b.luego = setTimeout(() => b.classList.remove("tocado"), 780); } // parpadea en rojo
-  else if (b.id === "volver") { const s = c && c.sis[0]; location.hash = location.hash === "#sis-" + EN_PARA ? "paraclinica" : /^#(antidotos|oftalmologia)/.test(location.hash) ? (antes === "inicio" ? antes : "farmacologia") : procActual() ? (antes === "inicio" ? antes : "procedimientos") : n ? trasNota() : libActual() || location.hash === "#papelera" ? "notas" : s && antes === "sis-" + s ? antes : antes && antes !== location.hash.slice(1) && !/^(calc|nota)-/.test(antes) ? antes : c?.goteo ? "farmacologia" : "inicio"; }
+  else if (b.id === "volver") { const s = c && c.sis[0]; location.hash = location.hash === "#sis-" + EN_PARA ? "paraclinica" : Paginas.volver(location.hash.slice(1)) ? Paginas.volver(location.hash.slice(1)) : /^#(antidotos|oftalmologia)/.test(location.hash) ? (antes === "inicio" ? antes : "farmacologia") : procActual() ? (antes === "inicio" ? antes : "procedimientos") : n ? trasNota() : libActual() || location.hash === "#papelera" ? "notas" : s && antes === "sis-" + s ? antes : antes && antes !== location.hash.slice(1) && !/^(calc|nota)-/.test(antes) ? antes : c?.goteo ? "farmacologia" : "inicio"; }
   else if (d.desmarcar) { hecho[d.desmarcar] = {}; V.querySelectorAll("[data-hecho]").forEach(x => { x.checked = false; }); aviso("Lista sin marcas"); }
-  else if (d.nuevo) { hecho = {}; pac = {}; sel = {}; ext = {}; ruta = {}; rep = ""; gas = ""; lleno = {}; anti = { inr: "", q: "", ab: [] }; pagina(); aviso("Datos del paciente borrados"); }
+  else if (d.nuevo) { hecho = {}; pac = {}; sel = {}; ext = {}; Paginas.nuevo(); ruta = {}; rep = ""; gas = ""; lleno = {}; anti = { inr: "", q: "", ab: [] }; pagina(); aviso("Datos del paciente borrados"); }
   else if (d.crear !== undefined) { const id = "n" + Date.now().toString(36); notas = [{ id, t: "", c: "", lib: d.crear }, ...notas]; persistir("notas", notas); ponBorr({ id, t: "", c: "", lib: d.crear }); location.hash = "nota-" + id; }
   else if (b.id === "n-copiar") copiaNota(n, b, $("#n-c").value); else if (b.id === "n-may") copiaNota(n, b, mayusculas($("#n-c").value));
   else if (b.id === "n-min") { ponBorr({ ...borr, c: minusculas(borr.c) }); nota(n); aviso("Revisa siglas y nombres propios"); }
@@ -537,7 +537,7 @@ document.addEventListener("click", ev => {
   else if (d.restaurar) { const x = papelera.find(y => y.id === d.restaurar); if (x) restaurar(x); verPapelera(); }
   else if (d.definitivo) { const x = papelera.find(y => y.id === d.definitivo); if (x) confirmar("¿Eliminar para siempre?", `“${x.t || "Sin título"}” no se podrá recuperar.`, "Eliminar", () => { papelera = papelera.filter(y => y.id !== x.id); persistir("papelera", papelera); verPapelera(); aviso("Nota eliminada"); }); }
   else if (b.id === "vaciar") confirmar("¿Vaciar la papelera?", papelera.length > 1 ? `Las ${papelera.length} notas no se podrán recuperar.` : "La nota no se podrá recuperar.", "Vaciar", () => { papelera = []; persistir("papelera", papelera); verPapelera(); aviso("Papelera vacía"); });
-  else if (d.rep) copiar(reporteDe(rep, repMay).texto, b);
+  else if (Paginas.clic(b)); else if (d.rep) copiar(reporteDe(rep, repMay).texto, b);
   else if (b.id === "r-pegar") pegarReporte();
   else if (b.id === "r-limpiar") { rep = ""; $("#r-txt").value = ""; pintarReporte(); $("#r-txt").focus({ preventScroll: true }); scrollTo(0, 0); }
   else if (b.id === "subir") { scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
@@ -592,7 +592,7 @@ document.addEventListener("change", async ev => { const e = ev.target; if (e.id 
 addEventListener("scroll", () => { $("#subir").hidden = scrollY < 300; }, { passive: true });
 document.addEventListener("input", ev => {
   const e = ev.target, c = calcActual(), n = notaActual();
-  if (e.id === "buscar") buscar(e.value);
+  if (Paginas.escribir(e)); else if (e.id === "buscar") buscar(e.value);
   else if (e.id === "idea-t") idea.t = e.value;
   else if (e.id === "r-txt") { rep = e.value; pintarReporte(); }
   else if (e.id === "g-txt") leerPegado(c, e.value);
@@ -634,6 +634,7 @@ document.addEventListener("submit", async ev => { ev.preventDefault(); const f =
   if (f.id === "f-entrar") { b.disabled = true; const mal = await cuentas.entrar($("#c-usuario").value, $("#c-clave").value); b.disabled = false; e.textContent = mal; if (!mal) { pagina(); aviso("Entraste a tu cuenta"); } }
   else if (f.id === "f-clave") { if ($("#c-nueva").value !== $("#c-repite").value) { e.textContent = "Las contraseñas no coinciden."; return; }
     b.disabled = true; const mal = await cuentas.cambiarClave($("#c-nueva").value); b.disabled = false; e.textContent = mal; if (!mal) { f.reset(); aviso("Contraseña cambiada"); } } });
+const Paginas = PantallaPaginas({ $, V, esc, coma, norm, titulo, fuentes, linea, icono, fino, campo, datosExtra, pintarReporte, get pac() { return pac; }, get sel() { return sel; }, get ext() { return ext; }, get rep() { return rep; }, get antes() { return antes; } });
 const paro = PantallaParo({ $, V, guardar, cargar, quitar: k => { try { localStorage.removeItem("urg-" + k); } catch { /* nada que quitar */ } }, copiar, mayusculas, confirmar, aviso, linea, titulo, fuentes, icono, peso: () => leer(pac.peso, CAMPOS.peso[2], CAMPOS.peso[3]) });
 if (paro.activo()) { history.replaceState(null, "", "#paro"); actual = "paro"; }
 /* Lo que cambió otra pestaña u otro dispositivo se vuelve a leer del almacenamiento. */

@@ -191,3 +191,11 @@ header h1{margin-top:8px}
 /* Al copiar la plantilla, la ambulancia parpadea con el rojo del botón RCP */
 #plantilla{transition:none}#plantilla.tocado{color:var(--paro);animation:sirena .4s steps(1) 2}#plantilla.tocado .lin{stroke-width:2.4}@keyframes sirena{50%{opacity:.15}}@media(prefers-reduced-motion:reduce){#plantilla.tocado{animation:none}}
 details.revisa{padding-block:4px}details.revisa summary{padding:11px 0;font-weight:650;cursor:pointer}details.revisa ul{margin-bottom:12px}
+/* ECG de alto riesgo, dosis y antibióticos */
+.trazos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.trazos a{display:flex;flex-direction:column;gap:3px;padding:8px 8px 12px;background:var(--sup);border:1px solid var(--lin);border-radius:var(--r);color:var(--ink);text-decoration:none;text-align:center;font-size:15px;line-height:1.25}.trazos b{font-weight:600;text-wrap:balance}.trazos .mut{font-size:13px;text-wrap:balance}
+.trazos img{width:100%;height:92px;object-fit:cover;object-position:left top;border-radius:8px;background:#fff;margin-bottom:5px}
+.trazo{margin:14px 0}.trazo button{display:block;width:100%;padding:0;border:1px solid var(--lin);border-radius:var(--r);background:#fff;overflow:auto;cursor:zoom-in}.trazo img{display:block;width:100%;height:auto}.trazo button[aria-pressed=true]{cursor:zoom-out}.trazo button[aria-pressed=true] img{width:1150px;max-width:none}.trazo figcaption{margin-top:7px;font-size:15px;text-align:center;text-wrap:balance}
+.credito{font-size:13px;text-align:center}.centrado{text-align:center}.pasos{margin:0;padding:0 0 16px 24px}.pasos li{margin:7px 0}
+.dosis{padding:12px 0;border-top:1px solid var(--lin)}.dosis>b{display:block;font-weight:600}.dosis>b+b{font-size:19px;font-weight:700;color:var(--ac);font-variant-numeric:tabular-nums}.dosis .mut{display:block;font-size:15px;margin:2px 0 0;overflow-wrap:anywhere}.plegable .dosis span{margin-left:0;font-weight:400}.res>.dosis:first-child{border-top:0}.hoja{padding-block:8px}
+.ajusta{font-style:normal;font-size:12px;font-weight:650;color:var(--medio);border:1px solid currentColor;border-radius:99px;padding:1px 8px;margin-left:4px;white-space:nowrap}
+.check input{flex:none}.trazo.chico button{width:min(100%,300px);margin:auto}.trazo.chico button[aria-pressed=true] img{width:600px}.res>h2:first-child{margin-top:0}
