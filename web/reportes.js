@@ -19,11 +19,11 @@ const EXAMENES = {
   sed: [["Hematíes", ["hematies"]], ["Células escamosas", ["celulas escamosas"]], ["Células epiteliales", ["celulas epiteliales"]], ["Bacterias", ["bacterias"]], ["Moco", ["moco"]], ["Cilindros", ["cilindros"]], ["Cristales", ["cristales"]], ["Uratos amorfos", ["uratos amorfos"]]],
   copro: [],
   gases: [["pH", ["ph"]], ["PO2", ["pao2", "po2"]], ["PCO2", ["paco2", "pco2"]], ["HCO3c", ["hco3 arterial (c)", "hco3 venoso (c)", "hco3 (c)", "hco3(c)"]], ["HCO3s", ["hco3 venoso std", "hco3 arterial std", "hco3 std"]], ["HCO3", ["bicarbonato", "hco3-", "hco3"]], ["Sat", ["saturacion de oxigeno", "%so2c", "so2c", "sato2", "sao2", "so2"]], ["FiO2", ["fio2"]], ["PaFi", ["pao2/fio2", "pafi"]], ["SaFi", ["sato2/fio2", "safi"]]],
-  hepat: [["AST", ["aspartato aminotransferasa", "aspartato amino transferasa", "asparto amino transferrasa", "asparto amino transf", "transaminasa oxalacetica", "tgo/ast", "ast/tgo", "ast", "tgo", "got"]], ["ALT", ["alanino aminotransferasa", "alanino amino transferrasa", "alanino amino transferasa", "alanino amino transf", "transaminasa piruvica", "tgp/alt", "alt/tgp", "alt", "tgp", "gpt"]], ["Fosfatasa alcalina", ["fosfatasa alcalina"]], ["GGT", ["gamma glutamil transferasa", "gamma glutamil", "ggt"]], ["Bilirrubina total", ["bilirrubina total", "bilirrubinas totales", "bt"]], ["Bilirrubina directa", ["bilirrubina directa", "bd"]], ["Bilirrubina indirecta", ["bilirrubina indirecta", "bilirrubina indirect", "bi"]], ["Albúmina", ["albumina", "alb"]], ["Proteínas totales", ["proteinas totales"]]],
+  hepat: [["AST", ["aspartato aminotransferasa", "aspartato amino transferasa", "asparto amino transferrasa", "asparto amino transf", "transaminasa oxalacetica", "tgo/ast", "ast/tgo", "ast", "tgo", "got"]], ["ALT", ["alanino aminotransferasa", "alanino amino transferrasa", "alanino amino transferasa", "alanino amino transf", "transaminasa piruvica", "tgp/alt", "alt/tgp", "alt", "tgp", "gpt"]], ["Fosfatasa alcalina", ["fosfatasa alcalina"]], ["GGT", ["gamma glutamil transferasa", "gamma glutamil", "ggt"]], ["Bilirrubina total", ["bilirrubina total", "bilirrubinas totales", "bt"]], ["Bilirrubina directa", ["bilirrubina directa", "bd"]], ["Bilirrubina indirecta", ["bilirrubina indirecta", "bilirrubina indirect", "bi"]], ["Albúmina", ["albumina", "alb"]], ["Proteínas totales", ["proteinas totales"]], ["Amilasa", ["amilasa"]], ["Lipasa", ["lipasa"]]],
   lipid: [["Colesterol total", ["colesterol total", "colesterol"]], ["HDL", ["colesterol de alta densidad", "colesterol hdl", "hdl colesterol", "hdl"]], ["LDL", ["colesterol de baja densidad", "colesterol ldl", "ldl colesterol", "ldl"]], ["VLDL", ["colesterol vldl", "vldl"]], ["Triglicéridos", ["trigliceridos"]]],
   tiro: [["TSH", ["hormona estimulante de tiroides", "hormona estimulante del tiroides", "tsh ultrasensible", "tsh"]], ["T4 libre", ["tiroxina libre", "t4 libre", "t4l"]], ["T4 total", ["t4 total"]], ["T3 libre", ["triyodotironina libre", "t3 libre"]], ["T3 total", ["t3 total"]], ["Anti-TPO", ["anticuerpos antiperoxidasa", "anti-tpo", "anti tpo"]], ["Anti-tiroglobulina", ["anticuerpos antitiroglobulina", "anti-tiroglobulina"]], ["TRAb", ["trab"]]],
   hierro: [["Hierro sérico", ["hierro serico", "hierro"]], ["Ferritina", ["ferritina"]], ["Transferrina", ["transferrina"]], ["Saturación de transferrina", ["porcentaje de saturacion de transferrina", "saturacion de transferrina"]], ["TIBC", ["capacidad total de fijacion de hierro", "tibc"]], ["Vitamina B12", ["vitamina b12", "cianocobalamina"]], ["Ácido fólico", ["acido folico", "folatos"]], ["Haptoglobina", ["haptoglobina"]], ["Reticulocitos", ["recuento de reticulocitos", "reticulocitos"]]],
-  otros: [["LDH", ["deshidrogenasa lactica", "ldh"]], ["Lipasa", ["lipasa"]], ["Amilasa", ["amilasa"]], ["HbA1c", ["hemoglobina glicosilada", "hemoglobina glicada", "hba1c"]], ["Amonio", ["amonio", "amoniaco"]], ["Cistatina C", ["cistatina c"]], ["Osmolalidad", ["osmolalidad serica", "osmolalidad", "osmolaridad"]], ["Cetonas", ["beta hidroxibutirato", "beta-hidroxibutirato", "cetonemia"]], ["Vitamina D", ["25-oh vitamina d", "25 oh vitamina d", "25-hidroxivitamina d", "vitamina d"]], ["PTH", ["paratohormona", "hormona paratiroidea", "pth intacta", "pth"]], ["Cortisol", ["cortisol am", "cortisol"]], ["ACTH", ["acth"]], ["Prolactina", ["prolactina"]], ["Insulina", ["insulina"]], ["Péptido C", ["peptido c"]], ["FSH", ["fsh"]], ["LH", ["lh"]], ["Estradiol", ["estradiol"]], ["Progesterona", ["progesterona"]], ["Testosterona total", ["testosterona total", "testosterona"]],
+  otros: [["LDH", ["deshidrogenasa lactica", "ldh"]], ["HbA1c", ["hemoglobina glicosilada", "hemoglobina glicada", "hba1c"]], ["Amonio", ["amonio", "amoniaco"]], ["Cistatina C", ["cistatina c"]], ["Osmolalidad", ["osmolalidad serica", "osmolalidad", "osmolaridad"]], ["Cetonas", ["beta hidroxibutirato", "beta-hidroxibutirato", "cetonemia"]], ["Vitamina D", ["25-oh vitamina d", "25 oh vitamina d", "25-hidroxivitamina d", "vitamina d"]], ["PTH", ["paratohormona", "hormona paratiroidea", "pth intacta", "pth"]], ["Cortisol", ["cortisol am", "cortisol"]], ["ACTH", ["acth"]], ["Prolactina", ["prolactina"]], ["Insulina", ["insulina"]], ["Péptido C", ["peptido c"]], ["FSH", ["fsh"]], ["LH", ["lh"]], ["Estradiol", ["estradiol"]], ["Progesterona", ["progesterona"]], ["Testosterona total", ["testosterona total", "testosterona"]],
     ["PSA total", ["antigeno prostatico especifico", "antigeno especifico de prostata", "psa total", "psa"]], ["PSA libre", ["psa libre"]], ["CEA", ["antigeno carcinoembrionario", "cea"]], ["AFP", ["alfafetoproteina", "alfa fetoproteina", "afp"]], ["CA 125", ["ca 125", "ca-125", "ca125"]], ["CA 19-9", ["ca 19-9", "ca 19.9", "ca19-9"]], ["CA 15-3", ["ca 15-3", "ca 15.3", "ca15-3"]], ["CA 72-4", ["ca 72-4", "ca 72.4"]], ["Beta-2 microglobulina", ["beta 2 microglobulina", "beta-2 microglobulina"]],
     ["ANA", ["anticuerpos antinucleares", "anas", "ana"]], ["Anti-DNA", ["anticuerpos anti dna", "anti-dna", "anti dna"]], ["Factor reumatoide", ["factor reumatoideo", "factor reumatoide"]], ["Anti-CCP", ["anti-ccp", "anti ccp"]], ["C3", ["complemento c3", "c3"]], ["C4", ["complemento c4", "c4"]], ["c-ANCA", ["c-anca"]], ["p-ANCA", ["p-anca"]], ["IgG", ["inmunoglobulina g", "igg"]], ["IgM", ["inmunoglobulina m", "igm"]], ["IgA", ["inmunoglobulina a", "iga"]], ["IgE", ["inmunoglobulina e", "ige"]],
     ["Vancomicina", ["niveles de vancomicina", "vancomicina"]], ["Digoxina", ["niveles de digoxina", "digoxina"]], ["Ácido valproico", ["niveles de acido valproico", "acido valproico"]], ["Fenitoína", ["niveles de fenitoina", "fenitoina"]], ["Carbamazepina", ["niveles de carbamazepina", "carbamazepina"]], ["Litio", ["niveles de litio", "litio"]], ["Tacrolimus", ["niveles de tacrolimus", "tacrolimus"]], ["Acetaminofén", ["niveles de acetaminofen", "acetaminofen"]], ["Salicilatos", ["salicilatos"]], ["Carboxihemoglobina", ["carboxihemoglobina"]], ["Metahemoglobina", ["metahemoglobina"]], ["Colinesterasa", ["colinesterasa"]],
@@ -142,7 +142,7 @@ function limpio(v, exacto) {
   let x = String(v).replace(/ \| /g, " ").trim(); const q = plano(x);
   const u = new RegExp(String.raw`^([<>≤≥+\-\d.,\s]*\d|negativ[oa]|positiv[oa]|normal)\s*${UNIDAD}$`).exec(q); if (u) x = x.slice(0, u[1].length);
   x = x.replace(/^([<>≤≥]=?)\s*(?=\d)/, "$1 ").replace(/(\d),(\d{1,2})(?!\d)/g, "$1.$2").replace(/(^|\D)0,(\d{3,})/g, "$10.$2");
-  if (!exacto) x = x.replace(/^((?:[<>≤≥]=?\s*)?\d{4,})\.0+$/, "$1").replace(/^((?:[<>≤≥]=?\s*)?\d+\.\d)0$/, "$1"); // ceros de más: 1015.000 y 33.20; una densidad de 1.020 queda igual
+  if (!exacto) x = x.replace(/^((?:[<>≤≥]=?\s*)?\d{4,})\.0+$/, "$1").replace(/^((?:[<>≤≥]=?\s*)?\d+\.\d)0$/, "$1"); // ceros de más: 1015.000 y 33.20
   if (/\p{L}{2}/u.test(x) && x === x.toUpperCase()) x = x.toLowerCase();
   return tildar(/^\p{Ll}{2}/u.test(x) ? x[0].toUpperCase() + x.slice(1) : x);
 }
@@ -166,7 +166,7 @@ function analizar(texto) {
   const hoy = () => { if (!dias.has(fecha)) dias.set(fecha, { labs: [], hechas: [], est: [], img: [] }); if (rango === 1) soloVal = true; if (rango === .5) soloRep = true; return dias.get(fecha); };
   const orina = () => ctx.c === "uro" || ctx.c === "sed";
   const pon = (xs, l) => { for (const x of xs) {
-    let { g, n } = x; if (/^sin lectura\W*$/.test(plano(x.v))) { omitidas.push(l); continue; }
+    let { g, n } = x; if (R_SIN_DATO.test(plano(x.v).trim())) { omitidas.push(l); continue; }
     /* En líquidos y en orina el mismo nombre no es el de la sangre: va aparte, con el tipo de muestra. */
     if (ctx.c === "liq") { hoy().labs.push({ ...x, g: "liq", tipo: ctx.n, n: { Glicemia: "Glucosa", Crt: "Creatinina", Hb: "Hemoglobina" }[n] ?? n }); continue; }
     if (ctx.c === "uro" && x.sahi && !["uro", "sed", "emb", "drogas", "etanol", "texto"].includes(g) && !/orina/i.test(n)) { hoy().labs.push({ ...x, g: "otros", n: (n === "Crt" ? "Creatinina" : n) + " en orina" }); continue; }
@@ -308,13 +308,22 @@ function celulas(x, plq) {
 /* Unidades que cambian el sentido de un valor cuando se escribe sin unidad. */
 const RARAS = { Crt: /mol/, Glicemia: /mol/, BUN: /mol/, Lactato: /mg/, Hb: /mol|g\/l/, "Dímero D": /[uµμ]g\/ml|mg\/l/, Troponina: /ng\/ml|[uµμ]g\/l/, Calcio: /mol/, Magnesio: /mol/ };
 
+/* Orden de los grupos en cada fecha. Lo que no está en la lista de Joe va entre la glicemia y el lactato; los gases, al final. */
+const ORDEN = ["hemo", "renal", "tropo", "iono", "gluc", "hepat", "lipid", "tiro", "hierro", "otros", "liq", "texto", "crudo", "lact", "pcr", "coag", "dimero", "etanol", "drogas", "emb", "uro", "sed", "copro", "gases"];
+/* Un estudio sin resultado no se escribe. */
+const R_SIN_DATO = /^\(?(?:sin lectura|sin dato|sin resultado|no disponible|no reportad[oa]|no se reporta|pendiente|en proceso)\)?\W*$/;
+const densidad = v => v.replace(/^1[.,](0\d{0,2})$/, (_, x) => "1" + x.padEnd(3, "0")); // 1.030 → 1030
+const conDato = l => { let x = l.replace(/\s*\((?:no disponible|no reportad[oa])\)/gi, ""); if (!/no disponible|no reportad/i.test(l)) return l;
+  x = x.replace(/\s*Conclusi[oó]n:\s*(?:no disponible|no reportad[oa])?\.?\s*$/i, "");
+  const g = /^(?:Hemograma|Electrolitos|Perfil [^:,]+|Parcial de orina|Sedimento urinario|Coprosc[oó]pico|Tamizaje de drogas de abuso|Gases):\s*/i.exec(x)?.[0] ?? "", xs = x.slice(g.length).split(/,\s+(?=\p{L})/u).filter(y => y.trim() && !/:\s*(?:no disponible|no reportad[oa])?\W*$/i.test(y) && !/^(?:no disponible|no reportad[oa])\W*$/i.test(y));
+  return !xs.length || /^Gases/i.test(g) && xs.length === 1 && /^(?:arterial|venos[oa])$/i.test(xs[0]) ? null : g + xs.join(", "); };
 function lineasDe(d, avisos) {
   const por = new Map(), out = [], de = g => Object.fromEntries((EXAMENES[g] ?? []).map(([n], i) => [n, i]));
   /* Un examen repetido el mismo día abre otra línea: no se pierde ninguno. */
   for (const x of d.labs) { const k = ["gases", "liq"].includes(x.g) ? x.g + x.tipo : x.g; if (!por.has(k)) por.set(k, []); const xs = por.get(k);
     if (["otros", "texto", "crudo"].includes(x.g) || !xs.length || xs.at(-1).some(y => y.n === x.n)) xs.push([x]); else xs.at(-1).push(x);
     if (RARAS[x.n]?.test(plano(x.u ?? "").replace(/\s/g, ""))) avisos.add(`${x.n} venía en ${x.u}: el reporte va sin unidad.`); }
-  const orden = [...Object.keys(EXAMENES), "liq", "texto", "crudo"], sale = (g, t) => { if (t) out.push({ g, t }); };
+  const orden = ORDEN, sale = (g, t) => { if (t) out.push({ g, t }); };
   for (const [k, ins] of por) for (const xs of ins) {
     const g = xs[0].g, o = de(g), v = n => { const x = xs.find(y => y.n === n); return x && limpio(x.v, g === "gases"); }; // en gases, los decimales exactos del laboratorio
     if (g === "hemo") sale(g, hemograma(xs, avisos));
@@ -324,14 +333,14 @@ function lineasDe(d, avisos) {
     else {
       const ORO = ["Aspecto", "Color", "Densidad", "pH", "Proteínas", "Leucocitos", "Esterasa leucocitaria", "Nitritos", "Glucosa", "Cuerpos cetónicos", "Urobilinógeno", "Bilirrubina", "Sangre", "Ácido ascórbico"], SED = ["Hematíes", "Leucocitos", "Células escamosas", "Bacterias"], COP = ["color", "consistencia", "ph", "sangre oculta", "flora bacteriana", "leucocitos", "hematies", "levaduras", "parasitos intestinales"];
       const pos = n => { const i = g === "uro" ? ORO.indexOf(n) : g === "sed" ? SED.indexOf(n) : g === "copro" ? COP.indexOf(plano(n)) : o[n] ?? -1; return i < 0 ? 99 : i; };
-      const val = x => { let y = limpio(x.v); if (x.n === "Etanol") y = y.replace(/^<\s*/, "Menor a "); if (x.n === "Prueba de embarazo") y = y.replace(/^(Negativ|Positiv|Indeterminad)o$/, "$1a"); if (g === "sed" && /campo|xc|cpa/i.test((x.u ?? "") + x.v) && /\d$/.test(y)) y += " por campo"; return y; };
+      const val = x => { let y = limpio(x.v); if (g === "uro" && x.n === "Densidad") y = densidad(y); if (x.n === "Etanol") y = y.replace(/^<\s*/, "Menor a "); if (x.n === "Prueba de embarazo") y = y.replace(/^(Negativ|Positiv|Indeterminad)o$/, "$1a"); if (g === "sed" && /campo|xc|cpa/i.test((x.u ?? "") + x.v) && /\d$/.test(y)) y += " por campo"; return y; };
       const pre = { iono: "Electrolitos: ", drogas: "Tamizaje de drogas de abuso: ", uro: "Parcial de orina: ", sed: "Sedimento urinario: ", copro: "Coproscópico: ", hepat: "Perfil hepático: ", lipid: "Perfil lipídico: ", tiro: "Perfil tiroideo: ", hierro: "Perfil de hierro: ", liq: xs[0].tipo + ": " }[g] ?? "";
       sale(g, pre + (g === "drogas" ? tamizaje(xs, avisos) : [...xs].sort((a, b) => pos(a.n) - pos(b.n))).map(x => `${x.n}: ${g === "texto" ? x.v : val(x)}`).join(", "));
     }
   }
   out.unshift(...d.hechas); // lo ya reportado va antes que lo adicionado
   const vistas = new Set(), fin = out.map((x, i) => ({ ...x, i })).sort((a, b) => orden.indexOf(a.g) - orden.indexOf(b.g) || a.i - b.i).filter(x => { const largo = x.t.split(", ").length > 2; if (largo && vistas.has(x.t)) { avisos.add("Quité una línea que estaba pegada dos veces, idéntica."); return false; } vistas.add(x.t); return true; });
-  return fin.map(x => tildar(x.t));
+  return fin.map(x => conDato(tildar(x.t))).filter(Boolean);
 }
 function hemograma(xs, avisos) {
   const de = n => xs.find(y => y.n === n), r = [], cel = (x, plq, n) => { const c = celulas(x, plq), s = /^\s*([<>])/.exec(x.v)?.[1]; if (c == null) { avisos.add(`${n}: no es claro si ${x.v} está en miles. Quedó como venía.`); return limpio(x.v); }
@@ -350,17 +359,17 @@ function hemograma(xs, avisos) {
 }
 function gasesDe(xs, v, avisos) {
   const tipo = xs[0].tipo, num = x => Number(String(x ?? "").replace(",", ".")), hco3 = v("HCO3c") ?? v("HCO3") ?? v("HCO3s"), ph = v("pH")?.replace(",", ".");
-  let f = num(v("FiO2")); if (f > 1) f /= 100; const ok = f >= 0.21 && f <= 1, art = tipo === "Arterial", po = num(v("PO2")), sat = num(v("Sat")), rel = (n, x, dado) => (art || dado ? (ok && x > 0 && art ? `${n}: ${Math.round(x / f)}` : dado && `${n}: ${dado}`) : null);
+  let f = num(v("FiO2")); if (f > 1) f /= 100; const ok = f >= 0.21 && f <= 1, art = tipo === "Arterial", po = num(v("PO2")), sat = num(v("Sat")), rel = (n, x, dado) => (art || dado ? (ok && x > 0 && art ? `${n}: ${Math.round(x / f + 1e-9)}` : dado && `${n}: ${dado}`) : null);
   if (!tipo) avisos.add("Los gases no dicen si son arteriales o venosos: no calculé PaO2/FiO2.");
   if (v("FiO2") && !ok) avisos.add(`Verifica la FiO2: ${v("FiO2")}.`);
   const p = [tipo, ph && `pH: ${ph}`, v("PO2") && `PO2: ${v("PO2")}`, v("PCO2") && `PCO2: ${v("PCO2")}`, hco3 && `HCO3: ${hco3}`, rel("PaO2/FiO2", po, v("PaFi")), rel("SatO2/FiO2", sat, v("SaFi")), !art && v("Sat") && `SatO2: ${v("Sat")}`].filter(Boolean);
-  return `Gases: ${p.join(", ")}${v("FiO2") ? ` (FiO2 ${ok ? Math.round(f * 100) : v("FiO2")}%)` : ""}`;
+  return `Gases: ${p.join(", ")}${v("FiO2") ? ` (FiO2 ${ok ? Number((f * 100).toFixed(1)) : v("FiO2")}%)` : ""}`;
 }
 function reporteDe(texto, may) {
   const a = analizar(texto), M = may ? mayusculas : x => x, fs = [...a.dias.keys()].sort((x, y) => clave(x).localeCompare(clave(y)));
   if (!fs.some(f => a.dias.get(f).labs.some(x => x.g !== "crudo") || a.dias.get(f).hechas.length || a.dias.get(f).est.length || a.dias.get(f).img.length)) return { texto: M(tildar(frase2(sinVisor(texto).replace(R_REPORTE, " ").trim()))), omitidas: [], dudas: [], avisos: [], n: 0 };
   const lab = [], est = [], img = [];
-  for (const f of fs) { const d = a.dias.get(f), h = f ? [`> ${f}:`] : [], ls = lineasDe(d, a.avisos); if (ls.length) lab.push([...h, ...ls].join("\n")); if (d.est.length) est.push([...h, ...d.est].join("\n")); if (d.img.length) img.push([...h, ...d.img].join("\n")); }
+  for (const f of fs) { const d = a.dias.get(f), h = f ? [`> ${f}:`] : [], ls = lineasDe(d, a.avisos); if (ls.length) lab.push([...h, ...ls].join("\n")); if (d.est.length) est.push([...h, ...d.est].join("\n")); const im = d.img.map(conDato).filter(Boolean); if (im.length) img.push([...h, ...im].join("\n")); }
   if (a.dias.has("")) a.avisos.add("Hay resultados sin fecha: agrégala arriba, por ejemplo 29/12/2026.");
   return { texto: M(lab.concat(est.length ? ["OTROS ESTUDIOS\n" + est.join("\n")] : [], img.length ? ["IMAGEN\n" + separar(img.join("\n").split("\n")).join("\n")] : []).join("\n\n")), omitidas: a.omitidas, dudas: a.dudas, avisos: [...a.avisos], n: lab.length + est.length + img.length };
 }
@@ -438,13 +447,16 @@ function sinIdentidad(texto) {
   return out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
 }
 /* Detalles de forma del reporte de la IA; no toca ningún valor. */
-const ORDEN_IA = ["hemograma", "(?:bun|crt)", "troponina", "electrolitos", "glicemia", "lactato", "pcr", "(?:tp|inr|tpt)", "dimero d", "etanol", "tamizaje", "prueba de embarazo", "parcial de orina", "sedimento", "coproscopico", "gases", "perfil hepatico", "perfil lipidico", "perfil tiroideo", "perfil de hierro"].map(x => new RegExp(`^${x}(?![a-z])`));
+const ORDEN_IA = ["hemograma", "(?:bun|crt|urea|tfg)", "troponina", "electrolitos", "glicemia", "perfil hepatico", "perfil lipidico", "perfil tiroideo", "perfil de hierro", "(?!)", "lactato", "pcr", "(?:tp|inr|tpt|control tp|fibrinogeno)", "dimero d", "etanol", "tamizaje", "(?:prueba de embarazo|bhcg)", "parcial de orina", "sedimento", "coproscopico", "gases"].map(x => new RegExp(`^${x}(?![a-z])`)), OTROS_IA = 9;
 /* Un renglón en blanco entre una imagen y la siguiente. */
 const R_ESTUDIO = /^(?:tomografia|radiografia|ecografia|ecocardiograma|resonancia|angiografia|urografia|colangiografia|angio|uro|tac|tc|rx|eco|rmn?|doppler|mamografia|gammagrafia)(?![a-z])[^.]{0,140}?:/;
 const separar = ls => ls.flatMap((l, i) => (i && (R_FECHA.test(plano(l)) || R_ESTUDIO.test(plano(l)) && !R_FECHA.test(plano(ls[i - 1]))) ? ["", l] : [l]));
 /* Los exámenes de cada fecha en su orden. Una línea que no se reconoce sigue a la anterior. */
-const ordenar = ls => { const out = []; let g = [], r = -1; const cierra = () => { out.push(...g.sort((x, y) => x.r - y.r).map(x => x.l)); g = []; r = -1; };
-  for (const l of ls) { const p = plano(l.trim()); if (!p || R_FECHA.test(p)) { cierra(); out.push(l); continue; } const k = ORDEN_IA.findIndex(x => x.test(p)); if (k >= 0) r = k; else if (/^[a-z][^:,]{1,40}: /.test(p)) r = 99; g.push({ l, r }); }
+const R_HEPATICO = /^(?:ast|alt|ggt|fosfatasa alcalina|bilirrubina (?:total|directa|indirecta)|amilasa|lipasa)\s*:/;
+const ordenar = ls0 => { const ls = []; let h = -1; // amilasa, lipasa y las demás sueltas se unen al perfil hepático de su fecha
+  for (const l of ls0) { const p = plano(l.trim()); if (R_FECHA.test(p)) h = -1; if (/^perfil hepatico:/.test(p) || R_HEPATICO.test(p)) { const x = l.trim().replace(/^perfil hep[aá]tico:\s*/i, ""); if (h >= 0) { ls[h] += ", " + x; continue; } h = ls.push("Perfil hepático: " + x) - 1; continue; } ls.push(l); }
+  const out = []; let g = [], r = -1; const cierra = () => { out.push(...g.sort((x, y) => x.r - y.r).map(x => x.l)); g = []; r = -1; };
+  for (const l of ls) { const p = plano(l.trim()); if (!p || R_FECHA.test(p)) { cierra(); out.push(l); continue; } const k = ORDEN_IA.findIndex(x => x.test(p)); if (k >= 0) r = k; else if (/^[a-z][^:,]{1,40}: /.test(p)) r = OTROS_IA; g.push({ l, r }); }
   cierra(); return out; };
 /* pH, PO2, PCO2 y HCO3 por fecha, tal como los reporta el laboratorio. */
 const gasesPorFecha = t => { const m = {}; let f = ""; for (const l of String(t).split("\n")) { const d = R_FECHA.exec(plano(l.trim())); if (d) f = dia(d[1]); if (/^Gases:/.test(l)) for (const [, k, v] of l.matchAll(/(?<![\p{L}\d/])(pH|PO2|PCO2|HCO3): (\d+(?:\.\d+)?)(?![\d.])/gu)) (m[f + k] ??= []).push(v); } return m; };
@@ -455,11 +467,16 @@ const fechar = (ls, reglas) => { const llave = l => plano(l).replace(/\s+/g, " "
   for (const x of xs) { const s = de.get(x.k), f = s && !s.has(x.f) && s.size === 1 ? [...s][0] : x.f; if (f !== x.f) hubo = true; if (s && vistos.has(f + x.k)) continue; vistos.add(f + x.k); if (!g.has(f)) g.set(f, []); g.get(f).push(x.l); }
   if (!hubo) return ls;
   return [...g].sort(([x], [y]) => clave(x).localeCompare(clave(y))).flatMap(([f, l], i) => [...(i ? [""] : []), ...(f ? [`> ${f}:`] : []), ...ordenar(l)]); };
+/* Relaciones de los gases: si pH, PO2, PCO2 y HCO3 son los de las reglas, queda la línea de las reglas, que divide exacto. Si no, se recalcula PaO2/FiO2 con lo escrito. */
+const gasExacto = (l, f, reglas) => { const lee = x => Object.fromEntries([...x.matchAll(/(?<![\p{L}\d/])([\p{L}\d/]+): ([\d.]+)/gu)].map(m => [m[1], Number(m[2])])), tipo = x => /^Gases: (\p{L}+)/u.exec(x)?.[1], a = lee(l); let g = ""; const xs = [];
+  for (const r of String(reglas).split("\n")) { const d = R_FECHA.exec(plano(r.trim())); if (d) g = dia(d[1]); if (g === f && /^Gases:/.test(r) && tipo(r) === tipo(l)) { const b = lee(r); if (["pH", "PO2", "PCO2", "HCO3"].every(k => a[k] === b[k]) && Object.keys(a).every(k => k in b)) xs.push(r); } }
+  if (xs.length === 1) return xs[0];
+  const fi = Number(/FiO2 (\d+(?:\.\d+)?)\s*%/.exec(l)?.[1]) / 100; return fi >= .21 && fi <= 1 && a.PO2 && tipo(l) === "Arterial" ? l.replace(/PaO2\/FiO2: [\d.]+/, `PaO2/FiO2: ${Math.round(a.PO2 / fi + 1e-9)}`) : l; };
 const pulirIA = (t, reglas = "") => {
-  const ls = tildar(String(t).trim()).split("\n").map(l => l.trimEnd()), i = ls.findIndex(l => /^\s*imagen(?:es)?\s*:?\s*$/i.test(l)), lab = i < 0 ? ls : ls.slice(0, i), gas = gasesPorFecha(reglas); let f = "";
+  const ls = tildar(String(t).trim()).split("\n").map(l => conDato(l.trimEnd())).filter((l, n, xs) => l != null && !(R_FECHA.test(plano(l)) && /^(?:$|imagen)/.test(plano(xs.slice(n + 1).find(y => y?.trim()) ?? "").replace(R_FECHA, "")))), i = ls.findIndex(l => /^\s*imagen(?:es)?\s*:?\s*$/i.test(l)), lab = i < 0 ? ls : ls.slice(0, i), gas = gasesPorFecha(reglas); let f = "", f2 = "";
   let a = ordenar(lab.map(l => l.replace(/^Hemograma:.*/, h => h.replace(/\b(Hb|VCM|HCM|HTO|PLQ|[NLME]): /g, "$1 ")).replace(/^coagulaci[oó]n:\s*(?=TP|INR|TPT)/i, "").replace(/^BUN y creatinina:\s*(?=BUN|Crt)/i, "").replace(/^(Etanol:)\s*<\s*/i, "$1 Menor a "))).map(l => {
     const d = R_FECHA.exec(plano(l.trim())); if (d) f = dia(d[1]);
-    return !/^Gases:/.test(l) ? l : l.replace(/(?<![\p{L}\d/])(pH|PO2|PCO2|HCO3): (\d+(?:\.\d+)?)(?![\d.])/gu, (todo, k, v) => { const xs = new Set((gas[f + k] ?? []).filter(x => Number(x) === Number(v))); return xs.size === 1 ? `${k}: ${[...xs][0]}` : todo; }); });
+    return !/^Gases:/.test(l) ? l : l.replace(/(?<![\p{L}\d/])(pH|PO2|PCO2|HCO3): (\d+(?:\.\d+)?)(?![\d.])/gu, (todo, k, v) => { const xs = new Set((gas[f + k] ?? []).filter(x => Number(x) === Number(v))); return xs.size === 1 ? `${k}: ${[...xs][0]}` : todo; }); }).map(l => { const d = R_FECHA.exec(plano(l.trim())); if (d) f2 = dia(d[1]); return /^Gases:/.test(l) ? gasExacto(l, f2, reglas) : /^Parcial de orina:/.test(l) ? l.replace(/(Densidad: )([\d.,]*\d)/, (_, x, v) => x + densidad(v)) : l; });
   const b = i < 0 ? [] : ls.slice(i + 1).filter(l => l.trim()).map(l => l.replace(/((?:^|[^\s.\d][.:])\s*)(?<=^|\s)(\p{Ll})/gu, (_, x, y) => x + y.toUpperCase()));
   let u = ""; const c = b.filter(l => { const d = R_FECHA.exec(plano(l.trim())); if (!d) return true; const igual = dia(d[1]) === u; u = dia(d[1]); return !igual; }); // la misma fecha no se repite
   a = fechar(a, reglas); while (a.length && !a.at(-1).trim()) a.pop();

@@ -98,12 +98,12 @@ BUN: 14, Crt: 0.97
 Troponina: < 1.3
 Troponina: 480
 Electrolitos: Sodio: 143, Cloro: 113, Potasio: 3.9
+Prueba treponémica: No reactivo
 Lactato: 0.8
 TP: 14.4 (control 11.1), INR: 1.3, TPT: 31.6 (control 30.6)
 Etanol: Menor a 10
 Prueba de embarazo: Negativa
-Gases: Arterial, pH: 7.402, PO2: 68.3, PCO2: 32.2, HCO3: 19.6, PaO2/FiO2: 325, SatO2/FiO2: 346 (FiO2 21%)
-Prueba treponémica: No reactivo`);
+Gases: Arterial, pH: 7.402, PO2: 68.3, PCO2: 32.2, HCO3: 19.6, PaO2/FiO2: 325, SatO2/FiO2: 346 (FiO2 21%)`);
   assert.ok(["MCHC: 34", "PCT: 0.3", "BE(ECF) ARTERIAL: -5"].every(x => r.omitidas.includes(x))); assert.equal(rep(r.texto), r.texto);
 });
 test("reportador: leucocitos y plaquetas en células, venga como venga", () => {
@@ -248,10 +248,17 @@ test("reportador: formato del 30/12/2026", () => {
   const { reporteDe } = require("../web/reportes.js"), f = t => reporteDe("29/12/2026\n" + t, false), u = t => f(t).texto.split("\n").pop(), b = (n, v, x = "") => `** ${n}\n>Resultado: ${v}\n>Unidades: ${x}\n>Valores de Ref.: \n-----\n`;
   assert.equal(u("Estudio: HEMATOLOGIA\n" + b("HCM", "33.20", "pg") + b("HEMATOCRITO", "48.00", "%") + b("NEUTROFILOS", "5.6", "10^3/uL") + b("NEUTROFILOS %", "54.80", "%")), "Hemograma: N 54.8% (5.600), HCM 33.2, HTO 48.0");
   assert.equal(u("Estudio: ORINAS\n" + b("DENSIDAD", "1015.000") + b("PH", "6.00")), "Parcial de orina: Densidad: 1015, pH: 6.0");
-  assert.equal(u("Estudio: ORINAS\n" + b("DENSIDAD", "1.020")), "Parcial de orina: Densidad: 1.020");
+  assert.equal(u("Estudio: ORINAS\n" + b("DENSIDAD", "1.020")), "Parcial de orina: Densidad: 1020");
   assert.equal(u("Estudio: ORINAS\n" + b("HEMATIES", "10", "XC") + b("BACTERIAS", "ESCASAS")), "Sedimento urinario: Hematíes: 10 por campo, Bacterias: Escasas");
   const r = f("Estudio: DROGAS DE ABUSO\n" + ["COCAINA (COC)", "MARIHUANA (THC)", "MORFINA (MOP)", "ANFETAMINAS (AMP)", "MDMA", "BENZODIAZEPINAS (BZO)", "ANTIDEPRESIVOS TRICICLICOS (TCA)", "BARBITURICOS (BAR)", "FENTANILO (FYL)"].map(d => b(d, "NO DETECTABLE")).join(""));
   assert.match(r.texto, /abuso: Amfetamina \(AMP\): No detectable, Morfina \(MOP\).*, Cocaína \(COC\): No detectable, Marihuana \(THC\): No detectable, Fentanilo/); assert.doesNotMatch(r.texto, /Fenciclidina/); assert.match(r.avisos.join(), /no venía Fenciclidina/);
   assert.doesNotMatch(f("Sodio 131\n" + b("RI", "SIN LECTURA") + b("LACTATO", "SIN LECTURA")).texto, /lectura/i);
   for (const [a, x] of [["RX TORAX", "Radiografía de tórax"], ["ECO DE ABDOMEN SUPERIOR", "Ecografía de abdomen superior"], ["TAC DE CRANEO SIMPLE", "Tomografía axial computada de cráneo simple"], ["TOMOGRAFIA DE CUELLO", "Tomografía de cuello"]]) assert.equal(u(a + "\nSIGNO DE MURPHY NEGATIVO.\nCONCLUSION:\n"), x + ": Signo de Murphy negativo.");
+});
+
+test("reportador: sin dato no sale, perfil hepático tras la glicemia y gases al final", () => {
+  const { reporteDe } = require("../web/reportes.js"), b = (n, v) => `** ${n}\n>Resultado: ${v}\n>Unidades: \n>Valores de Ref.: \n-----\n`;
+  const r = reporteDe("Nota 1  Fecha: 30/12/2026\nEstudio: GASES ARTERIALES\n" + b("PH", "7.30") + b("PO2", "63.5") + b("%SO2C", "90.7") + b("FIO2", "28.0") + "Estudio: QUIMICA\n" + b("LIPASA", "1240") + b("AMILASA", "80") + b("ALT", "96") + b("AST", "118") + b("BILIRRUBINA TOTAL", "2.4") + b("FERRITINA", "300") + b("LDH", "200") + b("GLICEMIA", "70") + b("LACTATO", "2.0") + b("TROPONINA", "NO DISPONIBLE") + b("SODIO", "NO REPORTADO") + b("POTASIO", "4.1") + "Estudio: ORINAS\n" + b("DENSIDAD", "1.030"), false);
+  assert.equal(r.texto, "> 30/12/2026:\nElectrolitos: Potasio: 4.1\nGlicemia: 70\nPerfil hepático: AST: 118, ALT: 96, Bilirrubina total: 2.4, Amilasa: 80, Lipasa: 1240\nPerfil de hierro: Ferritina: 300\nLDH: 200\nLactato: 2.0\nParcial de orina: Densidad: 1030\nGases: Arterial, pH: 7.30, PO2: 63.5, PaO2/FiO2: 227, SatO2/FiO2: 324 (FiO2 28%)");
+  assert.ok(r.omitidas.includes("TROPONINA: NO DISPONIBLE"));
 });

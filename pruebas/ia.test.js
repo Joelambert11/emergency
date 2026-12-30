@@ -55,7 +55,7 @@ test("IA: el reporte usa el formato acordado y trata el texto como datos", async
   assert.equal((await pedir(env, { ruta: "/api/reportar", cuerpo: " " })).status, 400); assert.equal((await pedir(env, { ruta: "/api/reportar", cuerpo: "a".repeat(60001) })).status, 413);
 });
 test("IA: pulir solo toca la forma", () => {
-  assert.equal(require("../web/reportes.js").pulirIA("coagulación: TP: 14.4\nEtanol: < 10\npH: 7.3\nIMAGEN\n> 28/12/2026:\nTAC de tórax: nódulo de 8.5 mm. sin derrame. Conclusión: normal."), "TP: 14.4\nEtanol: Menor a 10\npH: 7.3\n\nIMAGEN\n> 28/12/2026:\nTAC de tórax: Nódulo de 8.5 mm. Sin derrame. Conclusión: Normal.");
+  assert.equal(require("../web/reportes.js").pulirIA("coagulación: TP: 14.4\nEtanol: < 10\npH: 7.3\nIMAGEN\n> 28/12/2026:\nTAC de tórax: nódulo de 8.5 mm. sin derrame. Conclusión: normal."), "pH: 7.3\nTP: 14.4\nEtanol: Menor a 10\n\nIMAGEN\n> 28/12/2026:\nTAC de tórax: Nódulo de 8.5 mm. Sin derrame. Conclusión: Normal.");
 });
 test("IA: una droga inventada se señala", () => {
   const { compararReportes: c } = require("../web/reportes.js"), a = "> 28/12/2026:\nTamizaje de drogas de abuso: MDMA: Detectable";
@@ -80,4 +80,13 @@ test("IA: un resultado en la fecha equivocada vuelve a la suya", () => {
   assert.equal(pulirIA("> 29/12/2026:\nGlicemia: 70", "> 30/12/2026:\nGlicemia: 70"), "> 30/12/2026:\nGlicemia: 70");
   assert.equal(pulirIA("> 29/12/2026:\nGlicemia: 71", "> 30/12/2026:\nGlicemia: 70"), "> 29/12/2026:\nGlicemia: 71"); // si no es idéntica no se mueve: lo señala el panel
   assert.equal(pulirIA("> 29/12/2026:\nBUN: 14\n\n> 30/12/2026:\nGlicemia: 70\nIMAGEN\n> 29/12/2026:\nEcografía renal: Normal.", "> 30/12/2026:\nBUN: 14\nGlicemia: 70\n\nIMAGEN\n> 29/12/2026:\nEcografía renal: Normal."), "> 30/12/2026:\nBUN: 14\nGlicemia: 70\n\nIMAGEN\n> 29/12/2026:\nEcografía renal: Normal.")
+});
+test("IA: la app quita lo no disponible, ordena, une el perfil hepático y divide exacto", () => {
+  const { pulirIA } = require("../web/reportes.js"), g = "Gases: Arterial, pH: 7.30, PO2: 63.5, PaO2/FiO2: ";
+  const r = "> 30/12/2026:\nGlicemia: 70\n" + g + "227, SatO2/FiO2: 324 (FiO2 28%)";
+  assert.equal(pulirIA("> 30/12/2026:\nTroponina: (No disponible)\nElectrolitos: Sodio: No reportado, Potasio: 4.1\nGlicemia: 70\nLactato: 2.0\nParcial de orina: Densidad: 1.030, pH: 6.0\n" + g + "226, SatO2/FiO2: 325 (FiO2 28%)\nPerfil hepático: AST: 118\nLipasa: 1240\nLDH: 200", r),
+    "> 30/12/2026:\nElectrolitos: Potasio: 4.1\nGlicemia: 70\nPerfil hepático: AST: 118, Lipasa: 1240\nLDH: 200\nLactato: 2.0\nParcial de orina: Densidad: 1030, pH: 6.0\n" + g + "227, SatO2/FiO2: 324 (FiO2 28%)");
+  assert.equal(pulirIA(g + "230 (FiO2 28%)"), g + "227 (FiO2 28%)"); // sin línea de las reglas también se recalcula
+  assert.equal(pulirIA("> 29/12/2026:\nTroponina: No disponible\n> 30/12/2026:\nBUN: 14\nIMAGEN\n> 30/12/2026:\nRadiografía de tórax: No disponible.\nEcografía renal: Normal. Conclusión: No disponible."), "> 30/12/2026:\nBUN: 14\n\nIMAGEN\n> 30/12/2026:\nEcografía renal: Normal.");
+  assert.equal(pulirIA("Urocultivo: E. coli, antibiograma no disponible todavía"), "Urocultivo: E. coli, antibiograma no disponible todavía");
 });
