@@ -145,6 +145,7 @@ const USOS = {
   vmrsbi: ["Predice si tolerará respirar solo: menos de 105.", "Paciente en prueba de retiro del ventilador."],
   vmesfuerzo: ["Detecta esfuerzo excesivo o insuficiente para ajustar soporte y sedación.", "Paciente ventilado con respiración espontánea."],
   vminicio: ["Propone los parámetros para empezar a ventilar.", "Adulto recién intubado."],
+  vtilvot: ["Estima el volumen sistólico y muestra si mejora con líquidos u otro tratamiento.", "Paciente en choque o con posible gasto bajo y ecografía a la cabecera."],
   ecohemo: ["Estima gasto cardíaco, resistencias y presiones para reconocer el tipo de choque.", "Paciente con choque o disnea y ecografía a la cabecera."],
   gases: ["Interpreta el trastorno ácido-base, la oxigenación y la perfusión.", "Paciente crítico, disnea, choque o acidosis."],
   "g-norepinefrina": ["Vasopresor de primera línea.", "Choque séptico y la mayoría de los choques con vasodilatación."],

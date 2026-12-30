@@ -20,9 +20,9 @@ function ecohemo({ p, x }) {
 
   if (gc) F("Gasto cardíaco", r(gc, 2), "L/min", "Volumen sistólico × FC");
   if (ic) F("Índice cardíaco", r(ic, 2), "L/min/m²", `Bajo si es menor de 2,2, que en este paciente equivale a un gasto de ${String(r(2.2 * sc, 2)).replace(".", ",")} L/min`, ic < 2.2 && "Índice cardíaco bajo.");
-  if (vs) F("Volumen sistólico", r(vs, 1), "mL", `Área del TSVI × ITV. Área: ${String(r(area, 2)).replace(".", ",")} cm²`);
+  if (vs) F("Volumen sistólico", r(vs, 1), "mL", `Área del LVOT × VTI. Área: ${String(r(area, 2)).replace(".", ",")} cm²`);
   if (vsi) F("Volumen sistólico indexado", r(vsi, 1), "mL/m²", "Menor de 35 se asoció a mayor mortalidad en cuidado coronario", vsi < 35 && "Volumen sistólico indexado menor de 35 mL/m².");
-  if (itv) F("ITV del TSVI", itv, "cm", "Normal mayor de 18", itv <= 18 && "ITV del TSVI disminuida.");
+  if (itv) F("VTI del LVOT", itv, "cm", "Normal: 17 a 23 con FC normal", (fc < 55 ? itv <= 18 : itv < 17) && "VTI del LVOT disminuido.");
   if (pam !== undefined) { F("Presión arterial media", r(pam, 0), "mmHg", "(TAS + 2 × TAD) / 3", pam < 65 && "Presión arterial media menor de 65 mmHg."); F("Presión de pulso", tas - tad, "mmHg", "TAS − TAD"); }
   if (pam !== undefined && gc) { const po = pam * gc / 451; F("Poder cardíaco", r(po, 2), "W", "PAM × gasto / 451. Menor de 0,6 se asoció a mayor mortalidad", po < 0.6 && "Poder cardíaco menor de 0,6 W."); if (sc) F("Poder cardíaco indexado", r(po / sc, 2), "W/m²", "PAM × índice cardíaco / 451"); }
   if (hayCava) { const mx = Math.max(cesp, cins), mn = Math.min(cesp, cins);
@@ -38,7 +38,7 @@ function ecohemo({ p, x }) {
   if (e && esep) F("E/e′ septal", r(e / esep, 1), "", "Aumentada si es 15 o más", !em && e / esep >= 15 && "E/e′ septal aumentada: sugiere presión de llenado izquierda alta.");
   if (e && elat) F("E/e′ lateral", r(e / elat, 1), "", "Aumentada si es 13 o más", !em && e / elat >= 13 && "E/e′ lateral aumentada: sugiere presión de llenado izquierda alta.");
   if (e && em) { F("E/e′ promedio", r(e / em, 1), "", "Aumentada si es 14 o más", e / em >= 14 && "E/e′ promedio aumentada: sugiere presión de llenado izquierda alta."); F("Presión en cuña estimada", r(1.24 * e / em + 1.9, 0), "mmHg", "1,24 × E/e′ promedio + 1,9. Estimación con correlación modesta"); }
-  if (!f.length) return { error: "Faltan datos para calcular. Por ejemplo: TAS y TAD; diámetro del TSVI, ITV y FC; las dos medidas de la cava; o E con e′." };
+  if (!f.length) return { error: "Faltan datos para calcular. Por ejemplo: TAS y TAD; diámetro del LVOT, VTI y FC; las dos medidas de la cava; o E con e′." };
 
   const bajo = ic !== undefined && ic < 2.2;
   const perfil = ic === undefined || rvs === undefined ? "" : bajo && rvs > 1200 ? "Gasto bajo con resistencia alta: patrón de choque cardiogénico, hipovolémico u obstructivo si hay hipoperfusión." : bajo ? "Gasto bajo sin aumento de la resistencia: busca un componente mixto si hay choque." : rvs < 800 ? "Resistencia baja con gasto conservado: patrón distributivo si hay choque." : "";
@@ -47,16 +47,38 @@ function ecohemo({ p, x }) {
   return { valor, unidad, nivel: alerta.length || perfil ? "medio" : "info", titulo, filas: f,
     conducta: [perfil, ...alerta, vm && pvc === undefined ? "Con ventilación mecánica, el colapso de la cava no estima la PVC: ingresa la medida para calcular la resistencia." : "", "Correlaciona con la clínica, el lactato y la perfusión. Ningún valor aislado diagnostica choque ni congestión."].filter(Boolean) };
 }
+/* VTI del LVOT: volumen latido, distancia minuto y respuesta a una maniobra. */
+const PIERNAS = "Elevación pasiva de piernas", LIQ = "Líquidos u otro tratamiento";
+function vtilvot({ p, x }) {
+  const { fc, peso, talla } = p, { dtsvi, itv, itv2, man } = x, coma = v => String(v).replace(".", ",");
+  if (!itv) return { error: "Escribe el VTI del LVOT. Con el diámetro y la FC se calculan el volumen sistólico y el gasto." };
+  const est = !dtsvi && talla ? 0.01 * talla + 0.25 : undefined, d = dtsvi ? dtsvi / 10 : est, sc = peso && talla ? Math.sqrt(peso * talla / 3600) : undefined;
+  const area = d ? Math.PI * (d / 2) ** 2 : undefined, vs = area ? area * itv : undefined, gc = vs && fc ? vs * fc / 1000 : undefined, ic = gc && sc ? gc / sc : undefined, dm = fc ? itv * fc : undefined;
+  const lento = fc !== undefined && fc < 55, rapido = fc !== undefined && fc > 95, bajo = lento ? itv <= 18 : itv < 17, alto = rapido ? itv >= 22 : !lento && itv > 23;
+  const f = [["VTI del LVOT", `${coma(itv)} cm`, lento ? "Con FC menor de 55 debe ser mayor de 18 cm" : rapido ? "Con FC mayor de 95, 22 cm o más sugiere gasto alto" : "Normal: 17 a 23 cm con FC normal"]], F = (n, v, u, t) => f.push([n, `${v} ${u}`, t]);
+  if (dm) F("Distancia minuto", r(dm, 0), "cm/min", "VTI × FC. Sirve para seguir el gasto sin medir el diámetro");
+  if (d) F("Diámetro del LVOT", coma(r(d * 10, 1)), "mm", dtsvi ? "Dato ingresado. Se mide una vez y se usa el mismo en los controles" : "Estimado por la talla: 0,01 × talla + 0,25 cm. Mídelo si puedes");
+  if (area) F("Área del LVOT", coma(r(area, 2)), "cm²", "π × (diámetro / 2)²");
+  if (vs) F("Volumen sistólico", r(vs, 1), "mL", "Área × VTI"); if (vs && sc) F("Volumen sistólico indexado", r(vs / sc, 1), "mL/m²", "Volumen sistólico / superficie corporal. Bajo si es menor de 35");
+  if (gc) F("Gasto cardíaco", r(gc, 2), "L/min", "Volumen sistólico × FC"); if (ic) F("Índice cardíaco", r(ic, 2), "L/min/m²", "Bajo si es menor de 2,2");
+  const cambio = itv2 ? (itv2 - itv) / itv * 100 : undefined, corte = man === PIERNAS ? 12 : 15; let resp = "";
+  if (cambio !== undefined) { const c = Math.round(cambio * 10) / 10; F("Cambio del VTI", `${c > 0 ? "+" : ""}${coma(c)}`, "%", man === PIERNAS ? "Responde si aumenta más de 12 %" : "Responde si aumenta más de 15 %");
+    resp = c > corte ? (man === PIERNAS ? "La prueba sugiere respuesta a líquidos. Dalos solo si hay hipoperfusión y sin signos de congestión." : "Hubo respuesta al tratamiento: aumentó el volumen sistólico.")
+      : man === PIERNAS && c >= 8 ? "Zona dudosa, 8 a 12 %: repite la medición. El corte del metaanálisis es 10 ± 2 % y el error entre dos exámenes es cercano a 11 %."
+      : man === PIERNAS ? "La prueba no sugiere respuesta a líquidos: más volumen probablemente no aumentará el gasto." : "Sin respuesta clara: el volumen sistólico no aumentó lo suficiente. Reconsidera la causa del choque y el tratamiento."; }
+  return { valor: coma(itv), unidad: "cm", nivel: bajo ? "medio" : "info", titulo: bajo ? "VTI bajo: volumen sistólico reducido" : alto ? "VTI alto: sugiere volumen sistólico alto" : "VTI en rango normal", filas: f,
+    conducta: [resp, bajo && itv < 15 ? "Menor de 15 cm se asoció a peor pronóstico en embolia pulmonar y a gasto bajo en falla cardíaca aguda." : "", bajo ? "Busca la causa: hipovolemia, disfunción ventricular, taponamiento o embolia pulmonar." : "", alto ? "Descarta insuficiencia aórtica u obstrucción del LVOT, que elevan el VTI falsamente; si no, piensa en estado hiperdinámico o vasodilatación." : "", "Importa más el cambio con el tratamiento que un valor aislado."].filter(Boolean) };
+}
 const X = (id, n, u, min, max) => ({ id, n, u, min, max, opc: true });
 CALCS.push({ id: "ecohemo", para: "cardio", cuenta: 21, libre: true, n: "Hemodinamia por ecocardiografía", sub: "Llena lo que tengas: se calcula lo que sea posible", sis: ["cardio", "sepsis"],
   tags: "eco ecocardiograma pocus gasto cardiaco indice cardiaco vti itv tsvi lvot vena cava pvc resistencia vascular rvs svr poder cardiaco cpo e/e' presion en cuna pcwp diastolica choque paraclinica",
   campos: ["tas", "tad", "fc", "peso", "talla"], opc: ["tas", "tad", "fc", "peso", "talla"], items: [],
-  extra: [X("dtsvi", "Diámetro del TSVI", "mm", 10, 40), X("itv", "ITV del TSVI", "cm", 2, 60),
+  extra: [X("dtsvi", "Diámetro del LVOT", "mm", 10, 40), X("itv", "VTI del LVOT", "cm", 2, 60),
     { id: "resp", n: "Respiración", ops: ["Espontánea", POSITIVA], opc: true }, X("pvc", "PVC medida", "mmHg", 0, 40),
     X("cesp", "Cava en espiración", "mm", 2, 50), X("cins", "Cava en inspiración", "mm", 0, 50),
     X("e", "Onda E mitral", "cm/s", 10, 300), X("a", "Onda A mitral", "cm/s", 5, 300), X("elat", "e′ lateral", "cm/s", 1, 40), X("esep", "e′ septal", "cm/s", 1, 40)],
-  calc: ecohemo, sig: ["gases", "vmpanel"],
-  lim: "Son estimaciones, no mediciones invasivas. El diámetro del TSVI se eleva al cuadrado: un error pequeño cambia mucho el gasto. Es menos confiable con mala alineación del Doppler, insuficiencia aórtica significativa, cortocircuitos o arritmia. E/e′ no aplica bien con calcificación o prótesis mitral, y su correlación con la presión en cuña es modesta (r 0,43). La PVC por cava falla con ventilación mecánica, mal esfuerzo inspiratorio, atletas y embarazo. Si no eliges la respiración, se asume espontánea. Superficie corporal por Mosteller.",
+  calc: ecohemo, sig: ["vtilvot", "gases", "vmpanel"],
+  lim: "Son estimaciones, no mediciones invasivas. El diámetro del LVOT se eleva al cuadrado: un error pequeño cambia mucho el gasto. Es menos confiable con mala alineación del Doppler, insuficiencia aórtica significativa, cortocircuitos o arritmia. E/e′ no aplica bien con calcificación o prótesis mitral, y su correlación con la presión en cuña es modesta (r 0,43). La PVC por cava falla con ventilación mecánica, mal esfuerzo inspiratorio, atletas y embarazo. Si no eliges la respiración, se asume espontánea. Superficie corporal por Mosteller.",
   refs: [["Guía ASE de corazón derecho. J Am Soc Echocardiogr 2025;38:141", pm(40044341)], ["Guía ASE de función diastólica. J Am Soc Echocardiogr 2025;38:537", pm(40617625)], ["Guía ASE de ecocardiografía como monitor. J Am Soc Echocardiogr 2015;28:40", pm(25559474)], ["Jentzer. JACC Cardiovasc Imaging 2021;14:321", pm(32828777)],
     ["Fincke. Poder cardíaco. J Am Coll Cardiol 2004;44:340", pm(15261929)], ["Nagueh. Presión en cuña. J Am Coll Cardiol 1997;30:1527", pm(9362412)], ["Martelli. E/e′ y presión en cuña. J Crit Care 2023;76:154281", pm(36867978)], ["Barbier. Distensibilidad de la cava. Intensive Care Med 2004;30:1740", pm(15034650)], ["Mosteller. N Engl J Med 1987;317:1098", pm(3657876)], ["Idea original: Appcardio, Echocardiography Hemodynamics", "https://appcardio.com/echocardiography-hemodynamics/"]] });
 
@@ -128,6 +150,14 @@ function gases({ p, x }) {
   return { valor: ab ? ab.valor : "Resultados", unidad: "", nivel: ab?.nivel === "alto" || lact >= 4 ? "alto" : malos || alerta.length || perfil || ab?.nivel === "medio" ? "medio" : ab ? "ok" : "info", titulo: ab ? ab.titulo : "Agrega pH y PaCO₂ para el diagnóstico ácido-base", filas: f,
     conducta: [perfil, ...alerta, ...(ab?.conducta ?? []).filter(t => t !== "Correlaciona con la clínica." && !alerta.includes(t)), "Correlaciona con la clínica, el llenado capilar y la tendencia."].filter(Boolean) };
 }
+CALCS.push({ id: "vtilvot", para: "cardio", cuenta: 9, libre: true, n: "VTI y LVOT por ecografía", sub: "Volumen sistólico, gasto y respuesta a líquidos", sis: ["cardio", "sepsis"],
+  tags: "vti lvot itv tsvi integral velocidad tiempo tracto de salida ventriculo izquierdo eco pocus gasto cardiaco volumen sistolico respuesta a liquidos elevacion pasiva de piernas plr distancia minuto choque paraclinica",
+  campos: ["fc", "peso", "talla"], opc: ["fc", "peso", "talla"], items: [],
+  extra: [X("dtsvi", "Diámetro del LVOT", "mm", 10, 40), X("itv", "VTI del LVOT", "cm", 2, 60), { id: "man", n: "Maniobra", ops: [PIERNAS, LIQ], opc: true }, X("itv2", "VTI después de la maniobra", "cm", 2, 60)],
+  calc: vtilvot, sig: ["ecohemo", "vmpanel"],
+  como: "LVOT: paraesternal eje largo, en mitad de la sístole, de borde interno a borde interno. VTI: apical de 5 o 3 cámaras, Doppler pulsado paralelo al flujo, a cerca de 1 cm de la válvula aórtica, trazando el contorno; promedia 3 latidos, o 5 o más en fibrilación auricular.",
+  lim: "No es confiable con insuficiencia aórtica moderada o grave ni con obstrucción del LVOT. El diámetro se eleva al cuadrado: 2 mm de error cambian el gasto cerca de 25 %. Entre dos exámenes del mismo operador, un cambio menor de 11 % puede ser error de medición; con operadores distintos, menor de 14 %. Sin maniobra elegida se usa el corte de 15 %.",
+  refs: [["Blanco. VTI y distancia minuto. Ultrasound J 2020;12:21", "https://doi.org/10.1186/s13089-020-00170-x"], ["Guía ASE de ecocardiografía como monitor. J Am Soc Echocardiogr 2015;28:40", pm(25559474)], ["Monnet. Elevación pasiva de piernas, metaanálisis. Intensive Care Med 2016;42:1935", "https://doi.org/10.1007/s00134-015-4134-1"], ["Jozwiak. Menor cambio detectable. Crit Care 2019;23:116", "https://doi.org/10.1186/s13054-019-2413-x"], ["Jentzer. JACC Cardiovasc Imaging 2021;14:321", pm(32828777)], ["Mosteller. N Engl J Med 1987;317:1098", pm(3657876)]] });
 CALCS.push({ id: "gases", destaca: "gota", cuenta: 27, para: "gota", pri: true, lector: true, libre: true, n: "Gases arteriales", sub: "Ácido-base, oxigenación y perfusión", sis: ["resp", "renal", "vent", "sepsis"],
   tags: "gasometria gasimetria agv ga lector interprete acidosis alcalosis bicarbonato ph po2 lactato bogota gases venosos venosa central svo2 scvo2 cao2 cvo2 do2 vo2 aporte entrega consumo extraccion delta co2 pco2 gap diferencia venoarterial arteriovenosa pafi safi gradiente alveolar winter anion gap delta ratio choque perfusion paraclinica flexicalc",
   campos: ["lugar", "ph", "pco2", "po2", "hco3", "fio2", "na", "cl", "alb", "lact", "edad", "fr"], opc: ["ph", "pco2", "po2", "hco3", "fio2", "na", "cl", "alb", "lact", "edad", "fr"], items: [],
@@ -139,5 +169,5 @@ CALCS.push({ id: "gases", destaca: "gota", cuenta: 27, para: "gota", pri: true, 
   lim: "Las muestras arterial y venosa deben ser simultáneas. La venosa debe ser central o mixta: una periférica no sirve para estos cálculos. La saturación central suele diferir de la mixta. Los cortes de ΔPCO₂ (6 mmHg) y de su razón con la diferencia de O₂ (1,4) vienen de estudios observacionales, no de una guía, y no se han validado para la altura de Bogotá; la razón es poco confiable si la diferencia arteriovenosa es muy pequeña o hay hiperventilación. Los rangos habituales de contenido, entrega y consumo de O₂ son de fisiología a nivel del mar. La FR estimada supone volumen corriente, espacio muerto y producción de CO₂ constantes. " + G.TEXTOS.lim,
   refs: [["Mesquida. Razón ΔPCO₂/Ca-vO₂ y fórmulas de contenido. Crit Care 2015;19:126", pm(25888382)], ["Mekontso-Dessap. Intensive Care Med 2002;28:272", pm(11904655)], ["Vallée. ΔPCO₂ en choque séptico. Intensive Care Med 2008;34:2218", pm(18607565)], ["Gavelli. Índices derivados del CO₂. J Thorac Dis 2019;11:S1528", pm(31388457)], ["Guía ESICM de choque y monitoría. Intensive Care Med 2025;51:1971", pm(41236566)],
     ["Rice. SpO₂/FiO₂ y PaO₂/FiO₂. Chest 2007;132:410", pm(17573487)], ["Severinghaus. Curva de disociación. J Appl Physiol 1979;46:599", pm(35496)], ["Extracción de oxígeno. LITFL", "https://litfl.com/oxygen-extraction-ratio/"], ...G.TEXTOS.refs] });
-if (typeof module !== "undefined") module.exports = { ecohemo, gases };
+if (typeof module !== "undefined") module.exports = { ecohemo, vtilvot, gases };
 })(typeof module !== "undefined" ? require("./datos.js") : { CALCS, evaluar });

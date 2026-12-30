@@ -156,10 +156,18 @@ test("Paraclínica: el número que muestra la pestaña es el de resultados con t
   const p = { lugar: "Bogotá", ph: 7.2, pco2: 30, po2: 60, hco3: 11, fio2: 50, na: 140, cl: 100, alb: 3, lact: 5, edad: 50, fr: 25, peso: 70, talla: 170, tas: 110, tad: 60, fc: 90 }, C = id => D.CALCS.find(c => c.id === id);
   const n = (id, x) => { const e = D.evaluar(C(id), {}, p, x); assert.equal(e.res.filas.filter(f => f.length > 1).length, C(id).cuenta, id); };
   n("gases", { sao2: 92, svo2: 60, pvo2: 32, pvco2: 48, hb: 12, gc: 5, pm: 12, meta: 35 });
+  n("vtilvot", { dtsvi: 20, itv: 13, itv2: 20, man: "Líquidos u otro tratamiento" });
   n("ecohemo", { dtsvi: 20, itv: 18, resp: "Espontánea", pvc: 8, cesp: 18, cins: 8, e: 80, a: 60, elat: 10, esep: 8 });
 });
 test("antídotos: la herramienta enlazada existe", () => { for (const c of require("../web/farmacologia.js").ANTIDOTOS) if (c.calc) assert.ok(D.CALCS.some(x => x.id === c.calc), c.calc); });
 test("Cairo-Bishop separa laboratorio y clínica", () => {
   const no = Object.fromEntries(C("cairo").items.map(i => [i.id, 0])), t = x => ev("cairo", { ...no, ...x }).res.titulo;
   assert.match(t({ i0: 1 }), /No cumple/); assert.match(t({ i0: 1, i1: 1 }), /de laboratorio/); assert.match(t({ i0: 1, i1: 1, i4: 1 }), /clínica/); assert.match(t({ i4: 1, i6: 1 }), /No cumple/);
+});
+test("VTI y LVOT: casos de Blanco 2020 y cortes", () => {
+  const q = (p, x) => ev("vtilvot", {}, p, x).res, v = (o, n) => parseFloat(o.filas.find(f => f[0] === n)?.[1].replace(",", "."));
+  const o = q({ fc: "80" }, { dtsvi: "20", itv: "13", itv2: "20" }); cerca(v(o, "Volumen sistólico"), 41, 0.5); cerca(v(o, "Gasto cardíaco"), 3.3, 0.05); assert.equal(v(o, "Distancia minuto"), 1040); cerca(v(o, "Cambio del VTI"), 54, 0.5); assert.match(o.titulo, /bajo/); assert.match(o.conducta[0], /Hubo respuesta/);
+  const t = (itv, fc) => q(fc ? { fc: String(fc) } : {}, { itv: String(itv) }).titulo; assert.match(t(17), /normal/); assert.match(t(16.9), /bajo/); assert.match(t(18, 50), /bajo/); assert.match(t(22, 100), /alto/); assert.match(t(24), /alto/); assert.match(t(21, 100), /normal/);
+  const m = b => q({}, { itv: "20", itv2: String(b), man: "Elevación pasiva de piernas" }).conducta[0]; assert.match(m(23), /sugiere respuesta/); assert.match(m(22), /dudosa/); assert.match(m(21), /no sugiere/);
+  cerca(v(q({ talla: "175" }, { itv: "20" }), "Diámetro del LVOT"), 20, 0.01); assert.ok(ev("vtilvot").error.length);
 });

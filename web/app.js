@@ -163,7 +163,7 @@ function calculadora(c) {
   pintar(c);
 }
 /* Utilidad, población y limitaciones arriba; si la limitación es larga, queda plegada. */
-const ficha = c => { const u = USOS[c.id], dato = (t, x) => `<p><b>${t}</b> ${x}</p>`; return `<div class="ficha">${u ? dato("Para qué sirve:", u[0]) + dato("En quién:", u[1]) : ""}${c.lim.length > 220 ? `<details><summary>Limitaciones</summary><p>${c.lim}</p></details>` : dato("Limitaciones:", c.lim)}</div>`; };
+const ficha = c => { const u = USOS[c.id], dato = (t, x) => `<p><b>${t}</b> ${x}</p>`; return `<div class="ficha">${u ? dato("Para qué sirve:", u[0]) + dato("En quién:", u[1]) : ""}${c.como ? dato("Cómo medirlo:", c.como) : ""}${c.lim.length > 220 ? `<details><summary>Limitaciones</summary><p>${c.lim}</p></details>` : dato("Limitaciones:", c.lim)}</div>`; };
 /* Solo estos resultados son textos que vale la pena pegar en la historia. */
 const LARGAS = ["gases", "ecohemo", "vmpanel", "rsi"];
 const datosExtra = c => { if (c.goteo) { const { dosis, ml, de, ...x } = ext[c.id] ?? {}; return de === "ml" ? { ...x, ml } : { ...x, dosis }; } if (c.extra) return { ...ext[c.id], ...c.hereda?.(ext[c.id], ext, pac) }; const o = { ...ext[c.id] }; for (const k in o) if (k !== "ok") { const n = leer(o[k], 1e-6, 1e6); o[k] = n ?? undefined; } return o; };
