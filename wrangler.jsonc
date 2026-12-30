@@ -1,6 +1,9 @@
 {
   "name": "emergency",
+  "main": "ia/worker.mjs", // solo atiende /api/leer; los archivos de web/ se sirven antes
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
-  "assets": { "directory": "./web" }
+  "assets": { "directory": "./web" },
+  "ai": { "binding": "AI" },
+  "observability": { "enabled": false } // sin registros
 }

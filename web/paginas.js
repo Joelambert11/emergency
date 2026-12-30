@@ -118,7 +118,7 @@ function pasar() {
 /* ---------- Enlace con app.js ---------- */
 const PAGINAS = { estudios, ecg: galeria, dosis, renal, antibioticos }, REPINTA = { dosis: pintarDosis, renal: pintarRenal, antibioticos: pintarFoco }, aqui = () => location.hash.slice(1);
 const pintar = h => { const g = temaEst(h); if (g) { patologia(g); return true; } const x = uno(h), f = Object.hasOwn(PAGINAS, h) && PAGINAS[h]; if (x) ecg(x); else if (f) f(); else return false; return true; };
-const volver = h => (h === "ecg" ? (A.antes === "inicio" ? A.antes : "paraclinica") : uno(h) ? (A.antes === "inicio" ? A.antes : "ecg") : Object.hasOwn(REPINTA, h) ? (A.antes === "inicio" || A.antes === "reportador" || uno(A.antes) ? A.antes : "farmacologia") : "");
+const volver = h => (h === "ecg" ? (A.antes === "inicio" ? A.antes : "paraclinica") : uno(h) ? (A.antes === "inicio" ? A.antes : "ecg") : Object.hasOwn(REPINTA, h) ? (A.antes === "inicio" || /^reportador/.test(A.antes) || uno(A.antes) ? A.antes : "farmacologia") : "");
 /* Resultados para los buscadores: en Scores, solo ECG; en el Vademécum, solo medicamentos. */
 function hallar(t, donde) {
   if (!t.length) return ""; const f = (h, ic, n, s) => `<div class="fila">${icono(ic)}<a href="#${h}"><b>${n}</b><span class="mut">${coma(s)}</span></a></div>`, xs = [];
