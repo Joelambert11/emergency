@@ -228,3 +228,10 @@ test("reportador: un reporte anterior con Ionograma sale como Electrolitos", () 
   const { reporteDe } = require("../web/reportes.js"), f = t => reporteDe("> 29/12/2026:\n" + t, false).texto;
   for (const n of ["Ionograma", "Electrolitos"]) assert.equal(f(`BUN: 18, Crt: 1.1\n${n}: Sodio: 137, Cloro: 103, Potasio: 4.2`), "> 29/12/2026:\nBUN: 18, Crt: 1.1\nElectrolitos: Sodio: 137, Cloro: 103, Potasio: 4.2");
 });
+
+test("reportador: Sistema AGFA no va en las imágenes", () => {
+  const { reporteDe } = require("../web/reportes.js"), f = t => reporteDe("29/12/2026\n" + t, false), fin = "TAC de tórax: Sin derrame pleural. Conclusión: Normal.";
+  for (const t of ["TAC DE TORAX\nSistema AGFA\nSin derrame pleural.\nOPINION: Normal.", "TAC DE TORAX - SISTEMA AGFA\nSin derrame pleural. Sistema AGFA.\nOPINION: Normal.", "Sistema: AGFA\nTAC DE TORAX\nEstudio leído en sistema AGFA. Sin derrame pleural sistema AGFA.\nOPINION: Normal.\nSISTEMA AGFA"]) {
+    const r = f(t); assert.equal(r.texto.split("\n").pop(), fin); assert.deepEqual(r.dudas, []); assert.ok(r.omitidas.includes("Sistema AGFA")); }
+  assert.match(f("TAC DE TORAX\nSistema nervioso central normal.").texto, /Sistema nervioso central normal/);
+});

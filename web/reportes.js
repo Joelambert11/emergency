@@ -138,10 +138,13 @@ const R_CORTADO = /^(\*+ ?)?(img|nrbc)\s*[#%]?(?![a-z0-9])\s*(?:\((?:granulo|eri
 /* También corta a 20 letras los demás ("NITROGENO UREICO (BU"): se completan solo si no hay duda de cuál examen es. */
 const CORTOS = new Map(); for (const e of SANGRE) if (e.a.length > 20) { const k = e.a.slice(0, 20).trim(); if (!CORTOS.has(k)) CORTOS.set(k, []); CORTOS.get(k).push(e); }
 const completar = l => { const x = /^(?:\*+ ?)?/.exec(l)[0].length, t = plano(l).slice(x); for (const [k, es] of CORTOS) if (t.startsWith(k) && !/^[a-z0-9]/.test(t.slice(k.length)) && !SANGRE.some(e => e.a.length > k.length && t.startsWith(e.a)) && new Set(es.map(e => e.g + e.n)).size === 1 && !SANGRE.some(e => e.a === k && e.n !== es[0].n)) return l.slice(0, x) + es[0].a + l.slice(x + k.length); return l; };
+/* Marca del visor de imágenes: "Sistema AGFA" no va en el reporte, venga sola o dentro de una frase. */
+const R_VISOR = /[ \t]*[-–|,(]?[ \t]*(?:(?:(?:estudio|examen|im[aá]genes)[ \t]+)?(?:(?:le[ií]d|realizad|adquirid|procesad|visualizad|evaluad)[oa]s?[ \t]+)?(?:en|con|por)[ \t]+(?:el[ \t]+)?)?(?<!\p{L})sistema[ \t]*:?[ \t]*agfa(?!\p{L})[ \t]*\)?[ \t]*(\.?)/giu;
+const sinVisor = t => String(t ?? "").replace(R_VISOR, (x, punto, i, s) => (/[^\s.:]$/.test(s.slice(0, i).replace(/[ \t]+$/, "")) ? punto : "") + (/^[\p{L}\d]/u.test(s.slice(i + x.length)) ? " " : ""));
 function analizar(texto) {
-  const ls = String(texto ?? "").split(/\r?\n/).map(l => l.replace(/[\u00a0\u200b]/g, " ").replace(/\t+| {2,}/g, " | ").replace(/ +/g, " ").replace(/^[\s|]+|[\s|]+$/g, "")
+  const visor = sinVisor(texto) !== String(texto ?? ""), ls = sinVisor(texto).split(/\r?\n/).map(l => l.replace(/[\u00a0\u200b]/g, " ").replace(/\t+| {2,}/g, " | ").replace(/ +/g, " ").replace(/^[\s|]+|[\s|]+$/g, "")
     .replace(R_CORTADO, "$1$2 ").replace(/^(\*+ ?)?pct\s*\(plaquet[^)|:\d]*\)?/i, "$1Plaquetocrito ").trim()).map(completar).filter(Boolean);
-  const dias = new Map(), omitidas = [], dudas = [], avisos = new Set(); let fecha = "", rango = 0, ctx = { c: "", tipo: "" }, auto = false, bl = null, im = null, vb = null, saltaRef = false, hecho = false, soloVal = false;
+  const dias = new Map(), omitidas = visor ? ["Sistema AGFA"] : [], dudas = [], avisos = new Set(); let fecha = "", rango = 0, ctx = { c: "", tipo: "" }, auto = false, bl = null, im = null, vb = null, saltaRef = false, hecho = false, soloVal = false;
   const hoy = () => { if (!dias.has(fecha)) dias.set(fecha, { labs: [], hechas: [], est: [], img: [] }); if (rango === 1) soloVal = true; return dias.get(fecha); };
   const orina = () => ctx.c === "uro" || ctx.c === "sed";
   const pon = (xs, l) => { for (const x of xs) {
@@ -335,7 +338,7 @@ function gasesDe(xs, v, avisos) {
 }
 function reporteDe(texto, may) {
   const a = analizar(texto), M = may ? mayusculas : x => x, fs = [...a.dias.keys()].sort((x, y) => clave(x).localeCompare(clave(y)));
-  if (!fs.some(f => a.dias.get(f).labs.some(x => x.g !== "crudo") || a.dias.get(f).hechas.length || a.dias.get(f).est.length || a.dias.get(f).img.length)) return { texto: M(String(texto ?? "").trim() && frase2(texto)), omitidas: [], dudas: [], avisos: [], n: 0 };
+  if (!fs.some(f => a.dias.get(f).labs.some(x => x.g !== "crudo") || a.dias.get(f).hechas.length || a.dias.get(f).est.length || a.dias.get(f).img.length)) return { texto: M(sinVisor(texto).trim() && frase2(sinVisor(texto).trim())), omitidas: [], dudas: [], avisos: [], n: 0 };
   const lab = [], est = [], img = [];
   for (const f of fs) { const d = a.dias.get(f), h = f ? [`> ${f}:`] : [], ls = lineasDe(d, a.avisos); if (ls.length) lab.push([...h, ...ls].join("\n")); if (d.est.length) est.push([...h, ...d.est].join("\n")); if (d.img.length) img.push([...h, ...d.img].join("\n")); }
   if (a.dias.has("")) a.avisos.add("Hay resultados sin fecha: agrégala arriba, por ejemplo 29/12/2026.");
