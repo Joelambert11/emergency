@@ -168,6 +168,6 @@ test("VTI y LVOT: casos de Blanco 2020 y cortes", () => {
   const q = (p, x) => ev("vtilvot", {}, p, x).res, v = (o, n) => parseFloat(o.filas.find(f => f[0] === n)?.[1].replace(",", "."));
   const o = q({ fc: "80" }, { dtsvi: "20", itv: "13", itv2: "20" }); cerca(v(o, "Volumen sistólico"), 41, 0.5); cerca(v(o, "Gasto cardíaco"), 3.3, 0.05); assert.equal(v(o, "Distancia minuto"), 1040); cerca(v(o, "Cambio del VTI"), 54, 0.5); assert.match(o.titulo, /bajo/); assert.match(o.conducta[0], /Hubo respuesta/);
   const t = (itv, fc) => q(fc ? { fc: String(fc) } : {}, { itv: String(itv) }).titulo; assert.match(t(17), /normal/); assert.match(t(16.9), /bajo/); assert.match(t(18, 50), /bajo/); assert.match(t(22, 100), /alto/); assert.match(t(24), /alto/); assert.match(t(21, 100), /normal/);
-  const m = b => q({}, { itv: "20", itv2: String(b), man: "Elevación pasiva de piernas" }).conducta[0]; assert.match(m(23), /sugiere respuesta/); assert.match(m(22), /dudosa/); assert.match(m(21), /no sugiere/);
+  const m = b => q({}, { itv: "20", itv2: String(b), man: "Elevación pasiva de piernas" }).conducta[0]; assert.match(m(23), /sugiere respuesta/); assert.match(m(22), /dudosa/); assert.match(m(21), /no sugiere/); assert.match(m(21.8), /no sugiere/); assert.match(m(22.4), /dudosa/); assert.match(m(22.5), /sugiere respuesta/);
   cerca(v(q({ talla: "175" }, { itv: "20" }), "Diámetro del LVOT"), 20, 0.01); assert.ok(ev("vtilvot").error.length);
 });
