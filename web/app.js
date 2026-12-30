@@ -81,6 +81,21 @@ const aviso = t => { $("#aviso").textContent = t; clearTimeout(reloj); reloj = s
 const persistir = (k, v) => { const bien = guardar(k, v); if (!bien) aviso("No se pudo guardar en este dispositivo"); else if (["fav", "notas", "libretas", "anot", "papelera"].includes(k)) cuentas?.hubo(); };
 /* El botón que copió queda destacado hasta que se use el otro o cambie el contenido. */
 const copiar = async (t, b, nota = "") => { try { await navigator.clipboard.writeText(t); aviso("Copiado" + nota); if (b) { b.parentElement.querySelectorAll(".copia").forEach(x => x.setAttribute("aria-pressed", x === b)); } } catch { aviso("No se pudo copiar"); } };
+/* Botón de copiar del encabezado: se copia tal cual. */
+const HISTORIA = `SEXO: 
+EDAD: 
+MOTIVO CONSULTA: 
+TIEMPO: 
+SÍNTOMAS PRINCIPALES: 
+SÍNTOMAS ASOCIADOS: 
+MANEJO EN CASA: 
+ACOMPAÑANTE: 
+ANTECEDENTES: 
+SIGNOS VITALES: 
+PARACLÍNICOS DE INGRESO:  
+EXAMEN FÍSICO DESTACADO: 
+DIAGNÓSTICO: 
+PLAN:`;
 const norm = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const estrella = id => `<button class="estrella" data-fav="${id}" aria-pressed="${fav.includes(id)}" aria-label="Favorito">${linea("estrella")}</button>`;
 const lista = (cs, ico) => `<div class="lista">${cs.map(c => `<div class="fila${c.destaca ? " destacada" : ""}">${c.destaca || ico ? icono(c.destaca || c[ico]) : ""}<a href="#calc-${c.id}"><b>${c.n}</b><span class="mut">${c.sub}</span></a>${estrella(c.id)}</div>`).join("")}</div>`;
@@ -503,6 +518,7 @@ document.addEventListener("click", ev => {
   else if (b.id === "ideas") { if (location.hash !== "#ideas") location.hash = "ideas"; }
   else if (b.id === "volver" && /^#(ajustes|ideas)$/.test(location.hash)) location.hash = origen || "inicio";
   else if (d.idea || d.doc || /^(idea|doc)-/.test(b.id)) tocarIdeas(b, d);
+  else if (b.id === "plantilla") copiar(HISTORIA);
   else if (b.id === "volver") { const s = c && c.sis[0]; location.hash = location.hash === "#sis-" + EN_PARA ? "paraclinica" : /^#(antidotos|oftalmologia)/.test(location.hash) ? (antes === "inicio" ? antes : "farmacologia") : procActual() ? (antes === "inicio" ? antes : "procedimientos") : n ? trasNota() : libActual() || location.hash === "#papelera" ? "notas" : s && antes === "sis-" + s ? antes : antes && antes !== location.hash.slice(1) && !/^(calc|nota)-/.test(antes) ? antes : c?.goteo ? "farmacologia" : "inicio"; }
   else if (d.desmarcar) { hecho[d.desmarcar] = {}; V.querySelectorAll("[data-hecho]").forEach(x => { x.checked = false; }); aviso("Lista sin marcas"); }
   else if (d.nuevo) { hecho = {}; pac = {}; sel = {}; ext = {}; ruta = {}; rep = ""; gas = ""; lleno = {}; anti = { inr: "", q: "", ab: [] }; pagina(); aviso("Datos del paciente borrados"); }
