@@ -383,12 +383,15 @@ function reportador() {
   V.innerHTML = `<label>Pega aquí los paraclínicos o la lectura de la imagen<textarea id="r-txt"></textarea></label><button class="ancho pri" id="r-pegar">${linea("pegar")} Pegar</button><div class="ops" role="group" aria-label="Texto del reporte"><button data-may="no" aria-pressed="${!repMay}">Normal</button><button data-may="si" aria-pressed="${repMay}">MAYÚSCULA</button></div><button class="ancho" id="r-limpiar">${linea("papelera")} Limpiar todo</button><div id="rep-res" aria-live="polite"></div>`;
   $("#r-txt").value = rep; pintarReporte();
 }
+/* Líneas repetidas en una sola, con cuántas veces venían. */
+const juntas = xs => { const m = new Map(); xs.forEach(x => m.set(x, (m.get(x) ?? 0) + 1)); return [...m].map(([x, k]) => (k > 1 ? `${x} (${k} veces)` : x)); };
+let dudasAb = false;
 function pintarReporte() {
-  $("#r-limpiar").hidden = !rep;
+  $("#r-limpiar").hidden = !rep; dudasAb = !!$("#rep-res details.revisa")?.open;
   const r = reporteDe(rep, repMay);
   const lista = (t, xs) => (xs.length ? `<div class="revisa"><b>${t}</b><ul>${xs.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "");
-  $("#rep-res").innerHTML = !r.texto && !r.dudas.length ? "" : `${lista("Revisa antes de copiar", r.avisos)}${lista("No entró al reporte", r.dudas)}${r.texto ? `<div class="res"><p class="texto">${esc(r.texto)}</p><button class="copia ancho" data-rep="1">Copiar reporte</button></div>
-  <p class="mut">Compara con el original antes de copiar.</p>` : ""}${r.omitidas.length ? `<details><summary>Omitido a propósito: ${r.omitidas.length}</summary><p class="mut texto">${esc(r.omitidas.join("\n"))}</p></details>` : ""}`;
+  $("#rep-res").innerHTML = !r.texto && !r.dudas.length ? "" : `${lista("Revisa antes de copiar", r.avisos)}${r.dudas.length ? `<details class="revisa"${dudasAb ? " open" : ""}><summary>No entró al reporte: ${juntas(r.dudas).length}</summary><ul>${juntas(r.dudas).map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>` : ""}${r.texto ? `<div class="res"><p class="texto">${esc(r.texto)}</p><button class="copia ancho" data-rep="1">Copiar reporte</button></div>
+  <p class="mut">Compara con el original antes de copiar.</p>` : ""}${r.omitidas.length ? `<details><summary>Omitido a propósito: ${r.omitidas.length}</summary><p class="mut texto">${esc(juntas(r.omitidas).join("\n"))}</p></details>` : ""}`;
 }
 /* Pega lo copiado; si ya hay texto, lo agrega debajo. El iPhone pide confirmar con su propio aviso "Pegar". */
 async function pegarReporte() {

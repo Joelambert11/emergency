@@ -204,3 +204,13 @@ test("cada herramienta dice para qué sirve y en quién", () => {
   const { USOS } = require("../web/usos.js"); require("../web/scores.js");
   for (const c of CALCS) assert.equal(USOS[c.id]?.filter(x => x.length > 6).length, 2, c.id);
 });
+test("reportador: no salen granulocitos inmaduros, NRBC ni rangos sueltos", () => {
+  const { reporteDe } = require("../web/reportes.js"), f = t => reporteDe("29/12/2026\n" + t, false).texto.replace("> 29/12/2026:\n", "");
+  for (const j of [": 0.8", " 0.8 %", "\t0.0\t10^3/uL\t0-1", "\n0.8\n%"]) assert.equal(f(`HB 13.2 g/dL\nIMG (GRANULOCITOS IN${j}\nNRBC (eritrocitos NU${j}\nBUN 18 mg/dL\nRango de Referencia: 6-20`), "Hemograma: Hb 13.2\nBUN: 18", j);
+  assert.equal(f("BUN: 18\nRango de Referencia:\n6-20\nIgG: 900\nValor de referencia: 700 - 1600"), "BUN: 18\nIgG: 900");
+});
+test("reportador: nombres repetidos y encabezados se omiten; los comentarios de la muestra no", () => {
+  const { reporteDe } = require("../web/reportes.js"), h = x => `PACIENTE FICTICIO DE PRUEBA\nNombre Examen\tResultado\tUnidades\tV.Ref/P.Corte\nMUESTRA HEMOLIZADA\n${x}\n`;
+  const o = reporteDe("29/12/2026\n" + h("SODIO 138 mmol/L") + h("BUN 18 mg/dL") + "DOCTOR: NOMBRE FICTICIO | Medicina de Urgencias\nReg. Médico: 1234567", false);
+  assert.deepEqual([...new Set(o.dudas)], ["MUESTRA HEMOLIZADA"]); assert.equal(o.texto, "> 29/12/2026:\nBUN: 18\nIonograma: Sodio: 138");
+});

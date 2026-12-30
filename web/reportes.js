@@ -93,9 +93,9 @@ function leerLinea(linea, orina) {
 const soloExtra = l => { let t = plano(l).trim(); if (!t) return false; for (let k = 0; t && k < 9; k++) { const m = R_RELLENO.exec(t) ?? R_UNI.exec(t) ?? R_RAN.exec(t) ?? R_BANDERA.exec(t); if (!m) return false; t = t.slice(m[0].length); } return !t; };
 const soloNombre = l => { const t = plano(l).trim().replace(/\s*\([^)]*\)$/, "").replace(/[\s:.]+$/, ""); return SANGRE.concat(ORINA).some(e => e.a === t); };
 
-const R_IDENT = /^(?:(?:nombres?|apellidos?|paciente|documento|identificacion|cedula|c\.?c\.?|edad|sexo|genero|eps|entidad|aseguradora|telefono|direccion|ubicacion|correo|fecha de nacimiento|fecha (?:de )?impresion|medico|profesional|solicita(?:do|nte)?|servicio|cama|habitacion|sede|pagina|bacteriolog[oa]|firma|firmado|registro|validado|historia clinica|historia|hc|n[ou]mero|orden|ingreso|hora)(?![a-z])[^:]{0,25}:)/;
-const R_ADMIN = /^>?\s*(?:orden medica|numero de|nota \d+|importado|validado por|estudio labcore|resultado critico|valor (?:prioritario|critico)|bacteriolog[oa]|registro medico|histograma|dispersograma|estado de(?:l)? resultado|metodo(?:logia)?(?![a-z])|unidades:|valores de ref)/;
-const R_ENCAB = /^(?:nombre examen|examen(?:es)?|prueba|analito|parametro|resultados?|unidad(?:es)?|v\.? ?ref\.?|valor(?:es)?(?: de referencia)?|referencia|rango|laboratorio clinico|metodo|paraclinicos|[\s|\-_=*:.<>\/])+$/;
+const R_IDENT = /^(?:(?:nombres?|apellidos?|paciente|documento|identificacion|cedula|c\.?c\.?|edad|sexo|genero|eps|entidad|aseguradora|telefono|direccion|ubicacion|correo|fecha de nacimiento|fecha (?:de )?impresion|medico|profesional|solicita(?:do|nte)?|servicio|cama|habitacion|sede|pagina|bacteriolog[oa]|doctora?|reg(?:\.|istro)? ?medico|firma|firmado|registro|validado|historia clinica|historia|hc|n[ou]mero|orden|ingreso|hora)(?![a-z])[^:]{0,25}:)/;
+const R_ADMIN = /^>?\s*(?:orden medica|numero de|nota \d+|importado|validado por|estudio labcore|resultado critico|valor (?:prioritario|critico)|bacteriolog[oa]|registro medico|histograma|dispersograma|estado de(?:l)? resultado|metodo(?:logia)?(?![a-z])|unidades:|valores de ref|(?:rangos?|intervalos?|valor(?:es)?)(?: biologicos?| normal(?:es)?)?(?: de)? ref)/;
+const R_ENCAB = /^(?:nombre examen|examen(?:es)?|prueba|analito|parametro|resultados?|unidad(?:es)?|v\.? ?ref\.?(?:\/ ?p\.? ?corte)?|p\.? ?corte|valor(?:es)?(?: de referencia)?|referencia|rango|laboratorio clinico|metodo|paraclinicos|[\s|\-_=*:.<>\/])+$/;
 const R_GRUPO = /^((?:citoquimico(?: de| del)? )?(?:liquido [a-z]+(?:[ -]raquideo)?|lcr)|electrolitos (?:en orina|urinarios)|orina de 24 horas|hemograma(?: completo| tipo [iv]+| i[iv]*)?|cuadro hematico(?: completo)?|quimica sanguinea|(?:quimica|hematologia|inmunologia|microbiologia|endocrinologia|toxicologia|hormonas|serologia|marcadores tumorales|biologia molecular|coagulacion)(?: [a-z]+){0,2}|electrolitos|ionograma|funcion renal|perfil hepatico|perfil lipidico|coagulacion|tiempos de coagulacion|pruebas de coagulacion|inmunologia|microbiologia|hematologia|gases(?: arteriales| venosos)?|gasometria(?: arterial| venosa)?|uroanalisis|parcial de orina|examen de orina|orinas?|sedimento(?: urinario)?|coproscopico|coprologico|coproanalisis|examen de materia fecal|(?:tamizaje de |panel de |pruebas? de )?drogas de abuso|examen (?:fisico|quimico|microscopico))\s*[:.]?$/;
 const DIA = String.raw`(\d{1,2}[\/-]\d{1,2}[\/-](?:\d{4}|\d{2})|\d{4}-\d{2}-\d{2})(?!\d)`;
 const R_FECHA = new RegExp(String.raw`^>?\s*${DIA}(?:[\sT,|-]+\d{1,2}:\d{2}(?::\d{2})?(?:\s*[ap]\.?\s?m\.?)?)?\s*:?$`, "i"), R_FECHAS = new RegExp(String.raw`fecha([^:\d]{0,30}):?\s*${DIA}`, "gi");
@@ -118,7 +118,7 @@ function contexto(t) {
 }
 const dia = f => { const x = f.split(/[\/-]/), a = x[0].length === 4 ? x : x.reverse(); return `${a[2].padStart(2, "0")}/${a[1].padStart(2, "0")}/${a[0].length === 2 ? "20" + a[0] : a[0]}`; };
 const clave = f => f.split("/").reverse().join("");
-const TILDES = Object.fromEntries("tórax cráneo tomografía radiografía ecografía resonancia magnética angiografía periférica diagnóstico clínica cefalorraquídeo líquido ascítico pericárdico hematíes leucocitos café análisis raquídeo orofaríngeo sanguíneo columna lumbosacra médula ósea citometría búsqueda parásitos neutrófilos linfocitos eosinófilos anticuerpos antígeno ácido proteínas úrico fósforo índice relación péptido".split(" ").map(w => [plano(w), w]));
+const TILDES = Object.fromEntries("tórax cráneo tomografía radiografía ecografía resonancia magnética angiografía periférica diagnóstico clínica cefalorraquídeo líquido ascítico pericárdico hematíes leucocitos café análisis raquídeo orofaríngeo sanguíneo columna lumbosacra médula ósea citometría búsqueda parásitos neutrófilos linfocitos eosinófilos anticuerpos antígeno ácido proteínas úrico fósforo índice relación péptido límpido".split(" ").map(w => [plano(w), w]));
 const tildar = t => t.replace(/\p{L}+/gu, w => { const y = TILDES[w.toLowerCase()]; return y ? (w[0] === w[0].toUpperCase() ? y[0].toUpperCase() + y.slice(1) : y) : w; });
 /* Nombre de un examen fuera de la lista: las siglas cortas y los números romanos quedan en mayúscula. */
 const nombreDe = n => tildar(frase(n)).replace(/[\s.:]+$/, "").split(" ").map((w, i) => { const o = n.replace(/ \| /g, " ").trim().split(" ")[i] ?? ""; return i < 30 && /^\(?\p{Lu}{1,3}\)?$|^\(?[IVX]+\)?$/u.test(o) && !/^(?:de|del|la|las|el|los|en|por|con|y|a|e|para|sin|gap)$/i.test(o) ? o : w; }).join(" ");
@@ -133,8 +133,11 @@ function limpio(v) {
 }
 const canon = (n, orina) => { const t = plano(n).replace(/[\s.:]+$/, "").replace(/\s+(?:architect?|ar)$/, ""), s = t.replace(/\s*\([^)]*\)/g, ""); return (orina ? ORINA : []).concat(SANGRE).find(e => e.a === t || e.a === s); };
 
+/* SAHI corta estos nombres ("IMG (GRANULOCITOS IN"): se dejan en su sigla, que está en la lista de omitidos. */
+const R_CORTADO = /^(\*+ ?)?(img|nrbc)\s*[#%]?(?![a-z0-9])\s*(?:\((?:granulo|eritro)[^)|:\d]*\)?)?\s*[#%]?/i;
 function analizar(texto) {
-  const ls = String(texto ?? "").split(/\r?\n/).map(l => l.replace(/[\u00a0\u200b]/g, " ").replace(/\t+| {2,}/g, " | ").replace(/ +/g, " ").replace(/^[\s|]+|[\s|]+$/g, "")).filter(Boolean);
+  const ls = String(texto ?? "").split(/\r?\n/).map(l => l.replace(/[\u00a0\u200b]/g, " ").replace(/\t+| {2,}/g, " | ").replace(/ +/g, " ").replace(/^[\s|]+|[\s|]+$/g, "")
+    .replace(R_CORTADO, "$1$2 ").trim()).filter(Boolean);
   const dias = new Map(), omitidas = [], dudas = [], avisos = new Set(); let fecha = "", rango = 0, ctx = { c: "", tipo: "" }, auto = false, bl = null, im = null, vb = null, saltaRef = false, hecho = false, soloVal = false;
   const hoy = () => { if (!dias.has(fecha)) dias.set(fecha, { labs: [], hechas: [], est: [], img: [] }); if (rango === 1) soloVal = true; return dias.get(fecha); };
   const orina = () => ctx.c === "uro" || ctx.c === "sed";
@@ -212,7 +215,7 @@ function analizar(texto) {
 
     if (g || est) { cierra(); hecho = hecho && !est; auto = false; ctx = contexto(g ? g[1] : est[1]); if (ctx.c === "verb") vb = { n: tildar(frase(l.replace(/^estudio\s*:\s*/i, ""))), v: [] }; continue; }
     if (vb) { if (!R_ENCAB.test(t)) vb.v.push(l); continue; }
-    if (R_ENCAB.test(t)) { omitidas.push(l); continue; }
+    if (R_ENCAB.test(t) || soloExtra(l)) { omitidas.push(l); continue; } // títulos, y unidades o rangos sueltos
 
     /* Líneas que ya tienen el formato final (reporte anterior pegado para adicionarle): pasan igual. */
     const h = /^(hemograma|bun|crt|ionograma|tp|tpt|tamizaje de drogas de abuso|parcial de orina|sedimento urinario|coproscopico|gases|perfil hepatico|perfil lipidico|perfil tiroideo|perfil de hierro): /.exec(t);
@@ -244,6 +247,9 @@ function analizar(texto) {
     if (/\d/.test(l) && !/\d{6}/.test(l)) hoy().labs.push({ g: "crudo", n: "", v: frase(l) }); else dudas.push(l);
   }
   cierra();
+  /* El nombre del paciente o de quien firma se repite en cada hoja: una línea repetida, solo con palabras, no es un resultado. */
+  const rep = dudas.filter((l, i) => !/\d/.test(l) && /^\p{Lu}[\p{L}.]+(?: \p{Lu}[\p{L}.]+){1,6}$/u.test(l) && !/muestra|suero|plasma|hemoli|coagul|lipem|icteri|insuficien|critic|rechaz|pendiente|repetir|confirm|contamin|crecimiento/.test(plano(l)) && dudas.indexOf(l) !== dudas.lastIndexOf(l) && !R_CUALI.test(plano(l.split(" ").at(-1))));
+  omitidas.push(...rep); dudas.splice(0, dudas.length, ...dudas.filter(l => !rep.includes(l)));
   if (soloVal) avisos.add("Solo venía la fecha de validación: confirma la del estudio.");
   return { dias, omitidas, dudas, avisos };
 }
