@@ -120,7 +120,7 @@ body{font-variant-numeric:tabular-nums}b{font-weight:650}
 /* Encabezado: íconos sueltos, sin círculos */
 header{gap:0;padding-bottom:10px;grid-template-columns:auto minmax(0,1fr) repeat(5,auto)}h1{grid-row:2}#volver,#ajustes,#ideas,#vista-sis,#luz,#plantilla{flex:none;display:grid;place-content:center;padding:0;border:0;border-radius:50%;box-shadow:none}#vista-sis[hidden],#volver[hidden]{display:none}#vista-sis{grid-column:3}#plantilla{grid-column:4;grid-row:1}#ideas{grid-column:5}#luz{grid-column:6}#ajustes{grid-column:7}#plantilla .lin{width:24px;height:24px}
 #volver,#ajustes,#ideas,#vista-sis,#luz,#plantilla{width:44px;min-height:44px;height:44px;background:none;color:var(--mut)}#volver{margin-left:-10px;color:var(--ac)}#ajustes{margin-right:-10px}
-#ajustes[aria-current],#ideas[aria-current]{background:var(--sua);color:var(--ac)}
+#ajustes[aria-current],#ideas[aria-current]{background:none;color:var(--ac);outline:none}#plantilla[hidden]{display:none}
 h1,.marca{font-weight:700}h1{font-size:clamp(20px,6vw,25px);letter-spacing:-.022em}.marca{font-size:min(27px,6.5vw);letter-spacing:-.028em}:is(h1,h2) i{font-weight:400;opacity:1;color:var(--mut)}h1>.lin,.marca .lin{width:.95em;height:.95em;stroke-width:1.7}
 h2{font-size:17px;font-weight:700;letter-spacing:-.01em;margin:30px 0 12px}.sis+h2{margin-top:28px}
 main>p.mut:first-child{text-align:center;margin-top:-4px}
