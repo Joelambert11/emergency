@@ -95,7 +95,7 @@ function PantallaParo({ $, V, guardar, cargar, quitar, copiar, mayusculas, confi
   const chip = (k, x, t, on, sub = "") => `<button data-pe="${k}" data-px="${x}" aria-pressed="${!!on}">${t}${sub}</button>`;
   function pintar() {
     if (!aqui()) return; titulo("Modo RCP", true, "paro"); vigilia();
-    if (!st) { V.innerHTML = `<p class="mut">Cronómetro, avisos y registro de una reanimación en adultos.</p><button class="p-rojo ancho p-inicio" data-pa="iniciar">${linea("paro")} Iniciar ahora</button>${pieParo()}`; return; }
+    if (!st) { V.innerHTML = `<p class="mut">Cronómetro, avisos y registro de una reanimación en adultos. El conteo empieza cuando toques Iniciar.</p><button class="p-rojo ancho p-inicio" data-pa="iniciar">${linea("paro")} Iniciar ahora</button>${pieParo()}`; return; }
     const s = P.leer(st.ev), kg = peso(), mg = (a, b) => kg ? `${Math.round(a * kg)} a ${Math.round(b * kg)} mg` : `${String(a).replace(".", ",")} a ${String(b).replace(".", ",")} mg/kg`;
     const ajustes = `<div class="p-fila"><button data-pa="son" aria-pressed="${ajuste.son}">${linea(ajuste.son ? "sonido" : "mudo")} Avisos</button>${s.fase === "paro" ? `<button data-pa="metro" aria-pressed="${metro}">${linea("compas")} 110/min</button>` : ""}<button data-pa="deshacer"${st.ev.length < 2 ? " disabled" : ""}>${linea("deshacer")} Deshacer</button></div>`;
     if (s.fase === "fin") V.innerHTML = `<div class="res"><p class="texto" id="p-texto"></p><div class="acc pares"><button class="copia" data-pa="copiar">Copiar normal</button><button class="copia" data-pa="copiarm">Copiar en MAYÚSCULAS</button></div></div><p class="mut">Revisa las horas y completa los espacios ___ antes de pasarlo a la historia.</p><div class="acc"><button data-pa="deshacer">Volver a la RCP</button><button data-pa="borrar">${linea("papelera")} Borrar y salir</button></div>`;
@@ -129,7 +129,7 @@ function PantallaParo({ $, V, guardar, cargar, quitar, copiar, mayusculas, confi
   }
   /* Devuelve true si el botón era del modo paro. */
   function clic(b) {
-    const { pe, px, pa } = b.dataset; if (b.id === "paro-b") { despertar(); if (!aqui()) desde = location.hash.slice(1); iniciar(); return true; }
+    const { pe, px, pa } = b.dataset; if (b.id === "paro-b") { despertar(); if (!aqui()) desde = location.hash.slice(1); if (st) iniciar(); else location.hash = "paro"; return true; } // abre la pantalla; el conteo empieza con "Iniciar ahora"
     if (b.id === "volver" && aqui()) { location.hash = desde || "inicio"; return true; } if (!pe && !pa) return false; despertar(); vib(30);
     if (pe) { const s = P.leer(st.ev); if (pe === "des") anotar("des", +ajuste.j || 0); else if (pe === "ami") anotar("ami", s.ami.length ? 150 : 300); else anotar(pe, px); if (pe === "rce" || pe === "rep" || pe === "fin") { if (pe !== "rep") metro = false; pintar(); scrollTo(0, 0); } else repintar(); }
     else if (pa === "iniciar") iniciar(); else if (pa === "terminar") terminar();

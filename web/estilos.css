@@ -159,7 +159,7 @@ nav a[aria-current]{background:color-mix(in srgb,var(--ac) 14%,transparent);colo
 /* ---------- Modo paro: rojo fijo en todos los temas ---------- */
 :root{--paro:#c4162a;--rce:#176a40}
 #accesos{grid-column:2;grid-row:1;display:flex;align-items:center;gap:6px;min-width:0}#accesos button{flex:0 1 79px;display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:38px;height:38px;padding:0;border:0;border-radius:99px;font-size:15px;font-weight:700;white-space:nowrap}#accesos .lin{width:21px;height:21px;flex:none}#paro-b{background:var(--paro);color:#fff}
-.en-paro #accesos,.en-paro nav,.en-paro #subir,.en-paro #ideas{display:none}
+.en-paro #accesos,.en-paro nav,.en-paro #subir,.en-paro #ideas,.en-paro #estudios{display:none}
 #paro-b.vivo{animation:vivo 1.6s infinite}@keyframes vivo{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--paro) 30%,transparent)}}@media(prefers-reduced-motion:reduce){#paro-b.vivo{animation:none}}
 .en-paro main{padding-top:0;max-width:560px}.en-paro #pie{padding-bottom:calc(28px + env(safe-area-inset-bottom))}.p-h{margin:16px 0 8px}
 .p-rojo{background:var(--paro);border-color:var(--paro);color:#fff;font-weight:700;min-height:54px}.p-verde{background:var(--rce);border-color:var(--rce);color:#fff;font-weight:700;min-height:52px;margin-top:8px}.p-inicio{min-height:72px;font-size:20px;margin:16px 0}.p-sep{margin-top:12px}
