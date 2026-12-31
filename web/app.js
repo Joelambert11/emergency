@@ -176,7 +176,7 @@ function rapido(c) {
   </div><div class="acc centro"><button data-nuevo="1">Limpiar datos</button></div>
   <div id="res" aria-live="polite"></div>
   ${p.sec.map(([t, qs]) => `<h2>${t}</h2>${qs.map(q => `<section class="cuenta" id="q-${q.id}"><h3>${q.n}</h3><div class="oper"></div><p class="lee"></p><label class="nota"><textarea data-nq="${q.id}" rows="1" aria-label="Nota de ${q.n}" placeholder="Escribe tu nota"></textarea></label><button class="restaura" data-nqr="${q.id}" hidden>Volver a la nota original</button></section>`).join("")}`).join("")}
-  </div>${c.sig ? `<h2>Continuar con los mismos datos</h2>${lista(c.sig.map(id => CALCS.find(x => x.id === id)))}` : ""}
+  </div>${c.sig ? `<h2>Continuar con los mismos datos</h2>${seguir(c)}` : ""}
   <h2>Mis anotaciones</h2><textarea id="anot" aria-label="Mis anotaciones" placeholder="Perlas, protocolo de tu servicio, dosis que usas…"></textarea><p class="mut">Tus notas se guardan en este dispositivo y van en la copia de seguridad. No escribas datos de pacientes.</p>
   <div class="ficha"><p><b>Limitaciones:</b> ${p.lim}</p></div>${fuentes([...p.refs, ...c.refs])}<div class="acc centro"><button data-fav="${c.id}" data-txt="1"></button></div>`;
   $("#anot").value = anot[c.id] ?? ""; if (c.lector) $("#g-txt").value = gas;
@@ -193,7 +193,7 @@ function pintarRapido(c) {
   for (const [, cs] of p.grupos) for (const x of cs) $("#" + x.id).classList.toggle("mal", mal.includes(x));
   const listos = p.sec.flatMap(s => s[1]).filter(q => z.res[q.id].v !== undefined);
   $("#res").innerHTML = coma(`${mal.length ? `<div class="res error"><p>${mal.map(x => `${x.n}: escribe un valor entre ${x.min} y ${x.max}${x.u ? " " + x.u : ""}.`).join("<br>")}</p></div>` : ""}${e?.res ? `<div class="res ${e.res.nivel} dx"><p class="t">${e.res.valor}</p><p>${e.res.titulo}</p></div>` : ""}
-    ${listos.length ? `<div class="fichas">${listos.map(q => `<button data-ir="q-${q.id}" class="${z.res[q.id].nivel}"><span>${q.n.replace(/ \(.*/, "")}</span><b>${z.res[q.id].v}</b><small>${q.u}</small></button>`).join("")}</div>` : `<p class="mut centrado">Escribe los datos que tengas: cada resultado aparece solo.</p>`}
+    ${listos.length ? p.sec.map(([t, qs]) => [t, qs.filter(q => listos.includes(q))]).filter(x => x[1].length).map(([t, qs]) => `<h3 class="grupo">${t}</h3><div class="fichas">${qs.map(q => `<button data-ir="q-${q.id}" class="${z.res[q.id].nivel}"><span>${q.n.replace(/ \(.*/, "")}</span><b>${z.res[q.id].v}</b><small>${q.u}</small></button>`).join("")}</div>`).join("") : `<p class="mut centrado">Escribe los datos que tengas: cada resultado aparece solo.</p>`}
     ${z.avisos.length ? `<ul class="avisos">${z.avisos.map(t => `<li>${t}</li>`).join("")}</ul>` : ""}${listos.length ? `<div class="acc centro"><button class="copia" data-copia="n">Copiar normal</button><button class="copia" data-copia="m">Copiar en MAYÚSCULAS</button></div>` : ""}`);
   /* Tira fija sobre las casillas: lo que acaba de cambiar va primero, para verlo con el teclado abierto. */
   const antesT = new Map(tira.map(x => [x[0], x[1]])), ahora = listos.map(q => [q.id, z.res[q.id].v, q]), cambio = ahora.filter(x => antesT.get(x[0]) !== x[1]), resto = tira.filter(x => ahora.some(y => y[0] === x[0] && y[1] === x[1])); tira = [...cambio, ...resto];
@@ -204,6 +204,7 @@ function pintarRapido(c) {
 }
 /* Cada número va con el signo que lo precede y el paréntesis que lo cierra, para que un salto de renglón no los separe. */
 const enGrupos = op => { const gs = []; let g = []; for (const t of op) { if (t === ")") { gs.at(-1).push(t); continue; } g.push(t); if (!/^[^\d]$/.test(t ?? "r1")) { gs.push(g); g = []; } } return gs; };
+const seguir = c => `<div class="seguir">${c.sig.map(id => CALCS.find(x => x.id === id)).map(x => `<a href="#calc-${x.id}">${x.n}</a>`).join("")}</div>`; // solo nombres, para que ocupe poco
 const hayNum = v => v !== undefined && v !== null;
 const textoRapido = c => { const p = PANELES[c.id], z = datosPanel(c); return coma(p.sec.map(([t, qs]) => { const l = qs.filter(q => z.res[q.id].v !== undefined).map(q => `- ${q.n}: ${conU(q, z.res[q.id].v)}`); return l.length ? `${t}\n${l.join("\n")}` : ""; }).filter(Boolean).join("\n\n")); };
 function calculadora(c) {
@@ -220,7 +221,7 @@ function calculadora(c) {
   ${cajas || c.campos.length ? cajas || `<div class="campos">${c.campos.map(k => campo(k, !c.libre && c.opc?.includes(k))).join("")}</div>` : ""}${c.campos.length || c.extra || c.items.length ? `<div class="acc"><button data-nuevo="1">Limpiar datos</button></div>` : ""}${extra}
   ${c.items.map((i, n) => i.casilla ? `${c.items[n - 1]?.casilla === i.casilla ? "" : `<h3 class="grupo">${i.casilla}</h3>`}<label class="check casilla"><input type="checkbox" data-casilla="${i.id}"><span>${i.txt}</span></label>` : `<fieldset data-item="${i.id}"><legend>${i.txt}<small></small></legend>${i.nota ? `<p class="mut">${i.nota}</p>` : ""}<div class="ops">${i.ops.map((o, k) => `<button data-i="${i.id}" data-k="${k}">${o[1]}${o[0] === null ? "" : ` (${coma(o[0])})`}</button>`).join("")}</div></fieldset>`).join("")}
   <div id="res" aria-live="polite"></div>
-  ${c.sig ? `<h2>Continuar con los mismos datos</h2>${lista(c.sig.map(id => CALCS.find(x => x.id === id)))}` : ""}
+  ${c.sig ? `<h2>Continuar con los mismos datos</h2>${seguir(c)}` : ""}
   <h2>Mis anotaciones</h2><textarea id="anot" aria-label="Mis anotaciones" placeholder="Perlas, protocolo de tu servicio, dosis que usas…"></textarea><p class="mut">Se guardan en este dispositivo. No escribas datos de pacientes.</p>
   ${fuentes(c.refs)}<div class="acc centro"><button data-fav="${c.id}" data-txt="1"></button></div>`;
   $("#anot").value = anot[c.id] ?? "";
@@ -530,7 +531,7 @@ const cuentaHtml = () => { if (!cuentas) return ""; const s = cuentas.sesion();
   : `<p>Entraste como <b>${esc(cuentas.usuario())}</b></p><p class="mut" id="c-estado" role="status">${esc(cuentas.estado() || "Sincronizando…")}</p><div class="acc"><button id="c-sinc">Sincronizar ahora</button><button id="c-salir">Cerrar sesión</button></div>
     <details><summary>Cambiar contraseña</summary><form id="f-clave"><input type="text" autocomplete="username" value="${esc(cuentas.usuario())}" hidden><label>Nueva contraseña, mínimo 8 caracteres<input id="c-nueva" type="password" autocomplete="new-password" minlength="8" required></label><label>Repítela<input id="c-repite" type="password" autocomplete="new-password" minlength="8" required></label><p class="error" role="alert"></p><div class="acc"><button>Cambiar contraseña</button></div></form></details>`); };
 /* Se muestra en Ajustes. El número es el de VERSION en sw.js: cambia los dos en cada publicación. */
-const EDICION = { n: 143, fecha: "31 de diciembre de 2026" };
+const EDICION = { n: 144, fecha: "31 de diciembre de 2026" };
 function ajustes() {
   titulo("Ajustes", true, "controles");
   V.innerHTML = `${cuentaHtml()}<h2>Pantalla</h2><div class="ops">${TEMAS.map(([k, n]) => `<button data-asp="tema" data-v="${k}" aria-pressed="${apar.tema === k}">${n}</button>`).join("")}</div>

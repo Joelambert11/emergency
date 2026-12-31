@@ -154,8 +154,8 @@ test("no quedan algoritmos ni enlaces a herramientas que no existen", () => {
 
 test("Paraclínica: el número que muestra la pestaña es el de resultados con todos los datos", () => {
   const p = { lugar: "Bogotá", ph: 7.2, pco2: 30, po2: 60, hco3: 11, fio2: 50, na: 140, cl: 100, alb: 3, lact: 5, edad: 50, fr: 25, peso: 70, talla: 170, tas: 110, tad: 60, fc: 90 }, C = id => D.CALCS.find(c => c.id === id);
-  const n = (id, x) => { const e = D.evaluar(C(id), {}, p, x); assert.equal(e.res.filas.filter(f => f.length > 1).length, C(id).cuenta, id); };
-  n("gases", { sao2: 92, svo2: 60, pvo2: 32, pvco2: 48, hb: 12, gc: 5, pm: 12, meta: 35 });
+  const n = (id, x, k = C(id).cuenta) => { const e = D.evaluar(C(id), {}, p, x); assert.equal(e.res.filas.filter(f => f.length > 1).length, k, id); };
+  n("gases", { sao2: 92, svo2: 60, pvo2: 32, pvco2: 48, hb: 12, gc: 5, pm: 12, meta: 35 }, 27); // la pestaña cuenta los del cálculo rápido: ver formulas.test.js
   n("vtilvot", { dtsvi: 20, itv: 13, itv2: 20, man: "Líquidos u otro tratamiento" });
   n("ecohemo", { dtsvi: 20, itv: 18, resp: "Espontánea", pvc: 8, cesp: 18, cins: 8, e: 80, a: 60, elat: 10, esep: 8 });
 });

@@ -282,4 +282,14 @@ test("cálculo rápido de ventilación: igual a la vista completa", () => {
   const s = calcularPanel("vmpanel", { ...pac, modo: "" }, { pt: "14" }, leer); assert.equal(s.res.poder.v, undefined); assert.match(s.res.poder.t, /modo/); assert.equal(s.res.dp.v, 11); assert.equal(s.res.auto.v, 4);
 });
 test("cálculo rápido: identificadores únicos y todos con nota", () => { for (const p of Object.values(PANELES)) { const q = p.sec.flatMap(s => s[1]); assert.equal(new Set(q.map(x => x.id)).size, q.length); assert.ok(q.every(x => x.nota)); } });
+test("cálculo rápido de gases: fórmulas agregadas", () => {
+  const z = calcularPanel("gases", { fio2: "50", po2: "80", pco2: "30", hco3: "14", ph: "7,29", na: "140", cl: "100", alb: "3", lact: "6", fr: "25" }, { sao2: "95", svo2: "65", pvo2: "38", hb: "12", pm: "12", lact0: "8", kk: "4", et: "20", mo: "60" }, leer).res, v = k => z[k].v;
+  assert.equal(v("eb"), -11.2); assert.equal(v("hpo"), 30.5); assert.equal(v("gapk"), 30); assert.equal(v("enc"), 2); assert.equal(v("eal"), 3); assert.equal(v("ino"), -16.2); // -11,2 - 2 - 3
+  assert.equal(v("acl"), 25); assert.equal(v("etg"), 10); assert.equal(v("vd"), 33); assert.equal(v("rox"), 7.6); assert.equal(v("osi"), 6.3); assert.equal(v("fim"), 38); assert.equal(v("aA"), 0.36);
+  const pao = 0.5 * 513 - 30 * (0.5 + 0.5 / 0.8), cc = 16.08 + 0.003 * pao, ca = 16.08 * 0.95 + 0.24, cv = 16.08 * 0.65 + 0.114; assert.equal(v("qs"), Math.round((cc - ca) / (cc - cv) * 100));
+  const e = calcularPanel("gases", { pco2: "60", hco3: "33", ph: "7,36" }, {}, leer).res; assert.equal(e.hag.v, 24.7); assert.equal(e.hcr.v, 32.8); assert.match(e.hcr.t, /coincide con un proceso crónico/);
+  for (const k of ["esp", "winter", "delta", "phm", "esal"]) assert.equal(e[k].v, undefined, k); // no aplican en una acidosis respiratoria crónica
+  assert.equal(calcularPanel("gases", { pco2: "40", hco3: "35", ph: "7,56" }, {}, leer).res.esal.v, 42);
+  assert.equal(PANELES.gases.sec.flatMap(s => s[1]).length, D.CALCS.find(c => c.id === "gases").cuenta); assert.ok(!D.CALCS.find(c => c.id === "gases").sig.includes("ecohemo"));
+});
 }
