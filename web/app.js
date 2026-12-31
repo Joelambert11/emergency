@@ -229,7 +229,7 @@ function calculadora(c) {
   <div id="res" aria-live="polite"></div>
   ${c.sig ? `<h2>Continuar con los mismos datos</h2>${seguir(c)}` : ""}
   <h2>Mis anotaciones</h2><textarea id="anot" aria-label="Mis anotaciones" placeholder="Perlas, protocolo de tu servicio, dosis que usas…"></textarea><p class="mut">Se guardan en este dispositivo. No escribas datos de pacientes.</p>
-  ${fuentes(c.refs)}<div class="acc centro"><button data-fav="${c.id}" data-txt="1"></button></div>`;
+  ${fuentes([...c.refs, ...(Posologia.REFS[c.id] ?? [])])}<div class="acc centro"><button data-fav="${c.id}" data-txt="1"></button></div>`;
   $("#anot").value = anot[c.id] ?? "";
   for (const k of c.campos) $("#p-" + k).value = pac[k] || LISTAS[k]?.[2] || "";
   if (c.lector) $("#g-txt").value = gas;
@@ -237,7 +237,9 @@ function calculadora(c) {
   pintar(c);
 }
 /* Utilidad, población y limitaciones arriba; si la limitación es larga, queda plegada. */
-const ficha = c => { const u = USOS[c.id], dato = (t, x) => `<p><b>${t}</b> ${x}</p>`; return `<div class="ficha">${u ? dato("Para qué sirve:", u[0]) + dato("En quién:", u[1]) : ""}${c.como ? dato("Cómo medirlo:", c.como) : ""}${c.lim.length > 220 ? `<details><summary>Limitaciones</summary><p>${c.lim}</p></details>` : dato("Limitaciones:", c.lim)}</div>`; };
+/* Dosis habituales de un medicamento: un desplegable, o a la vista si es una sola. El peso escrito agrega la cantidad. */
+const pintarPos = c => { const e = $("#pos"), kg = leer(pac.peso, 20, 350); if (e) e.innerHTML = coma(Posologia.filas(Posologia.MED[c.id], kg || undefined)); };
+const ficha = c => { const u = USOS[c.id], pos = Posologia.MED[c.id], dato = (t, x) => `<p><b>${t}</b> ${x}</p>`; return `<div class="ficha">${u ? dato("Para qué sirve:", u[0]) + dato("En quién:", u[1]) : ""}${pos ? `<details class="dosis-d"><summary>Dosis</summary><div id="pos"></div></details>` : ""}${c.como ? dato("Cómo medirlo:", c.como) : ""}${c.lim.length > 220 ? `<details><summary>Limitaciones</summary><p>${c.lim}</p></details>` : dato("Limitaciones:", c.lim)}</div>`; };
 /* Solo estos resultados son textos que vale la pena pegar en la historia. */
 const LARGAS = ["gases", "ecohemo", "vmpanel", "rsi"];
 const datosExtra = c => { if (c.goteo) { const { dosis, ml, de, ...x } = ext[c.id] ?? {}; return de === "ml" ? { ...x, ml } : { ...x, dosis }; } if (c.extra) return { ...ext[c.id], ...c.hereda?.(ext[c.id], ext, pac) }; const o = { ...ext[c.id] }; for (const k in o) if (k !== "ok") { const n = leer(o[k], 1e-6, 1e6); o[k] = n ?? undefined; } return o; };
@@ -250,6 +252,7 @@ function pintar(c) {
   if (c.tipo === "algoritmo") return algoritmo(c);
   const e = evaluar(c, sel[c.id], pac, datosExtra(c));
   for (const i of c.items) if (i.casilla) V.querySelector(`[data-casilla="${i.id}"]`).checked = e.idx[i.id] === 1; else { V.querySelector(`[data-item="${i.id}"] small`).textContent = e.auto[i.id] ? "según los datos" : ""; V.querySelectorAll(`[data-i="${i.id}"]`).forEach(b => b.setAttribute("aria-pressed", e.idx[i.id] === +b.dataset.k)); }
+  if (Posologia.MED[c.id]) pintarPos(c);
   if (c.goteo) pintarGoteo(c, e);
   $("#res").innerHTML = e.error.length ? `<div class="res error">${e.error.map(x => `<p>${x}</p>`).join("")}</div>`
     : !e.res ? `<div class="res"><p><b>Falta para calcular:</b> ${e.falta.join(", ")}.</p></div>`
@@ -279,7 +282,7 @@ function pintarVade(q) {
 }
 /* Vademécum de oftalmología: ojo, frecuencia, días y cantidad llenan todas las fórmulas; viven en memoria. */
 let ojo = { q: "" };
-const tarjetasOjo = l => l.map(m => { const k = Oftalmo.LISTA.indexOf(m); return `<details class="plegable antidoto"><summary><b>${m[1]}</b><span>${m[3]}${m[2] ? ". " + m[2] : ""}</span></summary>${Oftalmo.formulas(m, ojo).map(([t, f], i) => `<div class="formula">${t ? `<b>${t}</b>` : ""}<p>${esc(f)}</p><div class="acc"><button class="copia" data-formula="${k}-${i}">Copiar fórmula</button></div></div>`).join("")}${Oftalmo.AVISO[m[0]] ? `<p class="mut">${Oftalmo.AVISO[m[0]]}</p>` : ""}</details>`; }).join("");
+const tarjetasOjo = l => l.map(m => { const k = Oftalmo.LISTA.indexOf(m); return `<details class="plegable antidoto"><summary><b>${m[1]}</b><span>${m[3]}${m[2] ? ". " + m[2] : ""}</span></summary><p><b>Dosis habitual:</b> ${Posologia.ojo(m)}</p>${Oftalmo.formulas(m, ojo).map(([t, f], i) => `<div class="formula">${t ? `<b>${t}</b>` : ""}<p>${esc(f)}</p><div class="acc"><button class="copia" data-formula="${k}-${i}">Copiar fórmula</button></div></div>`).join("")}${Oftalmo.AVISO[m[0]] ? `<p class="mut">${Oftalmo.AVISO[m[0]]}</p>` : ""}</details>`; }).join("");
 function oftalmologia() {
   titulo("Oftalmología", true, "ojo");
   V.innerHTML = `<div class="busca"><input id="ojo-q" type="search" placeholder="Buscar: moxifloxacino, Systane…" aria-label="Buscar medicamento oftálmico" autocomplete="off"><button class="limpiar" data-limpiar>Limpiar</button></div><div class="campos"><label>Ojo<select data-ojo="ojo"><option value="">Elegir</option><option value="ojo derecho">Derecho</option><option value="ojo izquierdo">Izquierdo</option><option value="ambos ojos">Ambos</option></select></label>${[["horas", "Cada (horas)"], ["dias", "Días"], ["frascos", "Cantidad"]].map(([k, n]) => `<label>${n}<input data-ojo="${k}" inputmode="numeric" maxlength="3" autocomplete="off"></label>`).join("")}</div><div id="ojo-res"></div>`;
@@ -553,7 +556,7 @@ const cuentaHtml = () => { if (!cuentas) return ""; const s = cuentas.sesion();
   : `<p>Entraste como <b>${esc(cuentas.usuario())}</b></p><p class="mut" id="c-estado" role="status">${esc(cuentas.estado() || "Sincronizando…")}</p><div class="acc"><button id="c-sinc">Sincronizar ahora</button><button id="c-salir">Cerrar sesión</button></div>
     <details><summary>Cambiar contraseña</summary><form id="f-clave"><input type="text" autocomplete="username" value="${esc(cuentas.usuario())}" hidden><label>Nueva contraseña, mínimo 8 caracteres<input id="c-nueva" type="password" autocomplete="new-password" minlength="8" required></label><label>Repítela<input id="c-repite" type="password" autocomplete="new-password" minlength="8" required></label><p class="error" role="alert"></p><div class="acc"><button>Cambiar contraseña</button></div></form></details>`); };
 /* Se muestra en Ajustes. El número es el de VERSION en sw.js: cambia los dos en cada publicación. */
-const EDICION = { n: 148, fecha: "31 de diciembre de 2026" };
+const EDICION = { n: 149, fecha: "31 de diciembre de 2026" };
 function ajustes() {
   titulo("Ajustes", true, "controles");
   V.innerHTML = `${cuentaHtml()}<h2>Pantalla</h2><div class="ops">${TEMAS.map(([k, n]) => `<button data-asp="tema" data-v="${k}" aria-pressed="${apar.tema === k}">${n}</button>`).join("")}</div>

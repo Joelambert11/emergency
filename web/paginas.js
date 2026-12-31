@@ -3,6 +3,7 @@
 const PantallaPaginas = A => {
 const { $, V, esc, coma, norm, titulo, fuentes, linea, icono, fino, campo, datosExtra, pintarReporte } = A;
 let fil, foco, ren, dos, hecha;
+const abiertas = new Set(); // desplegables "Dosis" abiertos: sobreviven a cambiar el peso
 const nuevo = () => { fil = { ecg: "", renal: "", dosis: "", est: fil?.est ?? "" }; foco = { id: "neumonia", caso: {}, alergia: "no", samr: false, pseudo: false }; ren = { hd: false, cl: "" }; dos = []; hecha = null; };
 nuevo();
 const VADE = [{ h: "dosis", ic: "gota", n: "Dosis por peso", d: true, media: true }, { h: "renal", ic: "renal", n: "Ajuste renal", d: true, media: true }, { h: "antibioticos", ic: "infectologia", n: "Antibióticos por foco", d: true, media: true }];
@@ -58,15 +59,17 @@ function ecg(x) {
 }
 
 /* ---------- Dosis por peso ---------- */
-const ficha = (n, d, nota, c = "") => `<div class="dosis ${c}"><b>${n}</b><b>${d}</b>${nota ? `<span class="mut">${nota}</span>` : ""}</div>`;
+const ficha = (n, d, nota, c = "", mas = "") => `<div class="dosis ${c}"><b>${n}</b><b>${d}</b>${nota ? `<span class="mut">${nota}</span>` : ""}${mas}</div>`;
+const masDosis = (n, kg) => (Posologia.PESO[n] ? `<details class="dosis-d" data-pos="${esc(n)}"${abiertas.has(n) ? " open" : ""}><summary>Dosis</summary>${coma(Posologia.filas(Posologia.PESO[n], kg))}</details>` : "");
 function dosis() {
   titulo("Dosis por peso", true, "gota");
-  V.innerHTML = `<div class="campos">${campo("peso")}${campo("edad", true)}${campo("talla", true)}${campo("sexo")}${campo("creat", true)}</div>${LIMPIAR}${busca("dosis-q", "Buscar: fentanilo, convulsión, enoxaparina…", fil.dosis)}<div id="dosis-res"></div>${fuentes(Dosis.FUENTES_PESO)}`; poner(); pintarDosis();
+  V.innerHTML = `<div class="campos">${campo("peso")}${campo("edad", true)}${campo("talla", true)}${campo("sexo")}${campo("creat", true)}</div>${LIMPIAR}${busca("dosis-q", "Buscar: fentanilo, convulsión, enoxaparina…", fil.dosis)}<div id="dosis-res"></div>${fuentes([...Dosis.FUENTES_PESO, ...Posologia.FUENTES_PESO])}`; poner(); pintarDosis();
 }
 function pintarDosis() {
   const { p, mal } = paciente(), t = partir(fil.dosis), ab = i => t.length || dos.includes(i);
+  $("#dosis-res").querySelectorAll("[data-pos]").forEach(e => (e.open ? abiertas.add(e.dataset.pos) : abiertas.delete(e.dataset.pos)));
   $("#dosis-res").innerHTML = error(mal) + `<p class="mut">${p.kg ? coma(`Dosis para ${p.kg} kg.`) : "Escribe el peso para ver mg y mL. Sin peso verás la dosis por kilo."} La edad, la talla y la creatinina ajustan algunas. <b>Compara la concentración con tu ampolla.</b></p>`
-    + (Dosis.POR_PESO.map((g, i) => { const xs = g.xs.filter(x => va(t, x.n, x.tags, g.g)); return xs.length ? `<details class="plegable" data-dos="${i}"${ab(i) ? " open" : ""}><summary><b>${g.g}</b><span>${xs.length}</span></summary>${xs.map(x => { const [d, n] = x.d(p); return ficha(x.n, coma(d), coma(n)); }).join("")}</details>` : ""; }).join("") || NADA);
+    + (Dosis.POR_PESO.map((g, i) => { const xs = g.xs.filter(x => va(t, x.n, x.tags, g.g)); return xs.length ? `<details class="plegable" data-dos="${i}"${ab(i) ? " open" : ""}><summary><b>${g.g}</b><span>${xs.length}</span></summary>${xs.map(x => { const [d, n] = x.d(p); return ficha(x.n, coma(d), coma(n), "", masDosis(x.n, p.kg)); }).join("")}</details>` : ""; }).join("") || NADA);
 }
 
 /* ---------- Ajuste renal ---------- */

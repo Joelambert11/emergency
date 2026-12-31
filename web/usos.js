@@ -12,7 +12,7 @@ const USOS = {
   gap: ["Separa las acidosis metabólicas por ácidos acumulados de las hiperclorémicas.", "Acidosis metabólica o sospecha de intoxicación."],
   rsi: ["Calcula las dosis de inducción y relajación para intubar.", "Adultos que requieren intubación de urgencia."],
   qtc: ["Estima el riesgo de torsades y guía el uso de fármacos que prolongan el QT.", "Síncope, intoxicación, alteración electrolítica o antes de estos fármacos."],
-  magnesio: ["Da la dosis de bolo e infusión de magnesio.", "Torsades de pointes con QT largo."],
+  magnesio: ["Reúne las dosis de magnesio y calcula las de torsades.", "Torsades, preeclampsia grave, eclampsia y crisis asmática grave."],
   timi: ["Estima riesgo de muerte, infarto o isquemia que requiera revascularización.", "SCA sin elevación del ST ya diagnosticado."],
   timist: ["Estima la mortalidad a 30 días.", "Infarto con elevación del ST candidato a reperfusión."],
   grace: ["Estima mortalidad y define qué tan pronto llevar a coronariografía.", "Todo el espectro de SCA."],

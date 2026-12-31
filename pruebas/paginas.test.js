@@ -12,7 +12,7 @@ test("ECG: imágenes, enlaces y grupos existen", () => {
 });
 test("dosis por peso: topes y mililitros", () => {
   for (const p of [{}, { kg: 40 }, { kg: 70, edad: 80, creat: 3, sexo: "F" }, { kg: 180, talla: 160, sexo: "F", edad: 40, creat: 0.7 }]) for (const g of Dosis.POR_PESO) for (const x of g.xs) x.d(p).forEach(limpio);
-  assert.equal(med({ kg: 100 }, "Levetiracetam IV")[0], "4500 mg"); assert.equal(med({ kg: 45 }, "Acetaminofén IV")[0], "675 mg"); assert.equal(med({ kg: 100 }, "Epinefrina IM en anafilaxia")[0], "0.5 mg"); assert.equal(med({ kg: 45 }, "Epinefrina IM en anafilaxia")[0], "0.45 mg");
+  assert.equal(med({ kg: 100 }, "Levetiracetam IV")[0], "4500 mg"); assert.equal(med({ kg: 45 }, "Acetaminofén IV")[0], "675 mg cada 6 h"); assert.equal(med({ kg: 100 }, "Epinefrina IM en anafilaxia")[0], "0.5 mg"); assert.equal(med({ kg: 45 }, "Epinefrina IM en anafilaxia")[0], "0.45 mg");
   assert.match(med({ kg: 110 }, "Alteplasa en ACV")[1], /9 mg<.*81 mg/); assert.deepEqual([59, 60, 70, 80, 90].map(kg => med({ kg }, "Tenecteplasa en ACV")[0]), ["15 mg", "17.5 mg", "20 mg", "22.5 mg", "25 mg"]);
   assert.equal(med({ kg: 70, edad: 80 }, "Tenecteplasa en infarto con ST elevado")[0], "20 mg"); assert.match(med({ kg: 100 }, "Heparina en síndrome coronario")[1], /1000 U\/h/);
 });

@@ -176,7 +176,7 @@ const CALCS = [
     lim: "Mide el QT del inicio del QRS al final de la T. En FA promedia varios latidos. Con bloqueo de rama o ritmo estimulado, el QTc sobrestima la repolarización. Se usa Bazett con FC de 60 a 89 y Fridericia fuera de ese rango.",
     refs: [["Tu página: Torsades de pointes", "https://claude.ai/artifact/1QqBpSCzDubbysT6iQmRy3"], ["StatPearls: QT largo y fórmulas", "https://www.ncbi.nlm.nih.gov/books/NBK534864/"], ["ACEP: qué fórmula de QTc usar", "https://acep.org/toxicology/newsroom/feb2021/qtc-so-many-formulae-but-which-one-to-use"]] },
 
-  { id: "magnesio", med: "Presión y ritmo", n: "Sulfato de magnesio en torsades", sub: "Bolo, infusión y magnesio sérico", sis: ["cardio", "tox"], tags: "torsade de pointes torsades qt largo mgso4 dosis goteo", tipo: "dosis",
+  { id: "magnesio", med: "Presión y ritmo", n: "Sulfato de magnesio", sub: "Dosis por uso. La calculadora es para torsades", sis: ["cardio", "tox"], tags: "eclampsia preeclampsia asma torsade de pointes torsades qt largo mgso4 dosis goteo", tipo: "dosis",
     campos: [], items: [],
     extra: [{ id: "amp", n: "Concentración de la ampolla, opcional", u: "%", min: 1, max: 60, opc: true }, { id: "inf", n: "Infusión, opcional", u: "g/h", min: 0.1, max: 10, opc: true },
       { id: "g", n: "Gramos en la mezcla, opcional", u: "g", min: 0.5, max: 100, opc: true }, { id: "ml", n: "Volumen total de la mezcla, opcional", u: "mL", min: 10, max: 2000, opc: true },
@@ -189,7 +189,7 @@ const CALCS = [
           ...(inf && !parar ? [["Infusión", g && ml ? `${r(inf / (g / ml))} mL/h` : `${inf} g/h`, `${inf} g/h = ${r(inf * 1000 / 60, 0)} mg/min` + (g && ml ? `. Mezcla: ${g} g en ${ml} mL totales` : ". Agrega la mezcla para ver mL/h")]] : parar ? [] : [["Infusión", "1 a 4 g/h", "Si recurre"]]),
           ...(m === undefined ? [] : [["Magnesio sérico", `${r(m)} mmol/L (${r(m * 2.43)} mg/dL)`, m >= 3.5 ? "Tóxico" : m >= 3 ? "Suspende la infusión" : m > 2 ? "En meta para torsades recurrente" : m < 0.7 ? "Bajo: repón" : "Normal. En torsades recurrente la meta es más de 2 mmol/L"]])],
         conducta: parar ? ["Vigila reflejos, respiración, presión y ECG."] : ["La inyección rápida puede causar hipotensión.", "Con falla renal hay riesgo de acumulación: evita o reduce la infusión y vigila niveles.", "Lleva el potasio a 4,5 a 5 mmol/L y suspende los fármacos que alargan el QT.", "Vigila reflejos, respiración, presión y magnesio sérico."] }; },
-    lim: "Solo para torsades de pointes, no para eclampsia ni asma. Inestable o sin pulso: primero descarga no sincronizada. El beneficio del magnesio no está bien establecido en ensayos. Falta contrastar las dosis con el texto de la guía AHA 2025.",
+    lim: "La calculadora es solo para torsades de pointes, no para eclampsia ni asma. Inestable o sin pulso: primero descarga no sincronizada. El beneficio del magnesio no está bien establecido en ensayos. Falta contrastar las dosis con el texto de la guía AHA 2025.",
     refs: [["Tu página: Torsades de pointes", "https://claude.ai/artifact/1QqBpSCzDubbysT6iQmRy3"], ["Manejo de torsades. Trends Cardiovasc Med 2020", "https://pmc.ncbi.nlm.nih.gov/articles/PMC7429078/table/tbl0005"], ["StatPearls: torsades de pointes", "https://www.ncbi.nlm.nih.gov/books/NBK459388/"]] },
 ];
 
