@@ -44,6 +44,7 @@ const RSI = [
   { id: "etomidato", n: "Etomidato", min: 0.3, max: 0.3, peso: "real", conc: 2, grupo: "Inductor" },
   { id: "ketamina", n: "Ketamina", min: 1, max: 2, peso: "ideal", conc: 50, grupo: "Inductor" },
   { id: "propofol", n: "Propofol", min: 1.5, max: 2.5, peso: "ideal", conc: 10, grupo: "Inductor" },
+  { id: "midazolam", n: "Midazolam", min: 0.1, max: 0.3, peso: "ideal", conc: null, grupo: "Inductor de segunda línea" },
   { id: "rocuronio", n: "Rocuronio", min: 1.2, max: 1.2, peso: "ideal", conc: 10, grupo: "Relajante" },
   { id: "succinilcolina", n: "Succinilcolina", min: 1.5, max: 1.5, peso: "real", conc: null, grupo: "Relajante" },
 ];
@@ -152,14 +153,14 @@ const CALCS = [
     lim: "Corte de 12 sin potasio; el normal depende del laboratorio. Se asume albúmina normal de 4 g/dL.",
     refs: [["Figge J. Crit Care Med 1998;26:1807", "https://doi.org/10.1097/00003246-199811000-00019"]] },
 
-  { id: "rsi", med: "Sedación y analgesia", n: "Secuencia rápida de intubación", sub: "Dosis de inductor y relajante por peso", sis: ["via", "anest"], tags: "sir isr rsi iot intubacion etomidato ketamina propofol rocuronio succinilcolina dosis", tipo: "dosis",
-    campos: ["sexo", "peso", "talla"], items: [], conc: RSI,
+  { id: "rsi", med: "Secuencia de intubación", n: "Secuencia rápida de intubación", sub: "Dosis de inductor y relajante por peso", sis: ["via", "anest"], tags: "sir isr rsi iot intubacion etomidato ketamina propofol midazolam rocuronio succinilcolina dosis", tipo: "dosis",
+    campos: ["sexo", "peso", "talla"], items: [], conc: RSI, sig: ["g-fentanilo", "lidocaina", "etomidato", "g-ketamina", "g-propofol", "g-midazolam", "rocuronio", "succinilcolina", "vecuronio", "sugammadex", "atropina"],
     calc: v => { const ideal = pesoIdeal(v.p);
       return { valor: r(ideal), unidad: "kg de peso ideal", nivel: "info", titulo: `Peso real: ${String(r(v.p.peso)).replace(".", ",")} kg`,
         filas: RSI.map(d => { const w = d.peso === "ideal" ? ideal : v.p.peso, a = d.min * w, b = d.max * w, c = v.x[d.id];
           const rango = (x, y, k) => x === y ? `${r(x, k)}` : `${r(x, k)} a ${r(y, k)}`;
           return [d.n, rango(a, b, 0) + " mg", `${d.grupo}. ${rango(d.min, d.max, 1)} mg/kg de peso ${d.peso}. ` + (!v.x.ok ? "Confirma las concentraciones para ver mL." : c ? `${rango(a / c, b / c, 1)} mL a ${c} mg/mL.` : "Falta la concentración para ver mL.")]; }),
-        conducta: ["Con hipotensión o índice de choque de 0,9 o más: reanima antes, prefiere etomidato; ketamina como alternativa. Reduce la dosis del inductor.", "El etomidato no tiene registro vigente en Colombia (INVIMA, diciembre de 2026): si no lo hay, ketamina.", "No uses succinilcolina con hiperkalemia, quemadura o aplastamiento no reciente, denervación, miopatía o antecedente de hipertermia maligna."] }; },
+        conducta: ["Con hipotensión o índice de choque de 0,9 o más: reanima antes, prefiere etomidato; ketamina como alternativa. Reduce la dosis del inductor; evita propofol y midazolam.", "Lee la concentración del frasco de succinilcolina: en Colombia hay registros de 100 mg/mL y de 100 mg en 10 mL.", "El etomidato no tiene registro vigente en Colombia (INVIMA, diciembre de 2026): si no lo hay, ketamina.", "No uses succinilcolina con hiperkalemia, quemadura o aplastamiento no reciente, denervación, miopatía o antecedente de hipertermia maligna."] }; },
     lim: "Dosis habituales de urgencias que debes contrastar con tu fuente. El peso para dosificar en obesidad está en discusión. La concentración cambia según la ampolla: verifícala siempre.",
     refs: [RSI23, ["Ketamina o etomidato. N Engl J Med 2026;394:1608", "https://doi.org/10.1056/NEJMoa2511420"]] },
 

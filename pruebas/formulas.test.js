@@ -49,8 +49,8 @@ test("intubación e infusiones", () => {
   cerca(pesoIdeal({ sexo: "M", talla: 175, peso: 100 }), 70.57); cerca(pesoIdeal({ sexo: "F", talla: 160, peso: 45 }), 45);
   const p = { sexo: "M", talla: "175", peso: "100" }, x = { etomidato: 2, ketamina: 50, propofol: 10, rocuronio: 10 };
   const f = ev("rsi", {}, p, { ...x, ok: true }).res.filas;
-  assert.deepEqual(f.map(a => a[1]), ["30 mg", "71 a 141 mg", "106 a 176 mg", "85 mg", "150 mg"]);
-  assert.match(f[0][2], /15 mL/); assert.match(f[4][2], /Falta la concentración/);
+  assert.deepEqual(f.map(a => a[1]), ["30 mg", "71 a 141 mg", "106 a 176 mg", "7 a 21 mg", "85 mg", "150 mg"]);
+  assert.match(f[0][2], /15 mL/); assert.match(f[5][2], /Falta la concentración/);
   assert.doesNotMatch(ev("rsi", {}, p, x).res.filas[0][2], /15 mL/);
   const g = (id, x, p = {}) => ev("g-" + id, {}, p, x).res, kg = { peso: "70" };
   // Norepinefrina 0,1 mcg/kg/min, 70 kg, 4 mg en 250 mL (16 mcg/mL) = 26,25 mL/h
