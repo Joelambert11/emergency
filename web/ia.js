@@ -47,7 +47,7 @@ function PantallaIA({ $, V, esc, linea, titulo, aviso, pintarReporte, confirmar,
     titulo("Reportador de paraclínicos", false, "tubo");
     V.innerHTML = `<a class="boton pri ancho" href="#reportador-clasico">${linea("pegar")}&nbsp;Reportador clásico</a>${img ? editor() : botonFoto(fotos.length ? "Agregar otra foto" : "Foto de los paraclínicos")}<p class="error" id="ia-estado" role="alert">${esc(estado)}</p>
     ${fotos.length ? `<details class="ia-fotos" open><summary>${fotos.length > 1 ? `Fotos leídas (${fotos.length})` : "Foto leída"}</summary>${fotos.map((f, i) => `<img src="${f}" alt="Foto leída ${i + 1}">`).join("")}</details>` : ""}
-    <label class="ia-caja">${fotos.length ? "Texto leído: corrige aquí lo que no coincida, o pega más" : "O pega aquí los paraclínicos o la lectura de la imagen"}<textarea id="ia-txt" spellcheck="false"></textarea></label><button class="ancho" id="ia-pegar">${linea("pegar")} Reportar con machine learning</button>${ops()}<button class="ancho" id="ia-limpiar">${linea("papelera")} Limpiar todo</button><div id="rep-res" aria-live="polite"></div>`;
+    <label class="ia-caja">${fotos.length ? "Texto leído: corrige aquí lo que no coincida, o pega más" : "O pega aquí los paraclínicos o la lectura de la imagen"}<textarea id="ia-txt" spellcheck="false"></textarea></label><button class="ancho" id="ia-pegar">${linea("pegar")} Pegar y reportar con machine learning</button>${ops()}<button class="ancho" id="ia-limpiar">${linea("papelera")} Limpiar todo</button><div id="rep-res" aria-live="polite"></div>`;
     $("#ia-txt").value = txt; if (img) { lienzo ??= armar(); pintarFoto(); dedo($("#ia-lienzo")); } pintarReporte();
   }
   const repintar = () => { if (!aqui()) return; const y = scrollY; pintar(); scrollTo(0, y); };
