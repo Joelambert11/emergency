@@ -4,6 +4,7 @@ const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const coma = t => String(t).replace(/\b0\.(\d+)/g, "0,$1").replace(/(\d)\.(\d{1,2})(?!\d)/g, "$1,$2");
 /* Íconos de línea: por sistema, y sueltos. "libreta" es el de las libretas propias. */
 const ICONOS = {
+  peso: "M5 8h14l2 12H3L5 8ZM12 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z", frasco: "M9 3h6M10 3v4L7 11v9h10v-9l-3-4V3M7 15h10",
   alerta: "M12 4 3 20h18L12 4ZM12 10v5M12 17v1",
   hospital: "M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M3 21h18M6 11H4.500a1.500 1.500 0 0 0-1.500 1.500V21M18 11h1.500a1.500 1.500 0 0 1 1.500 1.500V21M12 6v5M9.500 8.500h5M10 21v-4.500h4V21",
   candado: "M6 11h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2ZM8 11V7a4 4 0 0 1 8 0v4M12 15.500v2",
@@ -131,6 +132,25 @@ const SCORES_VM = ["rass", "camicu", "vmrsbi", "rox", "berlin"]; // se usan en v
 /* Cálculos sueltos del ventilador, en el orden en que se usan desde la intubación: ver #calculos-vm. */
 const PASOS_VM = [["1. Recién intubado: programa", ["vmvt", "vminicio", "vmpeep"]], ["2. Ya ventilado: mide y protege", ["vmdp", "vmpoder", "vmtiempo"]], ["3. Con los primeros gases: ajusta", ["vmajuste", "vmvr", "vmio", "vmri"]], ["4. Para trasladarlo", ["vmcil"]], ["5. Cuando empieza a respirar", ["vmesfuerzo"]], ["6. Para retirar el ventilador", ["vmfuga"]]];
 const MARCA = `<span class="marca">${linea("esteto")} Emergencias<b class="n123">123</b></span>`;
+const borrarPaciente = () => { hecho = {}; pac = {}; sel = {}; ext = {}; Paginas.nuevo(); ruta = {}; rep = ""; Ia.limpiar(); gas = ""; lleno = {}; anti = { inr: "", q: "", ab: [] }; pagina(); aviso("Datos del paciente borrados"); };
+const suave = () => matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+/* Peso en uso, siempre a la vista en el Vademécum. Desde los 30 minutos dice hace cuánto se puso y a las 2 horas se pone ámbar: puede ser de otro paciente. */
+let kgDe = { v: "", t: 0 };
+function pintarKg() {
+  if ((pac.peso ?? "") !== kgDe.v) kgDe = { v: pac.peso ?? "", t: Date.now() };
+  const b = $("#kg"), kg = leer(pac.peso, CAMPOS.peso[2], CAMPOS.peso[3]), m = Math.floor((Date.now() - kgDe.t) / 60000), h = Math.floor(m / 60);
+  b.hidden = $("nav [aria-current]")?.hash !== "#farmacologia" || location.hash === "#oftalmologia"; b.classList.toggle("viejo", !!kg && m >= 120);
+  if (!b.hidden) b.innerHTML = `${linea("peso")}${kg ? `<b>${String(kg).replace(".", ",")} kg</b>` : "Sin peso"}${!kg || m < 30 ? "" : ` puesto hace ${h ? `${h} h` : `${m} min`}`}`;
+}
+function cambiarPeso() {
+  const d = document.createElement("dialog"), [, , a, z] = CAMPOS.peso; d.setAttribute("aria-labelledby", "conf-t");
+  d.innerHTML = `${icono("peso")}<h2 id="conf-t">Peso en uso</h2><form><label>Peso real (kg)<input id="kg-n" inputmode="decimal" autocomplete="off" value="${esc(pac.peso ?? "")}"></label><p class="error" role="alert"></p><div class="acc">${pac.peso ? `<button type="button" value="borrar">Borrar peso</button>` : `<button type="button" value="no">Cancelar</button>`}<button class="pri">Guardar</button></div><div class="acc"><button type="button" value="todo">Es otro paciente: borrar todo</button></div></form>`;
+  const pon = v => { if (v) pac.peso = v; else delete pac.peso; const y = scrollY; d.close(); pagina(); scrollTo(0, y); };
+  d.addEventListener("click", ev => { const b = ev.target.closest("button"); if (ev.target === d || b?.value === "no") d.close(); else if (b?.value === "borrar") pon(""); else if (b?.value === "todo") { d.close(); borrarPaciente(); } });
+  d.querySelector("form").addEventListener("submit", ev => { ev.preventDefault(); ev.stopPropagation(); const v = $("#kg-n").value.trim(); if (!leer(v, a, z)) { d.querySelector(".error").textContent = `Escribe un valor entre ${a} y ${z} kg.`; return; } kgDe.v = null; pon(v); });
+  d.addEventListener("close", () => d.remove()); document.body.append(d); d.showModal(); $("#kg-n").select();
+}
+setInterval(pintarKg, 60000); document.addEventListener("visibilitychange", pintarKg);
 /* Últimas herramientas abiertas, solo su nombre: los medicamentos no salen aquí porque viven en el Vademécum. */
 const RECIENTES = 4, deRuta = h => h.startsWith("calc-") ? DE_SCORES.find(c => "calc-" + c.id === h) : h.startsWith("proc-") ? PROCS.find(c => "proc-" + c.id === h) : undefined;
 const visto = h => { if (deRuta(h)) guardar("recientes", [h, ...cargar("recientes", []).filter(x => x !== h)].slice(0, RECIENTES)); };
@@ -227,7 +247,7 @@ function calculadora(c) {
   const cajaExtra = e => `<label>${e.n}${e.u ? ` (${e.u})` : ""}${e.ops ? `<select id="x-${e.id}"><option value="">Elegir</option>${e.ops.map(o => `<option>${o}</option>`).join("")}</select>` : `<input id="x-${e.id}" inputmode="decimal" autocomplete="off">`}</label>`;
   if (c.extra && !c.grupos) extra = `<div class="campos">${c.extra.map(cajaExtra).join("")}</div>`;
   const cajas = c.grupos ? c.grupos.map(([t, ks]) => `<h3 class="grupo">${t}</h3><div class="campos">${ks.map(k => { const e = c.extra.find(x => x.id === k); return e ? cajaExtra(e) : campo(k); }).join("")}</div>`).join("") + (c.goteo ? `<div class="acc" id="g-mezcla"></div>` : "") : "";
-  if (c.conc) extra = `<h2>Concentraciones (mg/mL)</h2><div class="campos">${c.conc.map(d => `<label>${d.n}<input id="x-${d.id}" inputmode="decimal" autocomplete="off"></label>`).join("")}</div><label class="check"><input type="checkbox" id="x-ok">Las comparé con las ampollas que tengo</label>`;
+  if (c.conc) extra = `<h2 id="conc">Concentraciones (mg/mL)</h2><div class="campos">${c.conc.map(d => `<label>${d.n}<input id="x-${d.id}" inputmode="decimal" autocomplete="off"></label>`).join("")}</div><label class="check"><input type="checkbox" id="x-ok">Las comparé con las ampollas que tengo</label>`;
   V.innerHTML = `${pestañas(c)}<p class="mut">${c.sub}</p>${md ? c.conc ? "" : dosisD(c) : ficha(c)}
   ${c.lector ? `<label>Pega aquí el resultado, o llena los datos<textarea id="g-txt"></textarea></label><p class="mut" id="g-leido" aria-live="polite"></p>` : ""}
   ${cajas || c.campos.length ? cajas || `<div class="campos">${c.campos.map(k => campo(k, !c.libre && c.opc?.includes(k))).join("")}</div>` : ""}${md ? "" : limpia + extra}
@@ -248,7 +268,9 @@ function calculadora(c) {
 const pintarPos = c => { const e = $("#pos"), kg = leer(pac.peso, 20, 350); if (e) e.innerHTML = coma(Posologia.filas(Posologia.MED[c.id], kg || undefined)); };
 const dosisD = c => Posologia.MED[c.id] ? `<div class="ficha"><details class="dosis-d"><summary>Dosis habituales</summary><div id="pos"></div></details></div>` : "";
 /* Avisos de medicamentos que evitan un error grave: van en recuadro ámbar y no en la lista. Se reconocen por cómo empiezan. */
-const ALERTAS = ["Lee la concentración del frasco", "No la uses con hiperkalemia", "No uses succinilcolina", "Dura más de 30 minutos", "No esperes a que actúe", "Mira si tu bomba", "Con falla renal reduce la dosis", "Con falla renal hay riesgo", "Contraindicado con deficiencia de G6PD", "Contraindicada con anuria", "Evítala si tomó sildenafil", "Riesgo de intoxicación por cianuro", "Evítalo con asma", "Evítalo con fracción", "No superes 4 mg/kg/h", "Cetoacidosis: 0.1 U/kg/h. No empieces", "Solo para intoxicación por betabloqueador", "Solo la presentación para uso IV", "Revisa la dosis, la unidad y la mezcla"];
+const ALERTAS = ["Lee la concentración del frasco", "No la uses con hiperkalemia", "No uses succinilcolina", "Dura más de 30 minutos", "No esperes a que actúe", "Mira si tu bomba", "Con falla renal reduce la dosis", "Con falla renal hay riesgo", "Contraindicado con deficiencia de G6PD", "Contraindicada con anuria", "Evítala si tomó sildenafil", "Riesgo de intoxicación por cianuro", "Evítalo con asma", "Evítalo con fracción", "No superes 4 mg/kg/h", "Cetoacidosis: 0.1 U/kg/h. No empieces", "Solo para intoxicación por betabloqueador", "Solo la presentación para uso IV", "Revisa la dosis, la unidad y la mezcla",
+  /* antídotos */ "El andexanet se retiró", "Puede causar hipotensión, bradicardia y anafilaxia", "La ampolla en Colombia viene en unidades", "No lo uses en sobredosis desconocida", "Descontamina al paciente y protégete", "Dilúyelo en dextrosa al 5 %, no", "En paro usa dosis pequeñas de adrenalina", "Rápido causa hipotensión", "No lo combines con calcioantagonistas",
+  /* antibióticos */ "Embarazo: evita trimetoprim", "Una vía urinaria infectada y obstruida", "Dolor desproporcionado, bulas", "El tratamiento es quirúrgico", "No atrases el antibiótico", "Choque: antibiótico en la primera hora", "Hidrata: el aciclovir"];
 const esAlerta = x => ALERTAS.some(a => x.startsWith(a)), alertas = xs => xs.length ? `<div class="alerta" role="note">${linea("alerta")}<div>${xs.map(x => `<p>${x}</p>`).join("")}</div></div>` : "";
 const ficha = c => { const u = USOS[c.id], dato = (t, x) => `<p><b>${t}</b> ${x}</p>`; return `<div class="ficha">${u ? dato("Para qué sirve:", u[0]) + dato("En quién:", u[1]) : ""}${c.como ? dato("Cómo medirlo:", c.como) : ""}${c.lim.length > 220 ? `<details><summary>Limitaciones</summary><p>${c.lim}</p></details>` : dato("Limitaciones:", c.lim)}</div>`; };
 /* Solo estos resultados son textos que vale la pena pegar en la historia. */
@@ -268,9 +290,11 @@ function pintar(c) {
   const md = esMed(c), con = e.res?.conducta ?? [], ul = xs => xs.length ? `<ul>${xs.map(x => `<li>${x}</li>`).join("")}</ul>` : "";
   if (md) $("#res-notas").innerHTML = !e.error.length && con.some(x => !esAlerta(x)) ? coma(`<div class="ficha"><b>Ten en cuenta</b>${ul(con.filter(x => !esAlerta(x)))}</div>`) : "";
   $("#res").innerHTML = e.error.length ? `<div class="res error">${e.error.map(x => `<p>${x}</p>`).join("")}</div>`
-    : !e.res ? `<div class="res"><p><b>Falta para calcular:</b> ${e.falta.join(", ")}.</p></div>`
-    : coma(`<div class="res ${e.res.nivel}"><div class="n${/[a-z]{4}/i.test(e.res.valor) ? " txt" : ""}">${e.res.valor} <small>${e.res.unidad}</small></div><p class="t">${e.res.titulo}</p>${c.goteo ? alertas(con.filter(esAlerta)) : ""}${(e.res.filas ?? []).map(f => f.length < 2 ? `<h3 class="grupo">${f[0]}</h3>` : `<div class="dato${f[3] ? " mal" : ""}"><b>${f[0]}</b><b>${f[1]}</b><span class="mut">${f[2]}</span></div>`).join("")}${md ? "" : ul(con)}${c.goteo || LARGAS.includes(c.id) ? `<div class="acc"><button class="copia" data-copia="n">Copiar normal</button><button class="copia" data-copia="m">Copiar en MAYÚSCULAS</button></div>` : ""}</div>${md && !c.goteo ? alertas(con.filter(esAlerta)) : ""}`);
+    : !e.res ? `<div class="res"><p><b>Falta para calcular:</b> ${e.falta.join(", ")}.</p>${c.goteo ? coma(tablaRapida(c, evaluar(c, {}, pac, { ...datosExtra(c), ml: undefined, dosis: String(c.goteo.pasos[0]) }).res?.filas)) : ""}</div>`
+    : coma(`<div class="res ${e.res.nivel}"><div class="n${/[a-z]{4}/i.test(e.res.valor) ? " txt" : ""}">${e.res.valor} <small>${e.res.unidad}</small></div><p class="t">${e.res.titulo}</p>${c.goteo ? alertas(con.filter(esAlerta)) : c.conc && !ext[c.id].ok ? `<button class="ir-conc" data-conc>${linea("frasco")} Confirma ${c.conc.length > 1 ? "las concentraciones" : "la concentración"} para ver mL</button>` : ""}${(c.goteo ? e.res.filas.slice(0, 2) : e.res.filas ?? []).map(f => f.length < 2 ? `<h3 class="grupo">${f[0]}</h3>` : `<div class="dato${f[3] ? " mal" : ""}"><b>${f[0]}</b><b>${f[1]}</b><span class="mut">${f[2]}</span></div>`).join("")}${c.goteo ? tablaRapida(c, e.res.filas) : ""}${md ? "" : ul(con)}${c.goteo || LARGAS.includes(c.id) ? `<div class="acc"><button class="copia" data-copia="n">Copiar normal</button><button class="copia" data-copia="m">Copiar en MAYÚSCULAS</button></div>` : ""}</div>${md && !c.goteo ? alertas(con.filter(esAlerta)) : ""}`);
 }
+/* Tabla rápida de los goteos: cada fila es un botón que pone esa dosis. Con el peso y la mezcla ya se puede tocar, sin escribir la dosis. */
+const tablaRapida = (c, filas) => { if (!filas) return ""; const x = ext[c.id], hoy = x.de === "ml" ? undefined : leer(x.dosis, 1e-4, 1e5); return `<h3 class="grupo">Tabla rápida: toca una dosis</h3>${filas.slice(3).map((f, i) => { const p = c.goteo.pasos[i]; return `<button class="paso" data-paso="${p}" aria-pressed="${p === hoy}"><b>${f[0]}</b><b>${f[1]}</b></button>`; }).join("")}`; };
 /* Goteo: la casilla que no se escribió muestra el resultado, para leer dosis y velocidad a la vez. */
 function pintarGoteo(c, e) {
   const x = ext[c.id], otro = x.de === "ml" ? "dosis" : "ml"; x[otro] = e.res ? String(e.res.valor).replace(".", ",") : ""; $("#x-" + otro).value = x[otro];
@@ -316,7 +340,7 @@ function pintarAntidotos() {
   const kg = leer(pac.peso, CAMPOS.peso[2], CAMPOS.peso[3]), inr = leer(anti.inr, 0.5, 20), t = norm(anti.q).split(/\s+/).filter(Boolean);
   const mal = [kg === null && `Peso: escribe un valor entre ${CAMPOS.peso[2]} y ${CAMPOS.peso[3]} kg.`, inr === null && "INR: escribe un valor entre 0,5 y 20."].filter(Boolean);
   const hay = Farmacos.ANTIDOTOS.filter(c => { const s = norm([c.n, c.a, c.tags].join(" ")); return t.every(w => s.includes(w)); });
-  const ver = c => `<details class="plegable antidoto" data-ant="${c.id}"${anti.ab.includes(c.id) || hay.length === 1 ? " open" : ""}><summary><b>${c.n}</b><span>${c.a}</span></summary>${coma(c.d(kg ?? undefined, inr ?? undefined).map(x => `<div class="dato"><b>${x[0]}</b><b>${x[1]}</b><span class="mut">${x[2]}</span></div>`).join("") + `<ul>${c.notas.map(x => `<li>${x}</li>`).join("")}</ul>`)}${c.calc ? `<p><a href="#calc-${c.calc}">Abrir ${CALCS.find(x => x.id === c.calc).n}</a></p>` : ""}${fuentes(c.refs)}</details>`;
+  const ver = c => `<details class="plegable antidoto" data-ant="${c.id}"${anti.ab.includes(c.id) || hay.length === 1 ? " open" : ""}><summary><b>${c.n}</b><span>${c.a}</span></summary>${coma(c.d(kg ?? undefined, inr ?? undefined).map(x => `<div class="dato"><b>${x[0]}</b><b>${x[1]}</b><span class="mut">${x[2]}</span></div>`).join("") + alertas(c.notas.filter(esAlerta)) + (c.notas.every(esAlerta) ? "" : `<ul>${c.notas.filter(x => !esAlerta(x)).map(x => `<li>${x}</li>`).join("")}</ul>`))}${c.calc ? `<p><a href="#calc-${c.calc}">Abrir ${CALCS.find(x => x.id === c.calc).n}</a></p>` : ""}${fuentes(c.refs)}</details>`;
   $("#ant-res").innerHTML = (mal.length ? `<div class="res error">${mal.map(x => `<p>${x}</p>`).join("")}</div>` : `<p class="mut">${kg ? `Dosis para ${String(kg).replace(".", ",")} kg.` : "Sin peso verás la dosis por kilo."}</p>`) + (Farmacos.GRUPOS_ANT.map(g => { const xs = hay.filter(c => c.g === g); return xs.length ? `<h2>${g}</h2>${xs.map(ver).join("")}` : ""; }).join("") || `<p class="mut">Sin resultados.</p>`);
 }
 /* Un gas pegado reemplaza al anterior: lo que no traiga queda vacío para no mezclar muestras. */
@@ -569,7 +593,7 @@ const cuentaHtml = () => { if (!cuentas) return ""; const s = cuentas.sesion();
   : `<p>Entraste como <b>${esc(cuentas.usuario())}</b></p><p class="mut" id="c-estado" role="status">${esc(cuentas.estado() || "Sincronizando…")}</p><div class="acc"><button id="c-sinc">Sincronizar ahora</button><button id="c-salir">Cerrar sesión</button></div>
     <details><summary>Cambiar contraseña</summary><form id="f-clave"><input type="text" autocomplete="username" value="${esc(cuentas.usuario())}" hidden><label>Nueva contraseña, mínimo 8 caracteres<input id="c-nueva" type="password" autocomplete="new-password" minlength="8" required></label><label>Repítela<input id="c-repite" type="password" autocomplete="new-password" minlength="8" required></label><p class="error" role="alert"></p><div class="acc"><button>Cambiar contraseña</button></div></form></details>`); };
 /* Se muestra en Ajustes. El número es el de VERSION en sw.js: cambia los dos en cada publicación. */
-const EDICION = { n: 168, fecha: "31 de diciembre de 2026" };
+const EDICION = { n: 169, fecha: "31 de diciembre de 2026" };
 function ajustes() {
   titulo("Ajustes", true, "controles");
   V.innerHTML = `${cuentaHtml()}<h2>Pantalla</h2><div class="ops">${TEMAS.map(([k, n]) => `<button data-asp="tema" data-v="${k}" aria-pressed="${apar.tema === k}">${n}</button>`).join("")}</div>
@@ -604,6 +628,7 @@ function pagina() {
   const act = /^(ajustes$|ideas$|estudios(-|$))/.test(h) ? "" : /^proc/.test(h) ? "procedimientos" : /^(farmacologia|antidotos|oftalmologia|dosis$|renal$|antibioticos)/.test(h) || c && esMed(c) ? "farmacologia" : /^reportador/.test(h) ? "reportador" : h === "paraclinica" ? h : /^ecg(-|$)/.test(h) || /^(scores|calculos)-vm$/.test(h) || h === "sis-" + EN_PARA || c && /^(sis-vent|(scores|calculos)-vm)$/.test(antes) || c?.para && antes !== "inicio" && !/^sis-|^favoritos/.test(antes) ? "paraclinica" : /^(nota|libreta|papelera)/.test(h) ? "notas" : "inicio";
   if (document.activeElement?.closest("header")) document.activeElement.blur(); // sin círculo sobre el ícono tocado
   document.querySelectorAll("nav a").forEach(a => a.hash === "#" + act ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  pintarKg();
   scrollTo(0, 0);
 }
 document.addEventListener("click", ev => {
@@ -616,6 +641,9 @@ document.addEventListener("click", ev => {
   else if (d.asp) { apar = { ...apar, [d.asp]: d.v }; persistir("aspecto", apar); vestir(); const y = scrollY; pagina(); scrollTo(0, y); }
   else if (d.i) { const o = sel[c.id]; if (o[d.i] === +d.k) delete o[d.i]; else o[d.i] = +d.k; pintar(c); }
   else if (d.mezcla) mezclar(c, d.mezcla);
+  else if (d.conc !== undefined) $("#conc").scrollIntoView({ block: "start", behavior: suave() });
+  else if (d.paso) { Object.assign(ext[c.id], { de: "dosis", dosis: d.paso }); $("#x-dosis").value = d.paso; pintar(c); if ($("#res").getBoundingClientRect().top < 60) $("#res").scrollIntoView({ block: "start", behavior: suave() }); }
+  else if (b.id === "kg") cambiarPeso();
   else if (b.id === "vista-sis") { apar = { ...apar, vistas: { ...apar.vistas, [pesta()]: enLista() ? "a" : "b" } }; persistir("aspecto", apar); const q = $("#buscar")?.value, qv = $("#buscar-vade")?.value, y = scrollY; pagina(); if (qv) { $("#buscar-vade").value = qv; pintarVade(qv); } if (q) { $("#buscar").value = q; buscar(q); } scrollTo(0, y); }
   else if (d.hacer) { const id = "np-" + d.hacer; if (!notas.some(x => x.id === id)) { papelera = papelera.filter(x => x.id !== id); notas = [...notas, NOTAS_PROC.find(x => x.id === id)]; persistir("papelera", papelera); persistir("notas", notas); } location.hash = "nota-" + id; }
   else if (d.vaciar) { lleno[n.id] = Object.fromEntries(espacios(n.c).map(h => [h.n, ""])); nota(n); }
@@ -636,7 +664,7 @@ document.addEventListener("click", ev => {
   else if (b.id === "plantilla") { copiar(HISTORIA); b.classList.remove("tocado"); void b.offsetWidth; b.classList.add("tocado"); clearTimeout(b.luego); b.luego = setTimeout(() => b.classList.remove("tocado"), 780); } // parpadea en rojo
   else if (b.id === "volver") { const s = c && c.sis[0]; location.hash = location.hash === "#reportador-clasico" ? "reportador" : /^#(scores|calculos)-vm$/.test(location.hash) ? antes === "calculos-vm" && location.hash === "#scores-vm" ? antes : "sis-" + EN_PARA : location.hash === "#sis-" + EN_PARA ? "paraclinica" : Paginas.volver(location.hash.slice(1)) ? Paginas.volver(location.hash.slice(1)) : /^#(antidotos|oftalmologia)/.test(location.hash) ? (antes === "inicio" ? antes : "farmacologia") : procActual() ? (antes === "inicio" ? antes : "procedimientos") : n ? trasNota() : libActual() || location.hash === "#papelera" ? "notas" : s && antes === "sis-" + s ? antes : antes && antes !== location.hash.slice(1) && !/^(calc|nota)-/.test(antes) ? antes : c && esMed(c) ? "farmacologia" : "inicio"; }
   else if (d.desmarcar) { hecho[d.desmarcar] = {}; V.querySelectorAll("[data-hecho]").forEach(x => { x.checked = false; }); aviso("Lista sin marcas"); }
-  else if (d.nuevo) { hecho = {}; pac = {}; sel = {}; ext = {}; Paginas.nuevo(); ruta = {}; rep = ""; Ia.limpiar(); gas = ""; lleno = {}; anti = { inr: "", q: "", ab: [] }; pagina(); aviso("Datos del paciente borrados"); }
+  else if (d.nuevo) borrarPaciente();
   else if (d.crear !== undefined) { const id = "n" + Date.now().toString(36); notas = [{ id, t: "", c: "", lib: d.crear }, ...notas]; persistir("notas", notas); ponBorr({ id, t: "", c: "", lib: d.crear }); location.hash = "nota-" + id; }
   else if (b.id === "n-copiar") copiaNota(n, b, $("#n-c").value); else if (b.id === "n-may") copiaNota(n, b, mayusculas($("#n-c").value));
   else if (b.id === "n-min") { ponBorr({ ...borr, c: minusculas(borr.c) }); nota(n); aviso("Revisa siglas y nombres propios"); }
@@ -652,7 +680,7 @@ document.addEventListener("click", ev => {
   else if (Paginas.clic(b) || Ia.clic(b)); else if (d.rep) copiar(d.rep === "ia" ? Ia.salida() : reporteDe(repVivo(), repMay).texto, b);
   else if (b.id === "r-pegar" || b.id === "ia-pegar") pegarReporte();
   else if (b.id === "r-limpiar") { rep = ""; $("#r-txt").value = ""; pintarReporte(); $("#r-txt").focus({ preventScroll: true }); scrollTo(0, 0); }
-  else if (b.id === "subir") { scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
+  else if (b.id === "subir") { scrollTo({ top: 0, behavior: suave() }); }
   else if (d.may) { repMay = d.may === "si"; persistir("rep-mayus", repMay); const y = scrollY; pagina(); scrollTo(0, y); }
   else if (d.ir) location.hash = d.ir;
   else if (b.id === "crear-lib") crearLibreta();
@@ -739,6 +767,7 @@ document.addEventListener("input", ev => {
 V.addEventListener("focusout", ev => { const c = calcActual(); if (c && enRapido(c) && ev.target.matches(".datos input")) setTimeout(() => { if (calcActual() === c && $("#q-" + PANELES[c.id].sec[0][1][0].id)) pintarRapido(c); }); });
 document.addEventListener("toggle", ev => { const a = ev.target.dataset?.ant; if (a) { anti.ab = anti.ab.filter(x => x !== a); if (ev.target.open) anti.ab.push(a); } const g = ev.target.dataset?.grupo; if (!g || ev.target.open === abiertos.includes(g)) return;
   abiertos = ev.target.open ? [...abiertos, g] : abiertos.filter(x => x !== g); guardar("notas-abiertas", abiertos); }, true);
+document.addEventListener("input", pintarKg);
 /* Al terminar de escribir el título se completa con nombre y sigla. */
 const completarTitulos = () => { let hubo = false; notas = notas.map(n => { const t = tituloCompleto(n.t); if (t === n.t) return n; hubo = true; return { ...n, t }; }); if (hubo) persistir("notas", notas); };
 let antes = "", actual = location.hash.slice(1), origen = /^(ajustes$|ideas$|estudios(-|$))/.test(actual) ? "" : actual;
@@ -778,7 +807,7 @@ if (vista) {
   addEventListener("touchstart", () => { toque = true; }, { passive: true }); for (const x of ["touchend", "touchcancel"]) addEventListener(x, ev => { toque = ev.touches.length > 0; luego(); }, { passive: true });
   acomodar();
 }
-const Paginas = PantallaPaginas({ rejilla, $, V, esc, coma, norm, titulo, fuentes, linea, icono, fino, campo, datosExtra, pintarReporte, get pac() { return pac; }, get sel() { return sel; }, get ext() { return ext; }, get rep() { return repVivo(); }, get antes() { return antes; } });
+const Paginas = PantallaPaginas({ rejilla, $, V, esc, coma, norm, titulo, fuentes, linea, icono, fino, campo, datosExtra, pintarReporte, alertas, esAlerta, get pac() { return pac; }, get sel() { return sel; }, get ext() { return ext; }, get rep() { return repVivo(); }, get antes() { return antes; } });
 const Ia = PantallaIA({ $, V, esc, linea, titulo, aviso, pintarReporte, confirmar, ops: opsRep, reporteDe, sinIdentidad, pulirIA, compararReportes, mayus: t => (repMay ? mayusculas(t) : t) });
 const paro = PantallaParo({ $, V, guardar, cargar, quitar: k => { try { localStorage.removeItem("urg-" + k); } catch { /* nada que quitar */ } }, copiar, mayusculas, confirmar, aviso, linea, titulo, fuentes, icono, peso: () => leer(pac.peso, CAMPOS.peso[2], CAMPOS.peso[3]) });
 if (paro.activo()) { history.replaceState(null, "", "#paro"); actual = "paro"; }

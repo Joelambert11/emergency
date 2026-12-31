@@ -59,6 +59,6 @@ test("la edición que se ve en Ajustes es la publicada", () => {
 
 test("cada alerta ámbar corresponde a un aviso que existe", () => {
   const lee = a => require("node:fs").readFileSync(require("node:path").join(__dirname, "../web", a), "utf8");
-  const al = JSON.parse(lee("app.js").match(/const ALERTAS = (\[.*?\]);/)[1]), txt = lee("datos.js") + lee("farmacologia.js");
+  const al = JSON.parse(lee("app.js").match(/const ALERTAS = (\[[^]*?\]);/)[1].replace(/\/\*.*?\*\//g, "")), txt = lee("datos.js") + lee("farmacologia.js") + lee("dosis.js");
   assert.ok(al.length > 10); for (const a of al) assert.ok(txt.includes('"' + a), a);
 });

@@ -1,7 +1,7 @@
 /* Páginas de ECG de alto riesgo, dosis por peso, ajuste renal y antibióticos por foco, y paso del reportador a los scores.
    Lo que se escribe vive en memoria, como los demás datos del paciente. app.js entrega en A sus funciones y los datos vivos. */
 const PantallaPaginas = A => {
-const { $, V, esc, coma, norm, titulo, fuentes, linea, icono, fino, campo, datosExtra, pintarReporte } = A;
+const { $, V, esc, coma, norm, titulo, fuentes, linea, icono, fino, campo, datosExtra, pintarReporte, alertas, esAlerta } = A;
 let fil, foco, ren, dos, hecha;
 const abiertas = new Set(); // desplegables "Dosis" abiertos: sobreviven a cambiar el peso
 const nuevo = () => { fil = { ecg: "", renal: "", dosis: "", est: fil?.est ?? "" }; foco = { id: "neumonia", caso: {}, alergia: "no", samr: false, pseudo: false }; ren = { hd: false, cl: "" }; dos = []; hecha = null; };
@@ -100,7 +100,7 @@ function pintarFoco() {
   const e = F.esquema(caso, { ...foco, edad: p.edad });
   $("#foco-res").innerHTML = error(mal) + `<h2>Esquema</h2>` + (c || ren.hd ? `<p class="mut centrado">${dice(c, ren.hd)} El mantenimiento ya está ajustado.</p>` : `<p class="mut centrado">Mantenimiento con función renal normal.</p>`)
     + e.q.map(([t, xs, n]) => `<section class="res"><h2>${t}</h2>${xs.map(x => { const s = Dosis.seguir(x, c, ren.hd, p); return ficha(x.n + (s.cambia ? ` <i class="ajusta">Ajustado</i>` : ""), coma(total(x, p)), coma(`Sigue: ${(q => q[0].toLowerCase() + q.slice(1))(s.dosis.replace(/^\d.*? y luego /, ""))}.${Dosis.presenta(x) ? ` En Colombia: ${Dosis.presenta(x)}.` : ""}`)); }).join("")}${n ? `<p class="mut">${coma(n)}</p>` : ""}</section>`).join("")
-    + `<section class="res medio"><h2>Ten en cuenta</h2><ul>${e.notas.map(x => `<li>${coma(x)}</li>`).join("")}<li>Ajusta a la resistencia de tu hospital y al cultivo.</li></ul></section>${fuentes([...F.refs, Dosis.INVIMA, ...Dosis.FUENTES_RENAL.slice(2, 4)])}`;
+    + `${coma(alertas(e.notas.filter(esAlerta)))}<section class="res"><h2>Ten en cuenta</h2><ul>${e.notas.filter(x => !esAlerta(x)).map(x => `<li>${coma(x)}</li>`).join("")}<li>Ajusta a la resistencia de tu hospital y al cultivo.</li></ul></section>${fuentes([...F.refs, Dosis.INVIMA, ...Dosis.FUENTES_RENAL.slice(2, 4)])}`;
 }
 
 /* ---------- Del reportador a los scores ---------- */
