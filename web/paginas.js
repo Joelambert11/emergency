@@ -20,7 +20,7 @@ const NADA = `<p class="mut">Sin resultados.</p>`;
 /* ---------- Estudios y ensayos ---------- */
 const enPubmed = q => "https://pubmed.ncbi.nlm.nih.gov/?term=" + encodeURIComponent(q);
 function estudios() {
-  titulo("Estudios y ensayos", true, "microscopio");
+  titulo("Estudios y ensayos clínicos", true, "microscopio");
   V.innerHTML = `${busca("est-q", "Buscar: sepsis, ketamina, TEP…", fil.est)}<div id="est-res"></div>`; pintarEstudios();
 }
 const estudio = x => `<details class="plegable estudio"><summary><b>${x.n}</b><span class="mut">${x.pregunta}</span><span class="mut"><span class="fallo">${Estudios.VEREDICTO[x.v]}</span> · ${x.anio}</span></summary>
