@@ -292,6 +292,11 @@ test("cálculo rápido de gases: fórmulas agregadas", () => {
   assert.equal(calcularPanel("gases", { pco2: "40", hco3: "35", ph: "7,56" }, {}, leer).res.esal.v, 42);
   assert.equal(PANELES.gases.sec.flatMap(s => s[1]).length, D.CALCS.find(c => c.id === "gases").cuenta); assert.ok(!D.CALCS.find(c => c.id === "gases").sig.includes("ecohemo"));
 });
+test("reporte de gases: un párrafo con datos, trastorno y cálculos", () => {
+  const f = (p, x = {}) => PANELES.gases.reporte(calcularPanel("gases", p, x, leer)), t = f({ fio2: "50", po2: "60", pco2: "25", hco3: "12", ph: "7,30", na: "138", cl: "100", alb: "3", fr: "24" }, { sao2: "90", kk: "4", meta: "30", mo: "70" });
+  assert.match(t, /^Gases arteriales y datos relacionados \(Bogotá\): pH 7,30\. PaCO2 25 mmHg\./); assert.match(t, /Trastorno principal: acidosis metabólica\. Cálculos: /); assert.match(t, /PaO2\/FiO2 120, ajustada a Bogotá 88\./); assert.match(t, /FR estimada para PaCO2 de 30 mmHg: 20 rpm/); assert.match(t, /FiO2 estimada para PaO2 de 70 mmHg: 58 %/);
+  assert.doesNotMatch(t, /[₀-₉⁺⁻\n]|undefined|NaN|\d\.\d/); assert.equal(f({}), ""); assert.match(f({ ph: "7,25", pco2: "60" }), /HCO3 calculado 26 mEq\/L/);
+});
 test("reporte de ventilación: un párrafo con parámetros y cálculos", () => {
   const z = calcularPanel("vmpanel", { talla: "170", sexo: "M", modo: "Volumen control", vt: "400", fr: "20", peep: "10", pplat: "25", ppico: "35", flujo: "60", pco2: "40", po2: "80", fio2: "50" }, { ti: "1", meta: "35" }, leer), t = PANELES.vmpanel.reporte(z);
   assert.match(t, /^Parámetros actuales de ventilación mecánica: Modo volumen control\. Volumen corriente 400 mL\. FR 20 rpm\. PEEP programada 10 cmH2O\. FiO2 50 %\./); assert.match(t, /Cálculos: Driving pressure 15 cmH2O\. Poder mecánico 21,6 J\/min\./); assert.match(t, /Relación I:E de 1:2\./); assert.ok(!/\n|₂|\.\.|undefined|Talla/.test(t));

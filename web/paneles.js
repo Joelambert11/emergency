@@ -195,6 +195,15 @@ VEN.reporte = ({ d, res }) => { const n = (v, u) => `${String(v).replace(".", ",
     return q.id === "te" ? `Tiempo espiratorio ${v}. ${res.te.t}` : q.id === "vpafi" && d.R.alt ? `PaO2/FiO2 ${v}, ajustada a Bogotá ${r(res.vpafi.v * d.R.pb / 760, 0)}` : q.id === "frm" ? `FR estimada para PaCO2 de ${n(d.meta, "mmHg")}: ${v}` : q.id === "vtm" ? `Volumen estimado para PaCO2 de ${n(d.meta, "mmHg")}: ${v}` : q.id === "vph" ? `pH estimado con PaCO2 de ${n(d.meta, "mmHg")}: ${v}` : q.id === "fim" ? `FiO2 estimada para PaO2 de ${n(d.mo, "mmHg")}: ${v}` : /^\d/.test(q.n) || q.id === "vtdp" ? `${q.n}: ${v}` : `${q.n} ${v}`; });
   return a.length || b.length ? `${a.length ? `Parámetros actuales de ventilación mecánica: ${a.join(". ")}.` : ""}${b.length ? `${a.length ? " " : ""}Cálculos: ${b.join(". ")}.` : ""}`.replace(/₂/g, "2").replace(/(\d)\.(\d)/g, "$1,$2") : ""; };
 
+/* Reporte de gases: el mismo formato de un párrafo, con el trastorno principal al inicio de los cálculos. */
+const LARGO_GAS = { ph: "pH", pco2: "PaCO2", po2: "PaO2", hco3: "HCO3", sao2: "SatO2", fio2: "FiO2", na: "Sodio", cl: "Cloro", svo2: "SatvO2", pvo2: "PvO2", pvco2: "PvCO2", hb: "Hemoglobina", alb: "Albúmina", lact: "Lactato", lact0: "Lactato previo", kk: "Potasio", fr: "FR", et: "EtCO2", pm: "Presión media de la vía aérea", gc: "Gasto cardíaco" };
+GAS.reporte = ({ d, res }) => { const n = (v, u) => `${v}${u ? " " + u : ""}`, casillas = Object.fromEntries(GAS.grupos.flatMap(g => g[1]).map(c => [c.k, c]));
+  const a = Object.keys(LARGO_GAS).filter(k => hay(d[k]) && !(k === "hco3" && d.calc)).map(k => `${LARGO_GAS[k]} ${n(k === "ph" ? d.ph.toFixed(2) : d[k], casillas[k].u)}`);
+  const meta = { frid: ["FR estimada", "obj"], phm: ["pH estimado", "obj"], fim: ["FiO2 estimada", "mo"] };
+  const b = [...GAS.sec.flatMap(s => s[1]).filter(q => res[q.id].v !== undefined && !(q.id === "hca" && !d.calc) && !(q.id === "winter" && d.R.alt)).map(q => { const v = n(res[q.id].v, q.u), m = meta[q.id];
+    return q.id === "pafi" ? `PaO2/FiO2 ${v}${d.R.alt ? `, ajustada a Bogotá ${r(res.pafi.v * d.R.pb / 760, 0)}` : ""}` : m && hay(d[m[1]]) ? `${m[0]} para ${m[1] === "mo" ? "PaO2" : "PaCO2"} de ${r(d[m[1]], 0)} mmHg: ${v}` : /\d$|agudo|crónico|metabólica/.test(q.n) ? `${q.n}: ${v}` : `${q.n} ${v}`; })];
+  return b.length ? `Gases arteriales y datos relacionados (${d.R.n}): ${a.join(". ")}. ${d.dx ? `Trastorno principal: ${d.dx.charAt(0).toLowerCase()}${d.dx.slice(1)}. ` : ""}Cálculos: ${b.join(". ")}.`.replace(/[⁺⁻]/g, "").replace(/₂/g, "2").replace(/₃/g, "3").replace(/(\d)\.(\d)/g, "$1,$2") : ""; };
+
 const PANELES = { gases: GAS, vmpanel: VEN };
 /* crudo: textos escritos; leer(texto, mín, máx) da número, undefined si está vacío o null si no es válido. */
 const calcularPanel = (id, pac, x, leer) => { const p = PANELES[id], d = { lugar: pac.lugar || "Bogotá", modo: pac.modo || undefined, sexo: pac.sexo || undefined }, mal = [];
