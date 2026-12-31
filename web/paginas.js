@@ -5,7 +5,7 @@ const { $, V, esc, coma, norm, titulo, fuentes, linea, icono, fino, campo, datos
 let fil, foco, ren, dos, hecha;
 const nuevo = () => { fil = { ecg: "", renal: "", dosis: "", est: fil?.est ?? "" }; foco = { id: "neumonia", caso: {}, alergia: "no", samr: false, pseudo: false }; ren = { hd: false, cl: "" }; dos = []; hecha = null; };
 nuevo();
-const VADE = [{ h: "dosis", ic: "gota", n: "Dosis por peso", d: true, media: true }, { h: "renal", ic: "renal", n: "Ajuste renal", d: true, media: true }, { h: "antibioticos", ic: "infectologia", n: "Antibióticos por foco", d: true }];
+const VADE = [{ h: "dosis", ic: "gota", n: "Dosis por peso", d: true, media: true }, { h: "renal", ic: "renal", n: "Ajuste renal", d: true, media: true }, { h: "antibioticos", ic: "infectologia", n: "Antibióticos por foco", d: true, media: true }];
 const va = (t, ...x) => { const s = norm(x.join(" ")); return t.every(w => s.includes(w)); }, partir = q => norm(q).split(/\s+/).filter(Boolean);
 const paciente = () => { const p = { sexo: A.pac.sexo || undefined }, mal = []; for (const k of ["edad", "peso", "talla", "creat"]) { const [n, u, a, b] = CAMPOS[k], v = leer(A.pac[k], a, b); if (v === null) mal.push(`${n}: escribe un valor entre ${a} y ${b} ${u}.`); else p[k === "peso" ? "kg" : k] = v; } return { p, mal }; };
 const error = mal => (mal.length ? `<div class="res error">${mal.map(x => `<p>${coma(x)}</p>`).join("")}</div>` : "");

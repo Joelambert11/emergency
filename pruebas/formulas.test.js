@@ -296,6 +296,16 @@ test("reporte de ventilación: un párrafo con parámetros y cálculos", () => {
   const z = calcularPanel("vmpanel", { talla: "170", sexo: "M", modo: "Volumen control", vt: "400", fr: "20", peep: "10", pplat: "25", ppico: "35", flujo: "60", pco2: "40", po2: "80", fio2: "50" }, { ti: "1", meta: "35" }, leer), t = PANELES.vmpanel.reporte(z);
   assert.match(t, /^Parámetros actuales de ventilación mecánica: Modo volumen control\. Volumen corriente 400 mL\. FR 20 rpm\. PEEP programada 10 cmH2O\. FiO2 50 %\./); assert.match(t, /Cálculos: Driving pressure 15 cmH2O\. Poder mecánico 21,6 J\/min\./); assert.match(t, /Relación I:E de 1:2\./); assert.ok(!/\n|₂|\.\.|undefined|Talla/.test(t));
   assert.equal(PANELES.vmpanel.reporte(calcularPanel("vmpanel", {}, {}, leer)), ""); assert.ok(!/Cálculos/.test(PANELES.vmpanel.reporte(calcularPanel("vmpanel", { peep: "8" }, {}, leer))));
-  console.log(t);
 });
+test("ventilación: fórmulas agregadas", () => {
+  const pac = { talla: "170", sexo: "M", modo: "Volumen control", vt: "400", fr: "20", peep: "10", pplat: "28", ppico: "40", flujo: "60", ph: "7,2", pco2: "60", po2: "80", fio2: "50" }, z = calcularPanel("vmpanel", pac, { ti: "1", sao2: "94", pm: "15", et: "45", meta: "45", mo: "65" }, leer), v = k => z.res[k].v;
+  assert.equal(v("vtdp"), 333); assert.equal(v("podn"), 0.37); /* 0,098 × 20 × 0,4 × (40 − 9) = 24,3 J/min entre 66 kg */ assert.equal(v("ppres"), 12); assert.equal(v("elas"), 45); assert.equal(v("tie"), 0.4); assert.match(z.res.tie.t, /0.6 s/);
+  assert.equal(v("frx"), 33); assert.equal(v("vmkg"), 121); assert.equal(v("pfp"), 160); assert.equal(v("safi"), 188); assert.equal(v("osi"), 8); assert.equal(v("etg"), 15); assert.equal(v("vd"), 25); assert.equal(v("vtm"), 533); assert.equal(z.res.vtm.nivel, "alto"); assert.equal(v("vph"), 7.32); assert.equal(v("fim"), 41);
+  assert.equal(calcularPanel("vmpanel", { ...pac, pplat: "20" }, {}, leer).res.vtdp.v, undefined); assert.equal(calcularPanel("vmpanel", { ...pac, peep: "3" }, {}, leer).res.pfp.v, undefined); assert.ok(!/₂|₃|undefined|NaN/.test(PANELES.vmpanel.reporte(z)));
+  const ev = (id, p, x) => D.evaluar(D.CALCS.find(c => c.id === id), {}, p, x).res;
+  assert.equal(ev("vmri", {}, { pa: "15", pb: "5", vi: "400", ve: "800", pl: "21" }).valor, 0.6); assert.equal(ev("vmri", {}, { pa: "15", pb: "5", vi: "400", ve: "600", pl: "21" }).valor, 0); // 400 mL medidos − 250 previstos = 150
+  const E = "E (cerca de 625 L)"; assert.equal(ev("vmcil", { vt: "500", fr: "20", fio2: "100" }, { c: E, psi: "2000" }).valor, 50); assert.equal(ev("vmcil", {}, { c: "D (cerca de 350 L)", psi: "2000", fl: "15" }).valor, 19); // ejemplo publicado: 19,2 min
+  assert.equal(ev("vmfuga", {}, { vi: "450", ve: "360" }).nivel, "alto"); assert.equal(ev("vmfuga", {}, { vi: "450", ve: "340" }).nivel, "ok");
+});
+test("notas: la contraseña inicial no está escrita en el código", () => { const s = require("node:fs").readFileSync(require("node:path").join(__dirname, "../web/app.js"), "utf8"); assert.match(s, /CLAVE0 = \{ s: "[^"]+", h: "[0-9a-f]{64}"/); });
 }

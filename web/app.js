@@ -4,6 +4,8 @@ const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const coma = t => String(t).replace(/\b0\.(\d+)/g, "0,$1").replace(/(\d)\.(\d{1,2})(?!\d)/g, "$1,$2");
 /* Íconos de línea: por sistema, y sueltos. "libreta" es el de las libretas propias. */
 const ICONOS = {
+  hospital: "M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M3 21h18M6 11H4.500a1.500 1.500 0 0 0-1.500 1.500V21M18 11h1.500a1.500 1.500 0 0 1 1.500 1.500V21M12 6v5M9.500 8.500h5M10 21v-4.500h4V21",
+  candado: "M6 11h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2ZM8 11V7a4 4 0 0 1 8 0v4M12 15.500v2",
   calculo: "M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM8.5 6h7v3h-7ZM8.5 13h.01M12 13h.01M15.5 13h.01M8.5 17.5h.01M12 17.5h.01M15.5 17.5h.01",
   camara: "M4 7h3.500l1.500-2.500h6L16.500 7H20a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1ZM12 9.500a3.300 3.300 0 1 0 0 6.600 3.300 3.300 0 0 0 0-6.600",
   generales: "M11 2v2M5 2v2M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1M8 15a6 6 0 0 0 12 0v-3M20 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z",
@@ -112,7 +114,7 @@ const cortes = n => n.replace("Dexmedetomidina", "Dexmede&shy;tomidina").replace
 /* Cada pestaña recuerda su propia vista; "vista" es la general de antes y sirve de punto de partida. */
 const filaVm = (h, ic, n, sub) => `<div class="lista para"><div class="fila destacada">${icono(ic)}<a href="#${h}"><b>${n}</b><span class="mut">${sub}</span></a></div></div>`;
 const pesta = () => location.hash.slice(1) || "inicio", enLista = () => (apar.vistas?.[pesta()] ?? apar.vista) === "b";
-const rejilla = xs => { const b = enLista(); return `<div class="sis${b ? " enlista" : ""}">${xs.map(x => `<a href="#${x.h}" class="${x.d ? "destacada " : ""}${x.d && !x.media || x.ancha ? "ancha" : ""}">${icono(x.ic)}<b>${cortes(x.n)}</b>${x.k && (b || x.ancha) ? `<span>${x.k}${b ? "" : " herramientas"}</span>` : ""}</a>`).join("")}</div>`; };
+const rejilla = (xs, cl = "") => { const b = enLista(); return `<div class="sis${b ? " enlista" : cl && " " + cl}">${xs.map(x => `<a href="#${x.h}" class="${x.d ? "destacada " : ""}${x.d && !x.media || x.ancha ? "ancha" : ""}">${icono(x.ic)}<b>${cortes(x.n)}</b>${x.k && (b || x.ancha) ? `<span>${x.k}${b ? "" : " herramientas"}</span>` : ""}</a>`).join("")}</div>`; };
 /* Los medicamentos (goteos) viven solo en el Vademécum: ni sistemas, ni buscador, ni favoritos de Scores. */
 const esMed = c => !!(c.goteo || c.med), DE_SCORES = CALCS.filter(c => !esMed(c));
 const favs = (med = false) => fav.map(id => CALCS.find(c => c.id === id)).filter(c => c && esMed(c) === med);
@@ -121,12 +123,12 @@ const fino = t => esc(t).replace(/(?<= )(y|e|de|del|la|los|las|en|con|and) /g, "
 const titulo = (t, volver = true, ic = "") => { $("#titulo").innerHTML = (ic && linea(ic) + "&nbsp;") + fino(t); $("#volver").hidden = !volver; };
 
 /* Pie de página: vive fuera de la vista, por eso sale en todas las páginas. */
-$("#pie").innerHTML = `<p class="mut credito">Hecho con ${linea("corazon", "amor")} y ${linea("cafe", "café")} por Joe A. Lambert<br>Residente de Medicina de Urgencias, PUJ - HUSI</p>`;
+$("#pie").innerHTML = `<p class="mut credito">Hecho con ${linea("corazon", "amor")} y ${linea("cafe", "café")} por Joe A. Lambert<br>Residente de Medicina de Urgencias, PUJ - HUSI ${linea("hospital", "hospital")}</p>`;
 const icono = id => `<i class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONOS[id] ?? ICONOS.libreta}"/></svg></i>`;
 const EN_PARA = "vent"; // sistema que vive en la pestaña Paraclínica y no en el inicio
 const SCORES_VM = ["rass", "camicu", "vmrsbi", "rox", "berlin"]; // se usan en ventilación mecánica, pero no son del ventilador: van juntos en #scores-vm
 /* Cálculos sueltos del ventilador, en el orden en que se usan desde la intubación: ver #calculos-vm. */
-const PASOS_VM = [["1. Recién intubado: programa", ["vmvt", "vminicio", "vmpeep"]], ["2. Ya ventilado: mide y protege", ["vmdp", "vmpoder", "vmtiempo"]], ["3. Con los primeros gases: ajusta", ["vmajuste", "vmvr", "vmio"]], ["4. Cuando empieza a respirar", ["vmesfuerzo"]]];
+const PASOS_VM = [["1. Recién intubado: programa", ["vmvt", "vminicio", "vmpeep"]], ["2. Ya ventilado: mide y protege", ["vmdp", "vmpoder", "vmtiempo"]], ["3. Con los primeros gases: ajusta", ["vmajuste", "vmvr", "vmio", "vmri"]], ["4. Para trasladarlo", ["vmcil"]], ["5. Cuando empieza a respirar", ["vmesfuerzo"]], ["6. Para retirar el ventilador", ["vmfuga"]]];
 const MARCA = `<span class="marca">${linea("esteto")} Scores <i>and</i> tools</span>`;
 function inicio() {
   titulo("", false); $("#titulo").innerHTML = MARCA;
@@ -272,7 +274,7 @@ function farmacologia() {
 function pintarVade(q) {
   const t = norm(q).split(/\s+/).filter(Boolean), va = (...x) => { const s = norm(x.join(" ")); return t.every(w => s.includes(w)); }, tarjeta = c => ({ h: "calc-" + c.id, ic: "farma", n: c.n });
   const gs = CALCS.filter(c => esMed(c) && va(c.n, c.sub, c.tags, c.med ?? c.goteo.g, c.med ? "" : "goteo infusion")).sort((a, b) => porNombre(a.n, b.n)), as = t.length ? Farmacos.ANTIDOTOS.filter(c => va(c.n, c.a, c.tags, "antidoto reversion")) : [], of = t.length ? Oftalmo.LISTA.filter(x => va(...x.slice(0, 4), "ojo oftalmico oftalmologia gotas")) : [];
-  $("#vade-res").innerHTML = !t.length ? `<div class="para">${rejilla([...Paginas.VADE, { h: "antidotos", ic: "escudo", n: "Reversión y antídotos", k: Farmacos.ANTIDOTOS.length, d: true }])}</div>` + (favs(true).length ? `<h2>Favoritos</h2>${rejilla(favs(true).sort((a, b) => porNombre(a.n, b.n)).map(tarjeta))}` : "") + Farmacos.GRUPOS.map(g => `<h2>${fino(g)}</h2>${rejilla(gs.filter(c => (c.med ?? c.goteo.g) === g).map(tarjeta))}`).join("") + `<div class="para al-final">${rejilla([{ h: "oftalmologia", ic: "ojo", n: "Oftalmología", k: Oftalmo.LISTA.length, d: true }])}</div>`
+  $("#vade-res").innerHTML = !t.length ? `<div class="para">${rejilla([...Paginas.VADE, { h: "antidotos", ic: "escudo", n: "Reversión y antídotos", k: Farmacos.ANTIDOTOS.length, d: true, media: true }], "cuatro")}</div>` + (favs(true).length ? `<h2>Favoritos</h2>${rejilla(favs(true).sort((a, b) => porNombre(a.n, b.n)).map(tarjeta))}` : "") + Farmacos.GRUPOS.map(g => `<h2>${fino(g)}</h2>${rejilla(gs.filter(c => (c.med ?? c.goteo.g) === g).map(tarjeta))}`).join("") + `<div class="para al-final">${rejilla([{ h: "oftalmologia", ic: "ojo", n: "Oftalmología", k: Oftalmo.LISTA.length, d: true }])}</div>`
     : Paginas.hallar(t, "vade") + (gs.length ? `<h2>Medicamentos</h2>${rejilla(gs.map(tarjeta))}` : "") + (as.length ? `<h2>Antídotos</h2><div class="lista">${as.map(c => `<div class="fila"><a href="#antidotos-${c.id}"><b>${c.n}</b><span class="mut">${c.a}</span></a></div>`).join("")}</div>` : "") + (of.length ? `<h2>Oftalmología</h2>${tarjetasOjo(of)}` : "") || `<p class="mut">Sin resultados.</p>`;
 }
 /* Vademécum de oftalmología: ojo, frecuencia, días y cantidad llenan todas las fórmulas; viven en memoria. */
@@ -385,6 +387,22 @@ const filasNotas = (ns, conLib) => `<div class="lista">${[...ns].sort((a, b) => 
 const grupo = (t, ns, conLib) => ns.length ? `<h2>${t}</h2>${filasNotas(ns, conLib)}` : "";
 /* Libreta desplegable; se recuerda en el dispositivo cuáles quedaron abiertas. */
 let abiertos = cargar("notas-abiertas", []);
+/* Contraseña de las notas: abre por una hora y se vuelve a bloquear. Aquí solo está la huella de la contraseña inicial, nunca el texto.
+   Evita que alguien con el teléfono en la mano las lea; no cifra los datos. */
+const HORA = 36e5, CLAVE0 = { s: "urg-notas", h: "dd7b3da812962e39ecc5e54aef396fac3c4833ac0f97827e6c58b77424e43a70", num: true }, clave = () => cargar("clave", CLAVE0);
+const huella = async (t, s) => { const e = x => new TextEncoder().encode(x), k = await crypto.subtle.importKey("raw", e(t), "PBKDF2", false, ["deriveBits"]);
+  return [...new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: e(s), iterations: 2e5 }, k, 256))].map(x => x.toString(16).padStart(2, "0")).join(""); };
+const claveBien = async t => { const c = clave(); return (await huella(t.trim(), c.s)) === c.h; };
+const restan = () => { const x = cargar("notas-hasta", 0) - Date.now(); return x > 0 && x <= HORA ? x : 0; }, abiertas = () => restan() > 0;
+const RUTA_NOTAS = /^#(notas$|papelera$|nota-|libreta-)/; let relojNotas = 0;
+function vigilarNotas() { clearTimeout(relojNotas); const x = restan(); if (x) relojNotas = setTimeout(vigilarNotas, x + 50); else if (V.dataset.notas) { const y = scrollY; document.querySelectorAll("dialog[open]").forEach(d => d.close("no")); pagina(); if (!RUTA_NOTAS.test(location.hash)) scrollTo(0, y); aviso("Las notas se bloquearon"); } }
+for (const x of ["visibilitychange", "pageshow", "focus"]) addEventListener(x, vigilarNotas, true);
+const casillaClave = (id, n, ac, num) => `<label>${n}<input id="${id}" type="password" autocomplete="${ac}"${num ? ` inputmode="numeric"` : ""} required></label>`;
+function pedirClave() {
+  titulo("Notas bloqueadas", location.hash !== "#notas", "candado");
+  V.innerHTML = `<form id="f-abrir" class="cerrojo"><p>Escribe la contraseña para ver tus notas. Quedan abiertas 1 hora.</p><input type="text" autocomplete="username" value="Notas" hidden>${casillaClave("k-abrir", "Contraseña", "current-password", clave().num)}<p class="error" role="alert"></p><button class="pri ancho">Desbloquear</button></form>`;
+}
+const formClave = () => `<h2>Contraseña de las notas</h2><details><summary>Cambiar contraseña</summary><form id="f-nclave"><input type="text" autocomplete="username" value="Notas" hidden>${casillaClave("k-actual", "Contraseña actual", "current-password", clave().num)}${casillaClave("k-nueva", "Nueva contraseña, mínimo 6 caracteres", "new-password")}${casillaClave("k-repite", "Repítela", "new-password")}<p class="error" role="alert"></p><div class="acc"><button>Cambiar contraseña</button></div></form><p class="mut">Vale solo para este dispositivo. Si la olvidas, no se puede recuperar: guárdala en un lugar seguro.</p></details>`;
 /* Ícono de las libretas sin sistema, según su nombre; también sirve para las que cree la persona. */
 const POR_LIBRETA = [["general", "generales"], ["imagen", "imagenes"], ["psiq", "psiquiatria"], ["derma", "dermatologia"], ["endocrin", "endocrinologia"], ["infec", "infectologia"], ["onco", "oncologia"], ["hemat", "hematologia"], ["ortop", "ortopedia"], ["otorrino", "otorrino"], ["oftalm", "ojo"], ["urolog", "urologia"], ["neumo", "resp"], ["cardio", "cardio"], ["neurol", "neuro"], ["trauma", "trauma"], ["toxico", "tox"]];
 const icoLibreta = (id, n) => id === "procs" ? "proc" : ICONOS[id] ? id : POR_LIBRETA.find(([p]) => norm(n).split(/[^a-z]+/).some(w => w.startsWith(p)))?.[1] ?? "libreta";
@@ -392,7 +410,7 @@ const plegable = ({ id, n, fija, destaca }) => { const ns = enLibreta(id); retur
 function listaNotas() {
   titulo("Plantillas, planes y manejos", false, "libreta");
   V.innerHTML = `<div class="busca"><input id="buscar-nota" type="search" placeholder="Buscar nota: TEP, embolia…" aria-label="Buscar en mis notas"><button class="limpiar" data-limpiar>Limpiar</button></div>
-  <div id="notas-res"></div><p class="mut">${cuentas?.sesion() ? "Se guardan en este dispositivo y en tu cuenta." : "Se guardan en este dispositivo; el respaldo está en Ajustes."} No escribas datos de pacientes.</p>`;
+  <div id="notas-res"></div><p class="mut">${cuentas?.sesion() ? "Se guardan en este dispositivo y en tu cuenta." : "Se guardan en este dispositivo; el respaldo está en Ajustes."} No escribas datos de pacientes.</p><div class="acc centro"><button id="bloquear">${linea("candado")} Bloquear ahora</button></div>`;
   pintarNotas("");
 }
 function pintarNotas(q) {
@@ -535,12 +553,12 @@ const cuentaHtml = () => { if (!cuentas) return ""; const s = cuentas.sesion();
   : `<p>Entraste como <b>${esc(cuentas.usuario())}</b></p><p class="mut" id="c-estado" role="status">${esc(cuentas.estado() || "Sincronizando…")}</p><div class="acc"><button id="c-sinc">Sincronizar ahora</button><button id="c-salir">Cerrar sesión</button></div>
     <details><summary>Cambiar contraseña</summary><form id="f-clave"><input type="text" autocomplete="username" value="${esc(cuentas.usuario())}" hidden><label>Nueva contraseña, mínimo 8 caracteres<input id="c-nueva" type="password" autocomplete="new-password" minlength="8" required></label><label>Repítela<input id="c-repite" type="password" autocomplete="new-password" minlength="8" required></label><p class="error" role="alert"></p><div class="acc"><button>Cambiar contraseña</button></div></form></details>`); };
 /* Se muestra en Ajustes. El número es el de VERSION en sw.js: cambia los dos en cada publicación. */
-const EDICION = { n: 146, fecha: "31 de diciembre de 2026" };
+const EDICION = { n: 147, fecha: "31 de diciembre de 2026" };
 function ajustes() {
   titulo("Ajustes", true, "controles");
   V.innerHTML = `${cuentaHtml()}<h2>Pantalla</h2><div class="ops">${TEMAS.map(([k, n]) => `<button data-asp="tema" data-v="${k}" aria-pressed="${apar.tema === k}">${n}</button>`).join("")}</div>
   <h2>Color</h2><div class="ops">${COLORES.map(([k, n, i]) => `<button data-asp="color" data-v="${k}" aria-pressed="${apar.color === k}">${linea(i)} ${n}</button>`).join("")}</div>
-  <h2>Copia de seguridad</h2><p class="mut">Incluye libretas, notas, ideas, anotaciones, favoritos y tus mezclas. Los documentos no van aquí: compártelos desde su apartado. Cópiala y guárdala en otro lugar; para restaurar, pégala aquí o carga el archivo.</p><textarea id="copia" aria-label="Copia de seguridad"></textarea><div class="acc"><button id="exportar">Copiar respaldo</button><button id="importar">Restaurar lo pegado</button><label class="boton">Cargar archivo<input type="file" id="cargar-archivo" accept=".json,application/json,text/plain"></label></div><p class="version">Versión del ${EDICION.fecha}<br><b>Edición ${EDICION.n}</b></p>`;
+  <h2>Copia de seguridad</h2><p class="mut">Incluye libretas, notas, ideas, anotaciones, favoritos y tus mezclas. Los documentos no van aquí: compártelos desde su apartado. Cópiala y guárdala en otro lugar; para restaurar, pégala aquí o carga el archivo.</p><textarea id="copia" aria-label="Copia de seguridad"></textarea><div class="acc"><button id="exportar">Copiar respaldo</button><button id="importar">Restaurar lo pegado</button><label class="boton">Cargar archivo<input type="file" id="cargar-archivo" accept=".json,application/json,text/plain"></label></div>${formClave()}<p class="version">Versión del ${EDICION.fecha}<br><b>Edición ${EDICION.n}</b></p>`;
 }
 const calcActual = () => CALCS.find(c => location.hash === "#calc-" + c.id), notaActual = () => notas.find(n => location.hash === "#nota-" + n.id), libActual = () => libretas.find(l => location.hash === "#libreta-" + l.id);
 const procActual = () => PROCS.find(c => location.hash === "#proc-" + c.id);
@@ -548,15 +566,18 @@ const trasNota = () => /^(sis|proc)-/.test(antes) ? antes : "notas";
 function pagina() {
   const fuera = !!cuentas && !cuentas.sesion(); document.body.classList.toggle("fuera", fuera); if (fuera) return entrada();
   const h = location.hash.slice(1), c = calcActual(), n = notaActual(), l = libActual(), s = SISTEMAS.find(x => h === "sis-" + x[0]); borrar = null;
-  if (c) calculadora(c); else if (n) nota(n); else if (l) libreta(l); else if (h === "notas") listaNotas(); else if (h === "papelera") verPapelera(); else if (procActual()) procedimiento(procActual());
+  if (abiertas()) V.dataset.notas = "1"; else delete V.dataset.notas;
+  if (c) calculadora(c); else if (RUTA_NOTAS.test(location.hash) && !abiertas()) pedirClave(); else if (n) nota(n); else if (l) libreta(l); else if (h === "notas") listaNotas(); else if (h === "papelera") verPapelera(); else if (procActual()) procedimiento(procActual());
   else if (h === "procedimientos") { titulo("Procedimientos", false, "proc"); V.innerHTML = `<div class="para">${rejilla([...PROCS].sort((a, b) => !!b.destaca - !!a.destaca || porNombre(a.n, b.n)).map(c => ({ h: "proc-" + c.id, ic: c.ico, n: c.n, d: c.destaca })))}</div>`; }
   else if (h === "paro") paro.pintar();
   else if (h === "farmacologia") farmacologia(); else if (h === "oftalmologia") oftalmologia(); else if (/^antidotos(-|$)/.test(h)) antidotos(h.slice(10));
   else if (Paginas.pintar(h)); else if (h === "ajustes") ajustes(); else if (h === "ideas") verIdeas(); else if (h === "reportador") Ia.pintar(); else if (h === "reportador-clasico") reportador();
-  else if (h === "paraclinica") { titulo("Paraclínica", false, "onda"); V.innerHTML = `<div class="para">${rejilla([...[...CALCS.filter(x => x.para).sort((a, b) => !!b.destaca - !!a.destaca || porNombre(a.n, b.n)).map(c => ({ h: "calc-" + c.id, ic: c.para, n: c.n, k: c.cuenta, d: c.destaca })), { h: "ecg", ic: "corazon", n: "ECG de alto riesgo", k: Ecg.LISTA.length, d: true }].sort((a, b) => !!b.d - !!a.d), { h: "sis-" + EN_PARA, ic: EN_PARA, n: SISTEMAS.find(x => x[0] === EN_PARA)[1], k: CALCS.filter(x => x.sis.includes(EN_PARA)).length, d: true, media: true }])}</div>`; }
-  else if (h === "calculos-vm") { titulo("Cálculos en ventilación mecánica", true, EN_PARA); V.innerHTML = PASOS_VM.map(([t, ids]) => `<h2>${t}</h2>${lista(ids.map(id => CALCS.find(x => x.id === id)))}`).join("") + `<h2>5. Para retirar el ventilador</h2>${filaVm("scores-vm", "generales", "Scores en ventilación mecánica", "Tobin, RASS y CAM-ICU, entre otros")}`; }
+  else if (h === "paraclinica") { titulo("Paraclínica", false, "onda"); const de = c => ({ h: "calc-" + c.id, ic: c.para, n: c.n, k: c.cuenta, d: c.destaca }), xs = CALCS.filter(x => x.para).sort((a, b) => porNombre(a.n, b.n)), arriba = xs.filter(x => x.destaca).map(de), resto = xs.filter(x => !x.destaca).map(de);
+    const par = [{ h: "sis-" + EN_PARA, ic: EN_PARA, n: SISTEMAS.find(x => x[0] === EN_PARA)[1], k: CALCS.filter(x => x.sis.includes(EN_PARA)).length, d: true, media: true }, { h: "ecg", ic: "corazon", n: "ECG de alto riesgo", k: Ecg.LISTA.length, d: true, media: true }];
+    V.innerHTML = `<div class="para">${enLista() ? rejilla([...arriba, ...par, ...resto]) : rejilla(arriba) + rejilla(par, "dos") + rejilla(resto, "dos")}</div>`; }
+  else if (h === "calculos-vm") { titulo("Cálculos en ventilación mecánica", true, EN_PARA); V.innerHTML = PASOS_VM.map(([t, ids]) => `<h2>${t}</h2>${lista(ids.map(id => CALCS.find(x => x.id === id)))}`).join("") + filaVm("scores-vm", "generales", "Scores en ventilación mecánica", "Tobin, RASS y CAM-ICU, entre otros"); }
   else if (h === "scores-vm") { titulo("Scores en ventilación mecánica", true, EN_PARA); V.innerHTML = lista(SCORES_VM.map(id => CALCS.find(x => x.id === id)).sort((a, b) => porNombre(a.n, b.n))); }
-  else if (s) { titulo(s[1], true, s[0]); const vm = s[0] === EN_PARA, cs = DE_SCORES.filter(x => x.sis.includes(s[0]) && !(vm && (SCORES_VM.includes(x.id) || PASOS_VM.some(q => q[1].includes(x.id))))).sort((a, b) => !!b.pri - !!a.pri || porNombre(a.n, b.n)); V.innerHTML = (cs.length ? lista(vm ? cs.filter(x => x.id !== "gases") : cs) : `<p>Todavía no hay herramientas en este sistema.</p>`) + (vm ? filaVm("calculos-vm", "calculo", "Cálculos en ventilación mecánica", "En orden: desde que intubas hasta que retiras") + filaVm("scores-vm", "generales", "Scores en ventilación mecánica", "Sedación, delirium, retiro del ventilador e hipoxemia") + lista(cs.filter(x => x.id === "gases")) : "") + grupo("Mis notas", enLibreta(s[0])); }
+  else if (s) { titulo(s[1], true, s[0]); const vm = s[0] === EN_PARA, cs = DE_SCORES.filter(x => x.sis.includes(s[0]) && !(vm && (SCORES_VM.includes(x.id) || PASOS_VM.some(q => q[1].includes(x.id))))).sort((a, b) => !!b.pri - !!a.pri || porNombre(a.n, b.n)); V.innerHTML = (cs.length ? lista(vm ? cs.filter(x => x.id !== "gases") : cs) : `<p>Todavía no hay herramientas en este sistema.</p>`) + (vm ? filaVm("calculos-vm", "calculo", "Cálculos en ventilación mecánica", "En orden: desde que intubas hasta que retiras") + filaVm("scores-vm", "generales", "Scores en ventilación mecánica", "Sedación, delirium, retiro del ventilador e hipoxemia") + lista(cs.filter(x => x.id === "gases")) : "") + (abiertas() || !enLibreta(s[0]).length ? grupo("Mis notas", enLibreta(s[0])) : `<h2>Mis notas</h2><div class="acc centro"><button data-ir="notas">${linea("candado")} Desbloquear notas</button></div>`); }
   else if (h === "favoritos") { titulo("Favoritos", true, "estrella"); V.innerHTML = favs().length ? lista(favs().sort((a, b) => porNombre(a.n, b.n))) : `<p>Toca la estrella ${linea("estrella")} de una herramienta para tenerla aquí.</p>`; }
   else inicio();
   document.body.classList.toggle("en-paro", h === "paro"); paro.vigilia();
@@ -624,6 +645,8 @@ document.addEventListener("click", ev => {
   else if (b.id === "c-sinc") { b.disabled = true; cuentas.sincronizar().then(() => { b.disabled = false; }); }
   else if (b.id === "c-salir") { b.disabled = true; cuentas.salir(borrar === "salir").then(k => { if (!k) { location.hash = "inicio"; location.reload(); return; }
       borrar = "salir"; const x = $("#c-salir"); x.disabled = false; x.textContent = `Hay ${k} ${k > 1 ? "cambios" : "cambio"} sin subir. Toca otra vez para salir y perder${k > 1 ? "los" : "lo"}`; }); }
+  else if (b.id === "bloquear") { guardar("notas-hasta", 0); pagina(); aviso("Notas bloqueadas"); }
+  else if (b.id === "exportar" && !abiertas()) { location.hash = "notas"; aviso("Desbloquea las notas para copiar el respaldo"); }
   else if (b.id === "exportar") { const t = JSON.stringify({ fav, libretas, notas, anot, papelera, ideas, diluciones: dilu }); $("#copia").value = t; copiar(t); }
   else if (b.id === "importar") restaurarCopia($("#copia").value);
 });
@@ -642,7 +665,7 @@ async function traerNotas() {
   if (van && van < 3) { notas = notas.map(mover); papelera = papelera.map(mover); if (![...notas, ...papelera].some(n => n.lib === "nn-egr" || n.mas?.includes("nn-egr"))) libretas = libretas.filter(l => l.id !== "nn-egr"); }
   if (JSON.stringify([notas, papelera, libretas]) !== JSON.stringify(antesDe)) {
     if (!["notas", "papelera", "libretas"].every((k, i) => guardar(k, [notas, papelera, libretas][i]))) { [notas, papelera, libretas] = antesDe; return; }
-    if (/^#nota-nn-/.test(location.hash) || location.hash === "#notas" && !$("#buscar-nota").value) pagina(); }
+    if (/^#nota-nn-/.test(location.hash) || location.hash === "#notas" && !$("#buscar-nota")?.value) pagina(); }
   if (van) { guardar("privadas", 5); return; }
   const nuevas = o.notas.filter(x => ![...notas, ...papelera].some(y => y.id === x.id)); if (nuevas.length && !restaurarCopia(JSON.stringify({ ...o, notas: nuevas }), true)) return;
   guardar("privadas", 5);
@@ -661,7 +684,7 @@ function restaurarCopia(txt, callada) { try { const o = JSON.parse(txt);
       libretas = [...ls, ...libretas.filter(x => !ls.some(y => y.id === x.id))];
       notas = [...o.notas, ...notas.filter(x => !o.notas.some(y => y.id === x.id))]; fav = [...fav, ...(Array.isArray(o.fav) ? o.fav.map(id => id === "gasesav" ? "gases" : id) : [])].filter((id, i, l) => l.indexOf(id) === i && CALCS.some(k => k.id === id));
       anot = { ...anot, ...o.anot }; unirGases(); unificar(); persistir("libretas", libretas);
-      persistir("fav", fav); persistir("anot", anot); persistir("notas", notas); persistir("papelera", papelera); depurar(); if (!callada) pagina(); else if (location.hash === "#notas" && !$("#buscar-nota").value) pintarNotas(""); if (cargar("notas", []).length !== notas.length) { aviso("No hay espacio en este dispositivo para guardar las notas"); return false; } if (!callada) aviso(`Listo: ${o.notas.length} notas cargadas`); return true; } catch { aviso("El respaldo no es válido"); return false; } }
+      persistir("fav", fav); persistir("anot", anot); persistir("notas", notas); persistir("papelera", papelera); depurar(); if (!callada) pagina(); else if (location.hash === "#notas" && $("#buscar-nota")?.value === "") pintarNotas(""); if (cargar("notas", []).length !== notas.length) { aviso("No hay espacio en este dispositivo para guardar las notas"); return false; } if (!callada) aviso(`Listo: ${o.notas.length} notas cargadas`); return true; } catch { aviso("El respaldo no es válido"); return false; } }
 document.addEventListener("change", async ev => { const e = ev.target; if (e.id !== "cargar-archivo" || !e.files[0]) return; const t = await e.files[0].text(); e.value = ""; restaurarCopia(t); });
 /* Botón flotante para volver arriba: aparece al bajar. */
 addEventListener("scroll", () => { $("#subir").hidden = scrollY < 300; }, { passive: true });
@@ -710,6 +733,11 @@ addEventListener("hashchange", () => {
   antes = actual; actual = location.hash.slice(1); if (!/^(ajustes$|ideas$|estudios(-|$))/.test(actual)) origen = actual; completarTitulos(); pagina(); });
 document.addEventListener("submit", async ev => { ev.preventDefault(); const f = ev.target, b = f.querySelector("button:not([type])"), e = f.querySelector(".error"); e.textContent = "";
   if (f.id === "f-entrar") { b.disabled = true; const mal = await cuentas.entrar($("#c-usuario").value, $("#c-clave").value); b.disabled = false; e.textContent = mal; if (!mal) { pagina(); aviso("Entraste a tu cuenta"); } }
+  else if (f.id === "f-abrir") { b.disabled = true; const bien = await claveBien($("#k-abrir").value); b.disabled = false; if (!bien) { e.textContent = "Contraseña incorrecta."; $("#k-abrir").select(); return; }
+    if (!guardar("notas-hasta", Date.now() + HORA)) { e.textContent = "Este navegador no permite guardar el desbloqueo."; return; } pagina(); vigilarNotas(); aviso("Notas abiertas por 1 hora"); }
+  else if (f.id === "f-nclave") { const t = $("#k-nueva").value.trim(); if (t.length < 6) { e.textContent = "Usa mínimo 6 caracteres."; return; } if (t !== $("#k-repite").value.trim()) { e.textContent = "Las contraseñas no coinciden."; return; }
+    b.disabled = true; const bien = await claveBien($("#k-actual").value), s = crypto.randomUUID(), h = bien && await huella(t, s); b.disabled = false; if (!bien) { e.textContent = "La contraseña actual no es correcta."; return; }
+    if (!guardar("clave", { s, h, num: /^\d+$/.test(t) })) { e.textContent = "No se pudo guardar en este dispositivo."; return; } f.reset(); f.closest("details").open = false; aviso("Contraseña cambiada"); }
   else if (f.id === "f-clave") { if ($("#c-nueva").value !== $("#c-repite").value) { e.textContent = "Las contraseñas no coinciden."; return; }
     b.disabled = true; const mal = await cuentas.cambiarClave($("#c-nueva").value); b.disabled = false; e.textContent = mal; if (!mal) { f.reset(); aviso("Contraseña cambiada"); } } });
 /* iPhone: al cerrarse el teclado, a veces deja la vista corrida y la barra de abajo queda en media pantalla.
@@ -757,7 +785,7 @@ const arrancar = d => { if (d?.pac) { ({ pac, sel, ext, ruta } = d); rep = typeo
 if (borr) { if (sinGuardar()) { history.replaceState(null, "", "#nota-" + borr.id); actual = "nota-" + borr.id; aviso("Recuperé cambios sin guardar"); } else dejarEdicion(); }
 hot?.ready ? hot.ready(arrancar) : arrancar(hot?.data);
 if (location.hash.startsWith("#cargar=")) { history.replaceState(null, "", "#notas"); actual = "notas"; pagina(); }
-traerNotas();
+traerNotas(); vigilarNotas();
 /* Versión nueva: se descarga en segundo plano y espera a que la persona toque Actualizar. En un paro no se muestra. */
 if ("serviceWorker" in navigator && !window.claude) {
   let espera = null, toco = false, luego = null, reg = null; const sw = navigator.serviceWorker, caja = $("#nueva");

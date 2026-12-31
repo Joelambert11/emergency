@@ -71,7 +71,7 @@ summary{min-height:44px;padding:10px 0;color:var(--ac);font-weight:700;cursor:po
 /* Título de la app: centrado, con "and" fino para que resalten las dos palabras. El tamaño sigue al ancho para no tocar el botón de ajustes. */
 .marca{white-space:nowrap;font-size:min(30px,6.6vw);font-weight:800;letter-spacing:-.035em}:is(h1,h2) i{font-style:normal;font-weight:300;letter-spacing:-.01em;opacity:.8}h1>.lin,.marca .lin{width:1.05em;height:1.05em}.marca .lin{margin-right:.12em}
 .lin{width:1.2em;height:1.2em;vertical-align:-.22em;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.favs .lin,.estrella[aria-pressed=true] .lin,.es-fav .lin{fill:currentColor}.es-fav .lin{color:var(--oro)}.credito .lin{color:var(--ac)}.credito .lin:first-child{fill:currentColor}.estrella .lin{width:24px;height:24px;display:block;margin:auto}#volver .lin{width:24px;height:24px}
+.favs .lin,.estrella[aria-pressed=true] .lin,.es-fav .lin{fill:currentColor}.es-fav .lin{color:var(--oro)}.credito .lin{color:var(--ac)}.estrella .lin{width:24px;height:24px;display:block;margin:auto}#volver .lin{width:24px;height:24px}
 /* Títulos centrados en todo el sitio */
 h1,h2{text-align:center;letter-spacing:-.03em;text-wrap:balance}h1{grid-column:1/-1;grid-row:2;font-size:clamp(21px,6.4vw,28px)}#volver{grid-column:1;grid-row:1}#vista-sis{grid-column:3;grid-row:1}#ideas{grid-column:4;grid-row:1}#luz{grid-column:5;grid-row:1}#ajustes{grid-column:6;grid-row:1}:is(#ideas,#vista-sis,#luz) .lin{width:24px;height:24px}
 /* Sin zoom con los dedos, igual que Rutinas */
@@ -236,3 +236,6 @@ mark{padding:0 3px;border-radius:5px;background:color-mix(in srgb,var(--medio,va
 /* "Continuar con los mismos datos": solo nombres, en dos columnas */
 .seguir{display:grid;grid-template-columns:1fr 1fr;gap:8px}.seguir a{display:flex;align-items:center;justify-content:center;min-height:48px;padding:6px 10px;border:1px solid var(--lin);border-radius:var(--r);background:var(--sup);color:var(--ink);font-size:15px;font-weight:600;line-height:1.25;text-align:center;text-decoration:none;text-wrap:balance}.seguir a:last-child:nth-child(odd){grid-column:1/-1}
 .parrafo{margin:8px 0 0;padding:14px 16px;border:1px solid var(--lin);border-radius:var(--r);background:var(--sup);font-size:15px;line-height:1.5;user-select:text;-webkit-user-select:text}
+.cerrojo{display:grid;gap:14px;max-width:420px;margin:8px auto;text-align:center}.cerrojo input{text-align:center}.cerrojo .error:empty,#f-nclave .error:empty{display:none}#bloquear svg,[data-ir=notas] svg{vertical-align:-4px;margin-right:6px}
+/* Paraclínica: gases a todo el ancho y las demás por mitades. Vademécum: las cuatro de arriba, del mismo tamaño. */
+.sis+.sis{margin-top:8px}.sis.dos,.sis.cuatro{grid-template-columns:1fr 1fr}@media(min-width:700px){.sis.cuatro{grid-template-columns:repeat(4,1fr)}}
