@@ -247,3 +247,4 @@ mark{padding:0 3px;border-radius:5px;background:color-mix(in srgb,var(--medio,va
 #accesos img{border:1px solid color-mix(in srgb,var(--ink) 22%,transparent);border-radius:9px;box-sizing:border-box} /* borde fino del ícono */
 .n123{font-weight:inherit;color:var(--paro)} /* el 123 del nombre, en el rojo del botón de RCP */
 #ia-pegar{font-size:min(17px,4.1vw);padding-inline:8px} /* cabe en un renglón */
+.p-descargo{border:1px solid var(--lin);border-radius:16px;background:var(--sup);padding:14px 18px;font-size:14.5px;line-height:1.45}.p-descargo h2,.p-fuentes h2{margin:0 0 6px;font-size:17px}.p-descargo p{margin:0 0 8px}.p-descargo .p-firma{margin:0;text-align:right;font-weight:700}.p-fuentes{margin-top:24px;font-size:14px;line-height:1.4}.p-fuentes ul{margin:0;padding-left:20px}.p-fuentes li{margin:8px 0}
