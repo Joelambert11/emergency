@@ -255,20 +255,14 @@ body.en-paro:has(.p-inicio):not(.fuera) #pie{padding:12px 16px calc(12px + env(s
 /* El pie queda pegado a la barra; al llegar al final, la flecha de volver arriba sube para no taparlo. */
 body:not(.fuera):not(.en-paro) #pie{padding:20px 16px calc(74px + env(safe-area-inset-bottom)*.7)}#subir{transition:bottom .2s}#subir.alto{bottom:calc(130px + env(safe-area-inset-bottom)*.7)}
 #subir{color:var(--paro)}#subir .lin{stroke-width:2.3} /* flecha en el rojo del botón de RCP */
-/* Barra flotante de fondo sólido. --sep: distancia a la base; app.js la descuenta al medir si la vista quedó corrida. */
-:root{--sep:max(10px,calc(env(safe-area-inset-bottom) - 8px))}
-nav{bottom:var(--sep);width:calc(100% - 16px);max-width:580px;padding:5px;border:1px solid var(--lin);border-radius:30px;background:var(--sup);backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 2px 6px rgb(0 0 0/.08),0 10px 28px rgb(0 0 0/.18)}nav a{border-radius:24px;padding-inline:0;min-width:50px}
-body::after{content:"";position:fixed;z-index:1;inset:auto 0 0;height:calc(74px + var(--sep));background:linear-gradient(transparent,var(--bg) 45%);pointer-events:none;translate:0 var(--corrido,0px)}:is(.fuera,.en-paro)::after{display:none}
-body:not(.fuera):not(.en-paro) #pie{padding-bottom:calc(74px + var(--sep))}#subir{bottom:calc(76px + var(--sep))}#subir.alto{bottom:calc(132px + var(--sep))}
-@media print{body::after{display:none}}
-/* Cada pestaña responde en toda su franja, de borde a borde y hasta la base de la pantalla. La pastilla (::before) es solo dibujo; ::after es la zona de toque extra. */
-nav{padding:0 5px}nav a{position:relative;isolation:isolate;border-radius:0;padding:10px 0 11px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}nav a[aria-current]{background:none}
-nav a::before{content:"";position:absolute;z-index:-1;inset:5px 0;border-radius:24px}nav a[aria-current]::before{background:color-mix(in srgb,var(--ac) 14%,transparent)}nav a:active::before{background:color-mix(in srgb,var(--ac) 24%,transparent)}
-nav a::after{content:"";position:absolute;inset:-7px 0 calc(-1*var(--sep) - 1px)}nav a:first-child::after{left:-14px}nav a:last-child::after{right:-14px}
-nav a[aria-current]{font-weight:600} /* mismo grosor: así las pestañas no se corren al cambiar */
-/* Pestaña activa: círculo elevado. El dibujo es ::before; el ícono sube con él y el nombre no se mueve. */
-nav a svg{transition:translate .22s}nav a[aria-current] svg{color:var(--sac);translate:0 -13px}
-nav a[aria-current]::before,nav a[aria-current]:active::before{inset:-14px auto auto calc(50% - 22px);width:44px;height:44px;border-radius:50%;background:var(--ac);box-shadow:0 0 0 4px var(--bg),0 6px 14px 2px rgb(0 0 0/.22)}
-nav a[aria-current]::after{top:-20px}
-body:not(.fuera):not(.en-paro) #pie{padding-bottom:calc(83px + var(--sep))}#subir{bottom:calc(90px + var(--sep))}#subir.alto{bottom:calc(141px + var(--sep))}body::after{height:calc(86px + var(--sep))}#nueva,#aviso{bottom:calc(90px + var(--sep))}
-@media(prefers-reduced-motion:reduce){nav a svg{transition:none}}
+/* Barra anclada a la base, a todo el ancho y de fondo sólido, con las esquinas de arriba redondeadas. --seg: zona segura del iPhone. */
+:root{--seg:calc(env(safe-area-inset-bottom)*.7)}
+nav{bottom:0;width:100%;max-width:none;justify-content:center;padding:0 max(8px,calc(50% - 300px)) var(--seg);border:solid var(--lin);border-width:1px 0 0;border-radius:20px 20px 0 0;background:var(--sup);backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 -4px 22px rgb(0 0 0/.12)}
+/* Cada pestaña responde en toda su franja: ::after es la zona de toque extra; ::before, la línea de la activa. Mismo grosor de letra para que no se corran. */
+nav a{position:relative;isolation:isolate;border-radius:0;padding:11px 0 9px;min-width:50px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}nav a[aria-current]{background:none;font-weight:600}nav a[aria-current] svg{color:var(--ac)}
+nav a::before{content:"";position:absolute;z-index:-1;inset:0 0 auto;margin:auto;width:28px;height:4px;border-radius:0 0 5px 5px;background:var(--ac);scale:0 1;transition:scale .2s}nav a[aria-current]::before{scale:1}nav a:active{opacity:.6}
+nav a::after{content:"";position:absolute;inset:-7px 0 calc(-1*var(--seg) - 1px)}nav a:first-child::after{left:-9px}nav a:last-child::after{right:-9px}
+body:not(.fuera):not(.en-paro) #pie{padding-bottom:calc(74px + var(--seg))}#subir{bottom:calc(76px + var(--seg))}#subir.alto{bottom:calc(131px + var(--seg))}#nueva,#aviso{bottom:calc(76px + var(--seg))}
+@media(prefers-reduced-motion:reduce){nav a::before{transition:none}}
+#luz .luna{color:inherit;fill:none} /* luna del mismo color que los demás íconos; el sol sigue amarillo */
+:root{--estrella:#ffc61a}[data-tema=noche]{--estrella:#ffc94d}.es-fav .lin,.favs .lin,.estrella[aria-pressed=true] .lin,[data-fav][aria-pressed=true] .lin{color:var(--estrella)} /* estrella de favoritos: amarillo claro */
