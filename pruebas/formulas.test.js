@@ -262,3 +262,24 @@ test("reportador: sin dato no sale, perfil hepático tras la glicemia y gases al
   assert.equal(r.texto, "> 30/12/2026:\nElectrolitos: Potasio: 4.1\nGlicemia: 70\nPerfil hepático: AST: 118, ALT: 96, Bilirrubina total: 2.4, Amilasa: 80, Lipasa: 1240\nPerfil de hierro: Ferritina: 300\nLDH: 200\nLactato: 2.0\nParcial de orina: Densidad: 1030\nGases: Arterial, pH: 7.30, PO2: 63.5, PaO2/FiO2: 227, SatO2/FiO2: 324 (FiO2 28%)");
   assert.ok(r.omitidas.includes("TROPONINA: NO DISPONIBLE"));
 });
+{
+const { PANELES, calcularPanel } = require("../web/paneles.js"), D = require("../web/datos.js"), leer = (t, a, b) => { if (t === undefined || t === "") return undefined; const n = Number(String(t).replace(",", ".")); return n >= a && n <= b ? n : null; };
+const test = require("node:test"), assert = require("node:assert");
+test("cálculo rápido de gases: igual a la vista completa y resultado a resultado", () => {
+  const pac = { fio2: "50", po2: "40", pco2: "22", hco3: "5,5", na: "141", cl: "116", fr: "16" }, x = { sao2: "90", svo2: "80", pvo2: "42", pvco2: "44", hb: "12", gc: "5", pm: "12" }, g = D.CALCS.find(c => c.id === "gases");
+  const par = { safi: "SaO₂/FiO₂", pafi: "PaO₂/FiO₂", pao: "PAO₂ alveolar", aa: "Gradiente alvéolo-arterial", oi: "Índice de oxigenación", cao: "Contenido arterial (CaO₂)", cvo: "Contenido venoso (CvO₂)", dav: "Diferencia arteriovenosa de O₂", ext: "Extracción de O₂", do2: "Entrega de O₂ (DO₂)", vo2: "Consumo de O₂ (VO₂)", dco: "Diferencia venoarterial de CO₂", raz: "ΔPCO₂ / diferencia a-v de O₂", gap: "Anión gap", delta: "Delta-delta", frid: "FR estimada" };
+  for (const lugar of ["Bogotá", "Nivel del mar"]) { const p = { ...pac, lugar }, z = calcularPanel("gases", p, x, leer), f = D.evaluar(g, {}, p, x).res.filas;
+    for (const k in par) assert.equal(z.res[k].v, parseFloat(f.find(q => q[0] === par[k])[1]), `${lugar} ${k}`); assert.equal(z.res.winter.v, 16); }
+  const b = calcularPanel("gases", pac, x, leer); assert.equal(b.res.esp.v, 13); assert.ok(b.avisos.some(t => /no concuerdan/.test(t)));
+  const uno = calcularPanel("gases", { po2: "60", fio2: "21" }, {}, leer); assert.equal(uno.res.pafi.v, 286); assert.equal(uno.res.gap.v, undefined);
+  assert.equal(calcularPanel("gases", { ...pac, alb: "2" }, {}, leer).res.gapc.v, 24.5); assert.equal(calcularPanel("gases", { ph: "7,2", pco2: "20" }, {}, leer).d.calc, true);
+  assert.deepEqual(calcularPanel("gases", { na: "14" }, {}, leer).mal.map(m => m.k), ["na"]);
+});
+test("cálculo rápido de ventilación: igual a la vista completa", () => {
+  const pac = { talla: "170", sexo: "M", modo: "Volumen control", vt: "400", fr: "20", peep: "10", pplat: "25", ppico: "35", flujo: "60", pco2: "40", po2: "80", fio2: "50" }, f = D.evaluar(D.CALCS.find(c => c.id === "vmpanel"), {}, pac, {}).res, z = calcularPanel("vmpanel", pac, { ti: "1", pt: "" }, leer).res, de = n => parseFloat(f.filas.find(q => q[0] === n)[1]);
+  assert.equal(z.dp.v, f.valor); for (const [k, n] of [["vtkg", "Volumen por peso predicho"], ["cest", "Distensibilidad estática"], ["poder", "Poder mecánico"], ["res", "Resistencia"], ["cuatro", "4 × driving pressure + FR"], ["vr", "Razón ventilatoria"]]) assert.equal(z[k].v, de(n), k);
+  assert.equal(z.te.v, 2); const pc = { ...pac, modo: "Presión control" }; assert.equal(calcularPanel("vmpanel", pc, {}, leer).res.poder.v, parseFloat(D.evaluar(D.CALCS.find(c => c.id === "vmpanel"), {}, pc, {}).res.filas.find(q => q[0] === "Poder mecánico")[1]));
+  const s = calcularPanel("vmpanel", { ...pac, modo: "" }, { pt: "14" }, leer); assert.equal(s.res.poder.v, undefined); assert.match(s.res.poder.t, /modo/); assert.equal(s.res.dp.v, 11); assert.equal(s.res.auto.v, 4);
+});
+test("cálculo rápido: identificadores únicos y todos con nota", () => { for (const p of Object.values(PANELES)) { const q = p.sec.flatMap(s => s[1]); assert.equal(new Set(q.map(x => x.id)).size, q.length); assert.ok(q.every(x => x.nota)); } });
+}
