@@ -1,4 +1,4 @@
-/* Reportador con foto o con texto pegado. reportes.js arma siempre un reporte en el teléfono; "Reportar con IA" pide otro a /api/reportar
+/* Reportador con foto o con texto pegado. reportes.js arma siempre un reporte en el teléfono; "Reportar con machine learning" pide otro a /api/reportar
    (formato en ia/formato.mjs) con el texto sin identificación, y la app compara los dos y cada número con el original. Con foto: la persona tapa y recorta, /api/leer (ia/worker.mjs) la pasa a texto y reportes.js arma el reporte en el teléfono.
    Foto y texto viven solo en memoria. */
 function PantallaIA({ $, V, esc, linea, titulo, aviso, pintarReporte, confirmar, ops, reporteDe, sinIdentidad, pulirIA, compararReportes, mayus }) {
@@ -37,7 +37,7 @@ function PantallaIA({ $, V, esc, linea, titulo, aviso, pintarReporte, confirmar,
       if (va) { cambios.push([modo, ...caja]); lienzo = armar(); } a = caja = null; pintarFoto(); $("#ia-deshacer").disabled = !cambios.length; });
   }
 
-  const botonFoto = t => `<label class="boton pri ancho">${linea("camara")}&nbsp;${t}<input type="file" id="ia-foto" accept="image/*"></label>`;
+  const botonFoto = t => `<label class="boton ancho">${linea("camara")}&nbsp;${t}<input type="file" id="ia-foto" accept="image/*"></label>`;
   const editor = () => `<section class="res medio ia-editor"><h2>Prepara la foto</h2><p>Pasa el dedo sobre el nombre y el documento para taparlos. Recorta para dejar solo los resultados.</p>
     <div class="ops" role="group" aria-label="Qué hace el dedo"><button data-ia-modo="tapar" aria-pressed="${modo === "tapar"}">Tapar</button><button data-ia-modo="recortar" aria-pressed="${modo === "recortar"}">Recortar</button><button id="ia-deshacer"${cambios.length ? "" : " disabled"}>Deshacer</button></div>
     <div class="ia-marco"><canvas id="ia-lienzo" role="img" aria-label="Foto por leer"></canvas></div>
@@ -45,9 +45,9 @@ function PantallaIA({ $, V, esc, linea, titulo, aviso, pintarReporte, confirmar,
 
   function pintar() {
     titulo("Reportador de paraclínicos", false, "tubo");
-    V.innerHTML = `<a class="boton ancho" href="#reportador-clasico">${linea("pegar")}&nbsp;Reportador clásico</a>${img ? editor() : botonFoto(fotos.length ? "Agregar otra foto" : "Foto de los paraclínicos")}<p class="error" id="ia-estado" role="alert">${esc(estado)}</p>
+    V.innerHTML = `<a class="boton pri ancho" href="#reportador-clasico">${linea("pegar")}&nbsp;Reportador clásico</a>${img ? editor() : botonFoto(fotos.length ? "Agregar otra foto" : "Foto de los paraclínicos")}<p class="error" id="ia-estado" role="alert">${esc(estado)}</p>
     ${fotos.length ? `<details class="ia-fotos" open><summary>${fotos.length > 1 ? `Fotos leídas (${fotos.length})` : "Foto leída"}</summary>${fotos.map((f, i) => `<img src="${f}" alt="Foto leída ${i + 1}">`).join("")}</details>` : ""}
-    <label class="ia-caja">${fotos.length ? "Texto leído: corrige aquí lo que no coincida, o pega más" : "O pega aquí los paraclínicos o la lectura de la imagen"}<textarea id="ia-txt" spellcheck="false"></textarea></label><button class="ancho${img ? "" : " pri"}" id="ia-pegar">${linea("pegar")} Pegar y reportar con IA</button>${ops()}<button class="ancho" id="ia-limpiar">${linea("papelera")} Limpiar todo</button><div id="rep-res" aria-live="polite"></div>`;
+    <label class="ia-caja">${fotos.length ? "Texto leído: corrige aquí lo que no coincida, o pega más" : "O pega aquí los paraclínicos o la lectura de la imagen"}<textarea id="ia-txt" spellcheck="false"></textarea></label><button class="ancho" id="ia-pegar">${linea("pegar")} Reportar con machine learning</button>${ops()}<button class="ancho" id="ia-limpiar">${linea("papelera")} Limpiar todo</button><div id="rep-res" aria-live="polite"></div>`;
     $("#ia-txt").value = txt; if (img) { lienzo ??= armar(); pintarFoto(); dedo($("#ia-lienzo")); } pintarReporte();
   }
   const repintar = () => { if (!aqui()) return; const y = scrollY; pintar(); scrollTo(0, y); };
@@ -76,7 +76,7 @@ function PantallaIA({ $, V, esc, linea, titulo, aviso, pintarReporte, confirmar,
   const resaltar = (t, c) => { let img = false; const n = new Set(c.nuevos), w = new Set(c.lectura?.nuevas), llano = x => x.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
     const h = t.split("\n").map(l => { if (/^imagen/i.test(l)) img = true; return /^>/.test(l) ? esc(l) : l.split(/(\d+(?:[.,]\d+)*|\p{L}+)/u).map((x, i) => (i % 2 && (n.has(x.replace(/,/g, ".")) || img && w.has(llano(x))) ? `<mark>${esc(x)}</mark>` : esc(x))).join(""); }).join("\n"); return c.cualis.reduce((x, q) => { const y = esc(mayus(q)); return x.replace(y, () => `<mark>${y}</mark>`); }, h); };
   function bloque() {
-    if (!listo()) return `<button class="pri ancho" id="ia-reportar"${armando ? " disabled" : ""}>${armando ? "La IA está armando el reporte…" : "Reportar con IA"}</button>${fallo ? `<p class="error" role="alert">${esc(fallo)}</p>` : ""}<details class="ia-envio"><summary>Qué se envía a la IA</summary><p class="mut">Quito nombre, documento, órdenes y firmas. Revisa que no quede ningún dato del paciente: si queda, bórralo en la caja.</p><p class="mut texto">${esc(sinIdentidad(txt))}</p></details>`;
+    if (!listo()) return `<button class="pri ancho" id="ia-reportar"${armando ? " disabled" : ""}>${armando ? "La IA está armando el reporte…" : "Reportar con machine learning"}</button>${fallo ? `<p class="error" role="alert">${esc(fallo)}</p>` : ""}<details class="ia-envio"><summary>Qué se envía a la IA</summary><p class="mut">Quito nombre, documento, órdenes y firmas. Revisa que no quede ningún dato del paciente: si queda, bórralo en la caja.</p><p class="mut texto">${esc(sinIdentidad(txt))}</p></details>`;
     const c = diferencias(), html = resaltar(mayus(inf.texto), c), marca = html.includes("<mark>"), xs = c.falta;
     return `<section class="res"><h2>Reporte con IA</h2><p class="texto">${html}</p>${inf.cortado ? `<p class="error">El reporte quedó cortado: falta el final. Divide el texto por días.</p>` : ""}${xs.length ? `<div class="revisa"><b>Falta o cambió en el de la IA</b><ul>${xs.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : marca ? `<p class="mut">Lo resaltado no está en tu texto original.</p>` : c.soloIA.length || c.lectura || inf.cortado ? "" : `<p class="mut">Coincide con el reporte sin IA.</p>`}
       ${falta ? `<p>Compara cada valor con la foto.</p><button class="pri ancho" id="ia-comparado">Ya lo comparé con la foto</button>` : (xs.length || marca || inf.cortado) && !visto ? `<button class="pri ancho" id="ia-visto">Ya lo revisé</button>` : `<button class="copia ancho" data-rep="ia">Copiar reporte</button>`}</section>`;
