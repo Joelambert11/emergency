@@ -4,6 +4,7 @@ const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const coma = t => String(t).replace(/\b0\.(\d+)/g, "0,$1").replace(/(\d)\.(\d{1,2})(?!\d)/g, "$1,$2");
 /* Íconos de línea: por sistema, y sueltos. "libreta" es el de las libretas propias. */
 const ICONOS = {
+  alerta: "M12 4 3 20h18L12 4ZM12 10v5M12 17v1",
   hospital: "M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M3 21h18M6 11H4.500a1.500 1.500 0 0 0-1.500 1.500V21M18 11h1.500a1.500 1.500 0 0 1 1.500 1.500V21M12 6v5M9.500 8.500h5M10 21v-4.500h4V21",
   candado: "M6 11h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2ZM8 11V7a4 4 0 0 1 8 0v4M12 15.500v2",
   calculo: "M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM8.5 6h7v3h-7ZM8.5 13h.01M12 13h.01M15.5 13h.01M8.5 17.5h.01M12 17.5h.01M15.5 17.5h.01",
@@ -114,7 +115,7 @@ const cortes = n => n.replace("Dexmedetomidina", "Dexmede&shy;tomidina").replace
 /* Cada pestaña recuerda su propia vista; "vista" es la general de antes y sirve de punto de partida. */
 const filaVm = (h, ic, n, sub) => `<div class="lista para"><div class="fila destacada">${icono(ic)}<a href="#${h}"><b>${n}</b><span class="mut">${sub}</span></a></div></div>`;
 const pesta = () => location.hash.slice(1) || "inicio", enLista = () => (apar.vistas?.[pesta()] ?? apar.vista) === "b";
-const rejilla = (xs, cl = "") => { const b = enLista(); return `<div class="sis${b ? " enlista" : cl && " " + cl}">${xs.map(x => `<a href="#${x.h}" class="${x.d ? "destacada " : ""}${x.d && !x.media || x.ancha ? "ancha" : ""}">${icono(x.ic)}<b>${cortes(x.n)}</b>${x.k && (b || x.ancha) ? `<span>${x.k}${b ? "" : " herramientas"}</span>` : ""}</a>`).join("")}</div>`; };
+const rejilla = (xs, cl = "") => { const b = enLista(); return `<div class="sis${b ? " enlista" : cl && " " + cl}">${xs.map(x => `<a href="#${x.h}" class="${x.d ? "destacada " : ""}${x.d && !x.media || x.ancha ? "ancha" : ""}"${x.g >= 0 ? ` data-g="${x.g}"` : ""}>${icono(x.ic)}<b>${cortes(x.n)}</b>${x.k && (b || x.ancha) ? `<span>${x.k}${b ? "" : " herramientas"}</span>` : ""}</a>`).join("")}</div>`; };
 /* Los medicamentos (goteos) viven solo en el Vademécum: ni sistemas, ni buscador, ni favoritos de Scores. */
 const esMed = c => !!(c.goteo || c.med), DE_SCORES = CALCS.filter(c => !esMed(c));
 const favs = (med = false) => fav.map(id => CALCS.find(c => c.id === id)).filter(c => c && esMed(c) === med);
@@ -130,10 +131,14 @@ const SCORES_VM = ["rass", "camicu", "vmrsbi", "rox", "berlin"]; // se usan en v
 /* Cálculos sueltos del ventilador, en el orden en que se usan desde la intubación: ver #calculos-vm. */
 const PASOS_VM = [["1. Recién intubado: programa", ["vmvt", "vminicio", "vmpeep"]], ["2. Ya ventilado: mide y protege", ["vmdp", "vmpoder", "vmtiempo"]], ["3. Con los primeros gases: ajusta", ["vmajuste", "vmvr", "vmio", "vmri"]], ["4. Para trasladarlo", ["vmcil"]], ["5. Cuando empieza a respirar", ["vmesfuerzo"]], ["6. Para retirar el ventilador", ["vmfuga"]]];
 const MARCA = `<span class="marca">${linea("esteto")} Emergencias<b class="n123">123</b></span>`;
+/* Últimas herramientas abiertas, solo su nombre: los medicamentos no salen aquí porque viven en el Vademécum. */
+const RECIENTES = 4, deRuta = h => h.startsWith("calc-") ? DE_SCORES.find(c => "calc-" + c.id === h) : h.startsWith("proc-") ? PROCS.find(c => "proc-" + c.id === h) : undefined;
+const visto = h => { if (deRuta(h)) guardar("recientes", [h, ...cargar("recientes", []).filter(x => x !== h)].slice(0, RECIENTES)); };
+const recientes = () => { const xs = cargar("recientes", []).map(h => [h, deRuta(h)]).filter(x => x[1]); return xs.length ? `<div class="recientes"><b>Recientes</b>${xs.map(([h, c]) => `<a href="#${h}">${c.n}</a>`).join("")}</div>` : ""; };
 function inicio() {
   titulo("", false); $("#titulo").innerHTML = MARCA;
   V.innerHTML = `<div class="busca"><input id="buscar" type="search" placeholder="Buscar: dolor torácico, TEP, sepsis…" aria-label="Buscar calculadora"><button class="limpiar" data-limpiar>Limpiar</button></div><div id="hallado"></div>
-  <div id="portada"><a class="favs" href="#favoritos"><b>${linea("estrella")} Favoritos</b><span>${favs().length || "Ninguno"}</span></a><h2>Sistemas</h2>${rejilla(SISTEMAS.filter(s => s[0] !== EN_PARA).map(([id, n]) => ({ h: "sis-" + id, ic: id, n, k: DE_SCORES.filter(c => c.sis.includes(id)).length })))}</div>`;
+  <div id="portada"><a class="favs" href="#favoritos"><b>${linea("estrella")} Favoritos</b><span>${favs().length || "Ninguno"}</span></a>${recientes()}<h2>Sistemas</h2>${rejilla(SISTEMAS.filter(s => s[0] !== EN_PARA).map(([id, n]) => ({ h: "sis-" + id, ic: id, n, k: DE_SCORES.filter(c => c.sis.includes(id)).length })))}</div>`;
 }
 function buscar(q) {
   const t = norm(q).split(/\s+/).filter(Boolean); $("#portada").hidden = !!t.length;
@@ -217,16 +222,18 @@ function calculadora(c) {
   titulo(c.n);
   sel[c.id] ??= {}; ext[c.id] ??= c.conc ? Object.fromEntries(c.conc.map(d => [d.id, d.conc ?? ""])) : {}; if (c.goteo && ext[c.id].masa === undefined) [ext[c.id].masa, ext[c.id].vol] = mezclaDe(c);
   if (enRapido(c)) return rapido(c);
+  const md = esMed(c), limpia = c.campos.length || c.extra || c.items.length ? `<div class="acc"><button data-nuevo="1">Limpiar datos</button></div>` : ""; // en medicamentos la dosis va primero y la ficha al final
   let extra = "";
   const cajaExtra = e => `<label>${e.n}${e.u ? ` (${e.u})` : ""}${e.ops ? `<select id="x-${e.id}"><option value="">Elegir</option>${e.ops.map(o => `<option>${o}</option>`).join("")}</select>` : `<input id="x-${e.id}" inputmode="decimal" autocomplete="off">`}</label>`;
   if (c.extra && !c.grupos) extra = `<div class="campos">${c.extra.map(cajaExtra).join("")}</div>`;
   const cajas = c.grupos ? c.grupos.map(([t, ks]) => `<h3 class="grupo">${t}</h3><div class="campos">${ks.map(k => { const e = c.extra.find(x => x.id === k); return e ? cajaExtra(e) : campo(k); }).join("")}</div>`).join("") + (c.goteo ? `<div class="acc" id="g-mezcla"></div>` : "") : "";
   if (c.conc) extra = `<h2>Concentraciones (mg/mL)</h2><div class="campos">${c.conc.map(d => `<label>${d.n}<input id="x-${d.id}" inputmode="decimal" autocomplete="off"></label>`).join("")}</div><label class="check"><input type="checkbox" id="x-ok">Las comparé con las ampollas que tengo</label>`;
-  V.innerHTML = `${pestañas(c)}<p class="mut">${c.sub}</p>${ficha(c)}
+  V.innerHTML = `${pestañas(c)}<p class="mut">${c.sub}</p>${md ? c.conc ? "" : dosisD(c) : ficha(c)}
   ${c.lector ? `<label>Pega aquí el resultado, o llena los datos<textarea id="g-txt"></textarea></label><p class="mut" id="g-leido" aria-live="polite"></p>` : ""}
-  ${cajas || c.campos.length ? cajas || `<div class="campos">${c.campos.map(k => campo(k, !c.libre && c.opc?.includes(k))).join("")}</div>` : ""}${c.campos.length || c.extra || c.items.length ? `<div class="acc"><button data-nuevo="1">Limpiar datos</button></div>` : ""}${extra}
+  ${cajas || c.campos.length ? cajas || `<div class="campos">${c.campos.map(k => campo(k, !c.libre && c.opc?.includes(k))).join("")}</div>` : ""}${md ? "" : limpia + extra}
   ${c.items.map((i, n) => i.casilla ? `${c.items[n - 1]?.casilla === i.casilla ? "" : `<h3 class="grupo">${i.casilla}</h3>`}<label class="check casilla"><input type="checkbox" data-casilla="${i.id}"><span>${i.txt}</span></label>` : `<fieldset data-item="${i.id}"><legend>${i.txt}<small></small></legend>${i.nota ? `<p class="mut">${i.nota}</p>` : ""}<div class="ops">${i.ops.map((o, k) => `<button data-i="${i.id}" data-k="${k}">${o[1]}${o[0] === null ? "" : ` (${coma(o[0])})`}</button>`).join("")}</div></fieldset>`).join("")}
   <div id="res" aria-live="polite"></div>
+  ${md ? `${extra}<div id="res-notas"></div>${limpia}${c.conc ? dosisD(c) : ""}${ficha(c)}` : ""}
   ${c.sig ? `<h2>Continuar con los mismos datos</h2>${seguir(c)}` : ""}
   <h2>Mis anotaciones</h2><textarea id="anot" aria-label="Mis anotaciones" placeholder="Perlas, protocolo de tu servicio, dosis que usas…"></textarea><p class="mut">Se guardan en este dispositivo. No escribas datos de pacientes.</p>
   ${fuentes([...c.refs, ...(Posologia.REFS[c.id] ?? [])])}<div class="acc centro"><button data-fav="${c.id}" data-txt="1"></button></div>`;
@@ -239,7 +246,11 @@ function calculadora(c) {
 /* Utilidad, población y limitaciones arriba; si la limitación es larga, queda plegada. */
 /* Dosis habituales de un medicamento: un desplegable, o a la vista si es una sola. El peso escrito agrega la cantidad. */
 const pintarPos = c => { const e = $("#pos"), kg = leer(pac.peso, 20, 350); if (e) e.innerHTML = coma(Posologia.filas(Posologia.MED[c.id], kg || undefined)); };
-const ficha = c => { const u = USOS[c.id], pos = Posologia.MED[c.id], dato = (t, x) => `<p><b>${t}</b> ${x}</p>`; return `<div class="ficha">${u ? dato("Para qué sirve:", u[0]) + dato("En quién:", u[1]) : ""}${pos ? `<details class="dosis-d"><summary>Dosis</summary><div id="pos"></div></details>` : ""}${c.como ? dato("Cómo medirlo:", c.como) : ""}${c.lim.length > 220 ? `<details><summary>Limitaciones</summary><p>${c.lim}</p></details>` : dato("Limitaciones:", c.lim)}</div>`; };
+const dosisD = c => Posologia.MED[c.id] ? `<div class="ficha"><details class="dosis-d"><summary>Dosis habituales</summary><div id="pos"></div></details></div>` : "";
+/* Avisos de medicamentos que evitan un error grave: van en recuadro ámbar y no en la lista. Se reconocen por cómo empiezan. */
+const ALERTAS = ["Lee la concentración del frasco", "No la uses con hiperkalemia", "No uses succinilcolina", "Dura más de 30 minutos", "No esperes a que actúe", "Mira si tu bomba", "Con falla renal reduce la dosis", "Con falla renal hay riesgo", "Contraindicado con deficiencia de G6PD", "Contraindicada con anuria", "Evítala si tomó sildenafil", "Riesgo de intoxicación por cianuro", "Evítalo con asma", "Evítalo con fracción", "No superes 4 mg/kg/h", "Cetoacidosis: 0.1 U/kg/h. No empieces", "Solo para intoxicación por betabloqueador", "Solo la presentación para uso IV", "Revisa la dosis, la unidad y la mezcla"];
+const esAlerta = x => ALERTAS.some(a => x.startsWith(a)), alertas = xs => xs.length ? `<div class="alerta" role="note">${linea("alerta")}<div>${xs.map(x => `<p>${x}</p>`).join("")}</div></div>` : "";
+const ficha = c => { const u = USOS[c.id], dato = (t, x) => `<p><b>${t}</b> ${x}</p>`; return `<div class="ficha">${u ? dato("Para qué sirve:", u[0]) + dato("En quién:", u[1]) : ""}${c.como ? dato("Cómo medirlo:", c.como) : ""}${c.lim.length > 220 ? `<details><summary>Limitaciones</summary><p>${c.lim}</p></details>` : dato("Limitaciones:", c.lim)}</div>`; };
 /* Solo estos resultados son textos que vale la pena pegar en la historia. */
 const LARGAS = ["gases", "ecohemo", "vmpanel", "rsi"];
 const datosExtra = c => { if (c.goteo) { const { dosis, ml, de, ...x } = ext[c.id] ?? {}; return de === "ml" ? { ...x, ml } : { ...x, dosis }; } if (c.extra) return { ...ext[c.id], ...c.hereda?.(ext[c.id], ext, pac) }; const o = { ...ext[c.id] }; for (const k in o) if (k !== "ok") { const n = leer(o[k], 1e-6, 1e6); o[k] = n ?? undefined; } return o; };
@@ -254,9 +265,11 @@ function pintar(c) {
   for (const i of c.items) if (i.casilla) V.querySelector(`[data-casilla="${i.id}"]`).checked = e.idx[i.id] === 1; else { V.querySelector(`[data-item="${i.id}"] small`).textContent = e.auto[i.id] ? "según los datos" : ""; V.querySelectorAll(`[data-i="${i.id}"]`).forEach(b => b.setAttribute("aria-pressed", e.idx[i.id] === +b.dataset.k)); }
   if (Posologia.MED[c.id]) pintarPos(c);
   if (c.goteo) pintarGoteo(c, e);
+  const md = esMed(c), con = e.res?.conducta ?? [], ul = xs => xs.length ? `<ul>${xs.map(x => `<li>${x}</li>`).join("")}</ul>` : "";
+  if (md) $("#res-notas").innerHTML = !e.error.length && con.some(x => !esAlerta(x)) ? coma(`<div class="ficha"><b>Ten en cuenta</b>${ul(con.filter(x => !esAlerta(x)))}</div>`) : "";
   $("#res").innerHTML = e.error.length ? `<div class="res error">${e.error.map(x => `<p>${x}</p>`).join("")}</div>`
     : !e.res ? `<div class="res"><p><b>Falta para calcular:</b> ${e.falta.join(", ")}.</p></div>`
-    : coma(`<div class="res ${e.res.nivel}"><div class="n${/[a-z]{4}/i.test(e.res.valor) ? " txt" : ""}">${e.res.valor} <small>${e.res.unidad}</small></div><p class="t">${e.res.titulo}</p>${(e.res.filas ?? []).map(f => f.length < 2 ? `<h3 class="grupo">${f[0]}</h3>` : `<div class="dato${f[3] ? " mal" : ""}"><b>${f[0]}</b><b>${f[1]}</b><span class="mut">${f[2]}</span></div>`).join("")}<ul>${e.res.conducta.map(x => `<li>${x}</li>`).join("")}</ul>${c.goteo || LARGAS.includes(c.id) ? `<div class="acc"><button class="copia" data-copia="n">Copiar normal</button><button class="copia" data-copia="m">Copiar en MAYÚSCULAS</button></div>` : ""}</div>`);
+    : coma(`<div class="res ${e.res.nivel}"><div class="n${/[a-z]{4}/i.test(e.res.valor) ? " txt" : ""}">${e.res.valor} <small>${e.res.unidad}</small></div><p class="t">${e.res.titulo}</p>${c.goteo ? alertas(con.filter(esAlerta)) : ""}${(e.res.filas ?? []).map(f => f.length < 2 ? `<h3 class="grupo">${f[0]}</h3>` : `<div class="dato${f[3] ? " mal" : ""}"><b>${f[0]}</b><b>${f[1]}</b><span class="mut">${f[2]}</span></div>`).join("")}${md ? "" : ul(con)}${c.goteo || LARGAS.includes(c.id) ? `<div class="acc"><button class="copia" data-copia="n">Copiar normal</button><button class="copia" data-copia="m">Copiar en MAYÚSCULAS</button></div>` : ""}</div>${md && !c.goteo ? alertas(con.filter(esAlerta)) : ""}`);
 }
 /* Goteo: la casilla que no se escribió muestra el resultado, para leer dosis y velocidad a la vez. */
 function pintarGoteo(c, e) {
@@ -275,7 +288,7 @@ function farmacologia() {
 }
 /* Sin texto muestra todo por grupos; con texto, los goteos y antídotos que coinciden. */
 function pintarVade(q) {
-  const t = norm(q).split(/\s+/).filter(Boolean), va = (...x) => { const s = norm(x.join(" ")); return t.every(w => s.includes(w)); }, tarjeta = c => ({ h: "calc-" + c.id, ic: "farma", n: c.n });
+  const t = norm(q).split(/\s+/).filter(Boolean), va = (...x) => { const s = norm(x.join(" ")); return t.every(w => s.includes(w)); }, tarjeta = c => ({ h: "calc-" + c.id, ic: "farma", n: c.n, g: Farmacos.GRUPOS.indexOf(c.med ?? c.goteo.g) }); // g: color del grupo
   const gs = CALCS.filter(c => esMed(c) && va(c.n, c.sub, c.tags, c.med ?? c.goteo.g, c.med ? "" : "goteo infusion")).sort((a, b) => porNombre(a.n, b.n)), as = t.length ? Farmacos.ANTIDOTOS.filter(c => va(c.n, c.a, c.tags, "antidoto reversion")) : [], of = t.length ? Oftalmo.LISTA.filter(x => va(...x.slice(0, 4), "ojo oftalmico oftalmologia gotas")) : [];
   $("#vade-res").innerHTML = !t.length ? `<div class="para">${rejilla([...Paginas.VADE, { h: "antidotos", ic: "escudo", n: "Reversión y antídotos", k: Farmacos.ANTIDOTOS.length, d: true, media: true }], "cuatro")}</div>` + (favs(true).length ? `<h2>Favoritos</h2>${rejilla(favs(true).sort((a, b) => porNombre(a.n, b.n)).map(tarjeta))}` : "") + Farmacos.GRUPOS.map(g => `<h2>${fino(g)}</h2>${rejilla(gs.filter(c => (c.med ?? c.goteo.g) === g).map(tarjeta))}`).join("") + `<div class="para al-final">${rejilla([{ h: "oftalmologia", ic: "ojo", n: "Oftalmología", k: Oftalmo.LISTA.length, d: true }])}</div>`
     : Paginas.hallar(t, "vade") + (gs.length ? `<h2>Medicamentos</h2>${rejilla(gs.map(tarjeta))}` : "") + (as.length ? `<h2>Antídotos</h2><div class="lista">${as.map(c => `<div class="fila"><a href="#antidotos-${c.id}"><b>${c.n}</b><span class="mut">${c.a}</span></a></div>`).join("")}</div>` : "") + (of.length ? `<h2>Oftalmología</h2>${tarjetasOjo(of)}` : "") || `<p class="mut">Sin resultados.</p>`;
@@ -556,7 +569,7 @@ const cuentaHtml = () => { if (!cuentas) return ""; const s = cuentas.sesion();
   : `<p>Entraste como <b>${esc(cuentas.usuario())}</b></p><p class="mut" id="c-estado" role="status">${esc(cuentas.estado() || "Sincronizando…")}</p><div class="acc"><button id="c-sinc">Sincronizar ahora</button><button id="c-salir">Cerrar sesión</button></div>
     <details><summary>Cambiar contraseña</summary><form id="f-clave"><input type="text" autocomplete="username" value="${esc(cuentas.usuario())}" hidden><label>Nueva contraseña, mínimo 8 caracteres<input id="c-nueva" type="password" autocomplete="new-password" minlength="8" required></label><label>Repítela<input id="c-repite" type="password" autocomplete="new-password" minlength="8" required></label><p class="error" role="alert"></p><div class="acc"><button>Cambiar contraseña</button></div></form></details>`); };
 /* Se muestra en Ajustes. El número es el de VERSION en sw.js: cambia los dos en cada publicación. */
-const EDICION = { n: 167, fecha: "31 de diciembre de 2026" };
+const EDICION = { n: 168, fecha: "31 de diciembre de 2026" };
 function ajustes() {
   titulo("Ajustes", true, "controles");
   V.innerHTML = `${cuentaHtml()}<h2>Pantalla</h2><div class="ops">${TEMAS.map(([k, n]) => `<button data-asp="tema" data-v="${k}" aria-pressed="${apar.tema === k}">${n}</button>`).join("")}</div>
@@ -583,7 +596,7 @@ function pagina() {
   else if (s) { titulo(s[1], true, s[0]); const vm = s[0] === EN_PARA, cs = DE_SCORES.filter(x => x.sis.includes(s[0]) && !(vm && (SCORES_VM.includes(x.id) || PASOS_VM.some(q => q[1].includes(x.id))))).sort((a, b) => !!b.pri - !!a.pri || porNombre(a.n, b.n)); V.innerHTML = (cs.length ? lista(vm ? cs.filter(x => x.id !== "gases") : cs) : `<p>Todavía no hay herramientas en este sistema.</p>`) + (vm ? filaVm("calculos-vm", "calculo", "Cálculos en ventilación mecánica", "En orden: desde que intubas hasta que retiras") + filaVm("scores-vm", "generales", "Scores en ventilación mecánica", "Sedación, delirium, retiro del ventilador e hipoxemia") + lista(cs.filter(x => x.id === "gases")) : "") + (abiertas() || !enLibreta(s[0]).length ? grupo("Mis notas", enLibreta(s[0])) : `<h2>Mis notas</h2><div class="acc centro"><button data-ir="notas">${linea("candado")} Desbloquear notas</button></div>`); }
   else if (h === "favoritos") { titulo("Favoritos", true, "estrella"); V.innerHTML = favs().length ? lista(favs().sort((a, b) => porNombre(a.n, b.n))) : `<p>Toca la estrella ${linea("estrella")} de una herramienta para tenerla aquí.</p>`; }
   else inicio();
-  document.body.classList.toggle("en-paro", h === "paro"); paro.vigilia();
+  visto(h); document.body.classList.toggle("en-paro", h === "paro"); paro.vigilia();
   V.querySelectorAll("h2:not(:has(*))").forEach(e => { e.innerHTML = fino(e.textContent); });
   const vs = $("#vista-sis"); vs.hidden = !V.querySelector(".sis") || h === "estudios"; // ahí no cabe junto a la flecha
   vs.innerHTML = linea(enLista() ? "cuadros" : "renglones");
@@ -689,8 +702,9 @@ function restaurarCopia(txt, callada) { try { const o = JSON.parse(txt);
       anot = { ...anot, ...o.anot }; unirGases(); unificar(); persistir("libretas", libretas);
       persistir("fav", fav); persistir("anot", anot); persistir("notas", notas); persistir("papelera", papelera); depurar(); if (!callada) pagina(); else if (location.hash === "#notas" && $("#buscar-nota")?.value === "") pintarNotas(""); if (cargar("notas", []).length !== notas.length) { aviso("No hay espacio en este dispositivo para guardar las notas"); return false; } if (!callada) aviso(`Listo: ${o.notas.length} notas cargadas`); return true; } catch { aviso("El respaldo no es válido"); return false; } }
 document.addEventListener("change", async ev => { const e = ev.target; if (e.id !== "cargar-archivo" || !e.files[0]) return; const t = await e.files[0].text(); e.value = ""; restaurarCopia(t); });
-/* Botón flotante para volver arriba: aparece al bajar. */
-addEventListener("scroll", () => { const s = $("#subir"); s.hidden = scrollY < 300; s.classList.toggle("alto", document.documentElement.scrollHeight - innerHeight - scrollY < 70); }, { passive: true });
+/* Botón flotante para volver arriba: sale al devolverse o al llegar al final; mientras se baja leyendo se esconde para no tapar nada. */
+let yAntes = 0, sube = false;
+addEventListener("scroll", () => { const s = $("#subir"), fin = document.documentElement.scrollHeight - innerHeight - scrollY < 70, d = scrollY - yAntes; if (Math.abs(d) > 6) { sube = d < 0; yAntes = scrollY; } s.hidden = scrollY < 300 || !sube && !fin; s.classList.toggle("alto", fin); }, { passive: true });
 document.addEventListener("input", ev => {
   const e = ev.target, c = calcActual(), n = notaActual();
   if (Paginas.escribir(e) || Ia.escribir(e)); else if (e.id === "buscar") buscar(e.value);
