@@ -245,3 +245,4 @@ mark{padding:0 3px;border-radius:5px;background:color-mix(in srgb,var(--medio,va
 .dosis .dosis-d summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:6px;list-style:none;font-weight:700;padding:0;color:var(--ac)}.dosis .dosis-d summary::-webkit-details-marker{display:none}.dosis .dosis-d summary::before{content:"";width:7px;height:7px;border:solid var(--ac);border-width:0 2px 2px 0;transform:rotate(-45deg)}.dosis .dosis-d[open] summary::before{transform:rotate(45deg)}
 #pie .lin[aria-label=amor]{color:var(--paro)} /* corazón del pie: solo el borde, en el rojo del botón de RCP */
 #accesos img{border:1px solid color-mix(in srgb,var(--ink) 22%,transparent);border-radius:9px;box-sizing:border-box} /* borde fino del ícono */
+.n123{font-weight:inherit;color:var(--paro)} /* el 123 del nombre, en el rojo del botón de RCP */

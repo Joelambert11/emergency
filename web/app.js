@@ -129,7 +129,7 @@ const EN_PARA = "vent"; // sistema que vive en la pestaña Paraclínica y no en 
 const SCORES_VM = ["rass", "camicu", "vmrsbi", "rox", "berlin"]; // se usan en ventilación mecánica, pero no son del ventilador: van juntos en #scores-vm
 /* Cálculos sueltos del ventilador, en el orden en que se usan desde la intubación: ver #calculos-vm. */
 const PASOS_VM = [["1. Recién intubado: programa", ["vmvt", "vminicio", "vmpeep"]], ["2. Ya ventilado: mide y protege", ["vmdp", "vmpoder", "vmtiempo"]], ["3. Con los primeros gases: ajusta", ["vmajuste", "vmvr", "vmio", "vmri"]], ["4. Para trasladarlo", ["vmcil"]], ["5. Cuando empieza a respirar", ["vmesfuerzo"]], ["6. Para retirar el ventilador", ["vmfuga"]]];
-const MARCA = `<span class="marca">${linea("esteto")} Scores <i>and</i> tools</span>`;
+const MARCA = `<span class="marca">${linea("esteto")} Emergencias<b class="n123">123</b></span>`;
 function inicio() {
   titulo("", false); $("#titulo").innerHTML = MARCA;
   V.innerHTML = `<div class="busca"><input id="buscar" type="search" placeholder="Buscar: dolor torácico, TEP, sepsis…" aria-label="Buscar calculadora"><button class="limpiar" data-limpiar>Limpiar</button></div><div id="hallado"></div>
@@ -546,7 +546,7 @@ document.addEventListener("change", ev => { if (ev.target.id === "doc-f" && ev.t
 const camposEntrar = v => `<label>Usuario<input id="c-usuario" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required value="${esc(v)}"></label><label>Contraseña<input id="c-clave" type="password" autocomplete="current-password" required></label>
     <p class="error" role="alert"></p>`;
 function entrada() {
-  $("#titulo").textContent = "Scores and tools";
+  $("#titulo").textContent = "Emergencias123";
   V.innerHTML = `<form class="entrada" id="f-entrar"><img src="app-192.png" alt="" width="76" height="76"><h2>${MARCA}</h2>${camposEntrar("")}<button class="pri">Entrar</button><p class="mut">Si no tienes cuenta u olvidaste la contraseña, pídele ayuda a quien administra la app.</p></form>`;
 }
 /* Cuenta: ver cuentas.js. Sin configurar en config.js, esta sección no aparece. */
@@ -556,7 +556,7 @@ const cuentaHtml = () => { if (!cuentas) return ""; const s = cuentas.sesion();
   : `<p>Entraste como <b>${esc(cuentas.usuario())}</b></p><p class="mut" id="c-estado" role="status">${esc(cuentas.estado() || "Sincronizando…")}</p><div class="acc"><button id="c-sinc">Sincronizar ahora</button><button id="c-salir">Cerrar sesión</button></div>
     <details><summary>Cambiar contraseña</summary><form id="f-clave"><input type="text" autocomplete="username" value="${esc(cuentas.usuario())}" hidden><label>Nueva contraseña, mínimo 8 caracteres<input id="c-nueva" type="password" autocomplete="new-password" minlength="8" required></label><label>Repítela<input id="c-repite" type="password" autocomplete="new-password" minlength="8" required></label><p class="error" role="alert"></p><div class="acc"><button>Cambiar contraseña</button></div></form></details>`); };
 /* Se muestra en Ajustes. El número es el de VERSION en sw.js: cambia los dos en cada publicación. */
-const EDICION = { n: 153, fecha: "31 de diciembre de 2026" };
+const EDICION = { n: 154, fecha: "31 de diciembre de 2026" };
 function ajustes() {
   titulo("Ajustes", true, "controles");
   V.innerHTML = `${cuentaHtml()}<h2>Pantalla</h2><div class="ops">${TEMAS.map(([k, n]) => `<button data-asp="tema" data-v="${k}" aria-pressed="${apar.tema === k}">${n}</button>`).join("")}</div>
