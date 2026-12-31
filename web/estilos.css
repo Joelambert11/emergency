@@ -266,3 +266,9 @@ nav{padding:0 5px}nav a{position:relative;isolation:isolate;border-radius:0;padd
 nav a::before{content:"";position:absolute;z-index:-1;inset:5px 0;border-radius:24px}nav a[aria-current]::before{background:color-mix(in srgb,var(--ac) 14%,transparent)}nav a:active::before{background:color-mix(in srgb,var(--ac) 24%,transparent)}
 nav a::after{content:"";position:absolute;inset:-7px 0 calc(-1*var(--sep) - 1px)}nav a:first-child::after{left:-14px}nav a:last-child::after{right:-14px}
 nav a[aria-current]{font-weight:600} /* mismo grosor: así las pestañas no se corren al cambiar */
+/* Pestaña activa: círculo elevado. El dibujo es ::before; el ícono sube con él y el nombre no se mueve. */
+nav a svg{transition:translate .22s}nav a[aria-current] svg{color:var(--sac);translate:0 -13px}
+nav a[aria-current]::before,nav a[aria-current]:active::before{inset:-14px auto auto calc(50% - 22px);width:44px;height:44px;border-radius:50%;background:var(--ac);box-shadow:0 0 0 4px var(--bg),0 6px 14px 2px rgb(0 0 0/.22)}
+nav a[aria-current]::after{top:-20px}
+body:not(.fuera):not(.en-paro) #pie{padding-bottom:calc(83px + var(--sep))}#subir{bottom:calc(90px + var(--sep))}#subir.alto{bottom:calc(141px + var(--sep))}body::after{height:calc(86px + var(--sep))}#nueva,#aviso{bottom:calc(90px + var(--sep))}
+@media(prefers-reduced-motion:reduce){nav a svg{transition:none}}
