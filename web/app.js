@@ -4,6 +4,7 @@ const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const coma = t => String(t).replace(/\b0\.(\d+)/g, "0,$1").replace(/(\d)\.(\d{1,2})(?!\d)/g, "$1,$2");
 /* Íconos de línea: por sistema, y sueltos. "libreta" es el de las libretas propias. */
 const ICONOS = {
+  calculo: "M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM8.5 6h7v3h-7ZM8.5 13h.01M12 13h.01M15.5 13h.01M8.5 17.5h.01M12 17.5h.01M15.5 17.5h.01",
   camara: "M4 7h3.500l1.500-2.500h6L16.500 7H20a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1ZM12 9.500a3.300 3.300 0 1 0 0 6.600 3.300 3.300 0 0 0 0-6.600",
   generales: "M11 2v2M5 2v2M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1M8 15a6 6 0 0 0 12 0v-3M20 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z",
   imagenes: "M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M12 6.5v11M7.5 10.5c1-1.6 2.7-2 4.5-1.5 1.8-.5 3.5-.1 4.5 1.5M7.5 15c1-1.6 2.7-2 4.5-1.5 1.8-.5 3.5-.1 4.5 1.5",
@@ -109,6 +110,7 @@ if (fav.includes("infusion") || anot.infusion) { fav = [...new Set(fav.map(id =>
 /* Vista de las pestañas: A, tarjetas compactas; B, lista. La elige cada persona con el botón junto a Ideas. xs = [{ h: enlace, ic: ícono, n: nombre, k: número de herramientas, d: destacada, ancha }] */
 const cortes = n => n.replace("Dexmedetomidina", "Dexmede&shy;tomidina").replace("ecocardiografía", "ecocardio&shy;grafía").replace("craneoencefálico", "craneo&shy;encefálico").replace("Tromboembolismo", "Trombo&shy;embolismo");
 /* Cada pestaña recuerda su propia vista; "vista" es la general de antes y sirve de punto de partida. */
+const filaVm = (h, ic, n, sub) => `<div class="lista para"><div class="fila destacada">${icono(ic)}<a href="#${h}"><b>${n}</b><span class="mut">${sub}</span></a></div></div>`;
 const pesta = () => location.hash.slice(1) || "inicio", enLista = () => (apar.vistas?.[pesta()] ?? apar.vista) === "b";
 const rejilla = xs => { const b = enLista(); return `<div class="sis${b ? " enlista" : ""}">${xs.map(x => `<a href="#${x.h}" class="${x.d ? "destacada " : ""}${x.d && !x.media || x.ancha ? "ancha" : ""}">${icono(x.ic)}<b>${cortes(x.n)}</b>${x.k && (b || x.ancha) ? `<span>${x.k}${b ? "" : " herramientas"}</span>` : ""}</a>`).join("")}</div>`; };
 /* Los medicamentos (goteos) viven solo en el Vademécum: ni sistemas, ni buscador, ni favoritos de Scores. */
@@ -123,6 +125,8 @@ $("#pie").innerHTML = `<p class="mut credito">Hecho con ${linea("corazon", "amor
 const icono = id => `<i class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONOS[id] ?? ICONOS.libreta}"/></svg></i>`;
 const EN_PARA = "vent"; // sistema que vive en la pestaña Paraclínica y no en el inicio
 const SCORES_VM = ["rass", "camicu", "vmrsbi", "rox", "berlin"]; // se usan en ventilación mecánica, pero no son del ventilador: van juntos en #scores-vm
+/* Cálculos sueltos del ventilador, en el orden en que se usan desde la intubación: ver #calculos-vm. */
+const PASOS_VM = [["1. Recién intubado: programa", ["vmvt", "vminicio", "vmpeep"]], ["2. Ya ventilado: mide y protege", ["vmdp", "vmpoder", "vmtiempo"]], ["3. Con los primeros gases: ajusta", ["vmajuste", "vmvr", "vmio"]], ["4. Cuando empieza a respirar", ["vmesfuerzo"]]];
 const MARCA = `<span class="marca">${linea("esteto")} Scores <i>and</i> tools</span>`;
 function inicio() {
   titulo("", false); $("#titulo").innerHTML = MARCA;
@@ -531,7 +535,7 @@ const cuentaHtml = () => { if (!cuentas) return ""; const s = cuentas.sesion();
   : `<p>Entraste como <b>${esc(cuentas.usuario())}</b></p><p class="mut" id="c-estado" role="status">${esc(cuentas.estado() || "Sincronizando…")}</p><div class="acc"><button id="c-sinc">Sincronizar ahora</button><button id="c-salir">Cerrar sesión</button></div>
     <details><summary>Cambiar contraseña</summary><form id="f-clave"><input type="text" autocomplete="username" value="${esc(cuentas.usuario())}" hidden><label>Nueva contraseña, mínimo 8 caracteres<input id="c-nueva" type="password" autocomplete="new-password" minlength="8" required></label><label>Repítela<input id="c-repite" type="password" autocomplete="new-password" minlength="8" required></label><p class="error" role="alert"></p><div class="acc"><button>Cambiar contraseña</button></div></form></details>`); };
 /* Se muestra en Ajustes. El número es el de VERSION en sw.js: cambia los dos en cada publicación. */
-const EDICION = { n: 145, fecha: "31 de diciembre de 2026" };
+const EDICION = { n: 146, fecha: "31 de diciembre de 2026" };
 function ajustes() {
   titulo("Ajustes", true, "controles");
   V.innerHTML = `${cuentaHtml()}<h2>Pantalla</h2><div class="ops">${TEMAS.map(([k, n]) => `<button data-asp="tema" data-v="${k}" aria-pressed="${apar.tema === k}">${n}</button>`).join("")}</div>
@@ -550,8 +554,9 @@ function pagina() {
   else if (h === "farmacologia") farmacologia(); else if (h === "oftalmologia") oftalmologia(); else if (/^antidotos(-|$)/.test(h)) antidotos(h.slice(10));
   else if (Paginas.pintar(h)); else if (h === "ajustes") ajustes(); else if (h === "ideas") verIdeas(); else if (h === "reportador") Ia.pintar(); else if (h === "reportador-clasico") reportador();
   else if (h === "paraclinica") { titulo("Paraclínica", false, "onda"); V.innerHTML = `<div class="para">${rejilla([...[...CALCS.filter(x => x.para).sort((a, b) => !!b.destaca - !!a.destaca || porNombre(a.n, b.n)).map(c => ({ h: "calc-" + c.id, ic: c.para, n: c.n, k: c.cuenta, d: c.destaca })), { h: "ecg", ic: "corazon", n: "ECG de alto riesgo", k: Ecg.LISTA.length, d: true }].sort((a, b) => !!b.d - !!a.d), { h: "sis-" + EN_PARA, ic: EN_PARA, n: SISTEMAS.find(x => x[0] === EN_PARA)[1], k: CALCS.filter(x => x.sis.includes(EN_PARA)).length, d: true, media: true }])}</div>`; }
+  else if (h === "calculos-vm") { titulo("Cálculos en ventilación mecánica", true, EN_PARA); V.innerHTML = PASOS_VM.map(([t, ids]) => `<h2>${t}</h2>${lista(ids.map(id => CALCS.find(x => x.id === id)))}`).join("") + `<h2>5. Para retirar el ventilador</h2>${filaVm("scores-vm", "generales", "Scores en ventilación mecánica", "Tobin, RASS y CAM-ICU, entre otros")}`; }
   else if (h === "scores-vm") { titulo("Scores en ventilación mecánica", true, EN_PARA); V.innerHTML = lista(SCORES_VM.map(id => CALCS.find(x => x.id === id)).sort((a, b) => porNombre(a.n, b.n))); }
-  else if (s) { titulo(s[1], true, s[0]); const vm = s[0] === EN_PARA, cs = DE_SCORES.filter(x => x.sis.includes(s[0]) && !(vm && SCORES_VM.includes(x.id))).sort((a, b) => !!b.pri - !!a.pri || porNombre(a.n, b.n)); V.innerHTML = (vm ? `<div class="lista para">${`<div class="fila destacada">${icono("generales")}<a href="#scores-vm"><b>Scores en ventilación mecánica</b><span class="mut">Sedación, delirium, retiro del ventilador e hipoxemia</span></a></div>`}</div>` : "") + (cs.length ? lista(cs) : `<p>Todavía no hay herramientas en este sistema.</p>`) + grupo("Mis notas", enLibreta(s[0])); }
+  else if (s) { titulo(s[1], true, s[0]); const vm = s[0] === EN_PARA, cs = DE_SCORES.filter(x => x.sis.includes(s[0]) && !(vm && (SCORES_VM.includes(x.id) || PASOS_VM.some(q => q[1].includes(x.id))))).sort((a, b) => !!b.pri - !!a.pri || porNombre(a.n, b.n)); V.innerHTML = (cs.length ? lista(vm ? cs.filter(x => x.id !== "gases") : cs) : `<p>Todavía no hay herramientas en este sistema.</p>`) + (vm ? filaVm("calculos-vm", "calculo", "Cálculos en ventilación mecánica", "En orden: desde que intubas hasta que retiras") + filaVm("scores-vm", "generales", "Scores en ventilación mecánica", "Sedación, delirium, retiro del ventilador e hipoxemia") + lista(cs.filter(x => x.id === "gases")) : "") + grupo("Mis notas", enLibreta(s[0])); }
   else if (h === "favoritos") { titulo("Favoritos", true, "estrella"); V.innerHTML = favs().length ? lista(favs().sort((a, b) => porNombre(a.n, b.n))) : `<p>Toca la estrella ${linea("estrella")} de una herramienta para tenerla aquí.</p>`; }
   else inicio();
   document.body.classList.toggle("en-paro", h === "paro"); paro.vigilia();
@@ -559,7 +564,7 @@ function pagina() {
   const vs = $("#vista-sis"); vs.hidden = !V.querySelector(".sis") || h === "estudios"; // ahí no cabe junto a la flecha
   vs.innerHTML = linea(enLista() ? "cuadros" : "renglones");
   for (const k of ["ajustes", "ideas", "estudios"]) $("#" + k).toggleAttribute("aria-current", h === k);
-  const act = /^(ajustes$|ideas$|estudios(-|$))/.test(h) ? "" : /^proc/.test(h) ? "procedimientos" : /^(farmacologia|antidotos|oftalmologia|dosis$|renal$|antibioticos)/.test(h) || c && esMed(c) ? "farmacologia" : /^reportador/.test(h) ? "reportador" : h === "paraclinica" ? h : /^ecg(-|$)/.test(h) || h === "scores-vm" || h === "sis-" + EN_PARA || c && /^(sis-vent|scores-vm)$/.test(antes) || c?.para && antes !== "inicio" && !/^sis-|^favoritos/.test(antes) ? "paraclinica" : /^(nota|libreta|papelera)/.test(h) ? "notas" : "inicio";
+  const act = /^(ajustes$|ideas$|estudios(-|$))/.test(h) ? "" : /^proc/.test(h) ? "procedimientos" : /^(farmacologia|antidotos|oftalmologia|dosis$|renal$|antibioticos)/.test(h) || c && esMed(c) ? "farmacologia" : /^reportador/.test(h) ? "reportador" : h === "paraclinica" ? h : /^ecg(-|$)/.test(h) || /^(scores|calculos)-vm$/.test(h) || h === "sis-" + EN_PARA || c && /^(sis-vent|(scores|calculos)-vm)$/.test(antes) || c?.para && antes !== "inicio" && !/^sis-|^favoritos/.test(antes) ? "paraclinica" : /^(nota|libreta|papelera)/.test(h) ? "notas" : "inicio";
   if (document.activeElement?.closest("header")) document.activeElement.blur(); // sin círculo sobre el ícono tocado
   document.querySelectorAll("nav a").forEach(a => a.hash === "#" + act ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   scrollTo(0, 0);
@@ -592,7 +597,7 @@ document.addEventListener("click", ev => {
   else if (b.id === "volver" && /^#(ajustes|ideas|estudios)$/.test(location.hash)) location.hash = origen || "inicio";
   else if (d.idea || d.doc || /^(idea|doc)-/.test(b.id)) tocarIdeas(b, d);
   else if (b.id === "plantilla") { copiar(HISTORIA); b.classList.remove("tocado"); void b.offsetWidth; b.classList.add("tocado"); clearTimeout(b.luego); b.luego = setTimeout(() => b.classList.remove("tocado"), 780); } // parpadea en rojo
-  else if (b.id === "volver") { const s = c && c.sis[0]; location.hash = location.hash === "#reportador-clasico" ? "reportador" : location.hash === "#scores-vm" ? "sis-" + EN_PARA : location.hash === "#sis-" + EN_PARA ? "paraclinica" : Paginas.volver(location.hash.slice(1)) ? Paginas.volver(location.hash.slice(1)) : /^#(antidotos|oftalmologia)/.test(location.hash) ? (antes === "inicio" ? antes : "farmacologia") : procActual() ? (antes === "inicio" ? antes : "procedimientos") : n ? trasNota() : libActual() || location.hash === "#papelera" ? "notas" : s && antes === "sis-" + s ? antes : antes && antes !== location.hash.slice(1) && !/^(calc|nota)-/.test(antes) ? antes : c && esMed(c) ? "farmacologia" : "inicio"; }
+  else if (b.id === "volver") { const s = c && c.sis[0]; location.hash = location.hash === "#reportador-clasico" ? "reportador" : /^#(scores|calculos)-vm$/.test(location.hash) ? antes === "calculos-vm" && location.hash === "#scores-vm" ? antes : "sis-" + EN_PARA : location.hash === "#sis-" + EN_PARA ? "paraclinica" : Paginas.volver(location.hash.slice(1)) ? Paginas.volver(location.hash.slice(1)) : /^#(antidotos|oftalmologia)/.test(location.hash) ? (antes === "inicio" ? antes : "farmacologia") : procActual() ? (antes === "inicio" ? antes : "procedimientos") : n ? trasNota() : libActual() || location.hash === "#papelera" ? "notas" : s && antes === "sis-" + s ? antes : antes && antes !== location.hash.slice(1) && !/^(calc|nota)-/.test(antes) ? antes : c && esMed(c) ? "farmacologia" : "inicio"; }
   else if (d.desmarcar) { hecho[d.desmarcar] = {}; V.querySelectorAll("[data-hecho]").forEach(x => { x.checked = false; }); aviso("Lista sin marcas"); }
   else if (d.nuevo) { hecho = {}; pac = {}; sel = {}; ext = {}; Paginas.nuevo(); ruta = {}; rep = ""; Ia.limpiar(); gas = ""; lleno = {}; anti = { inr: "", q: "", ab: [] }; pagina(); aviso("Datos del paciente borrados"); }
   else if (d.crear !== undefined) { const id = "n" + Date.now().toString(36); notas = [{ id, t: "", c: "", lib: d.crear }, ...notas]; persistir("notas", notas); ponBorr({ id, t: "", c: "", lib: d.crear }); location.hash = "nota-" + id; }
