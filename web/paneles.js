@@ -164,6 +164,14 @@ const VEN = {
 for (const [id, f] of [["poder", d => !d.modo && "Elige el modo ventilatorio"], ["res", d => d.modo !== VC && "Solo en volumen control: elige el modo"]]) for (const [, qs] of VEN.sec) for (const q of qs) if (q.id === id) q.porque = f;
 for (const [, qs] of GAS.sec) for (const q of qs) { if (/^(delta|esp|winter)$/.test(q.id)) q.porque = d => d.metab === false && SOLOMETAB; if (q.id === "hpo") q.porque = d => d.metab === false ? SOLOMETAB : hay(d.gap) && d.gap <= 12 && "El anión gap no está elevado: no aplica"; if (q.id === "esal") q.porque = d => d.dx && "No aplica: no hay alcalosis metabólica"; if (q.id === "phm") q.porque = d => d.metab === false && !hay(d.meta) && "Escribe la PaCO₂ meta"; if (/^h(ag|cr)$/.test(q.id)) q.porque = d => d.dx && "No aplica: el trastorno principal no es respiratorio"; }
 
+/* Reporte de ventilación para la historia: un solo párrafo con lo escrito y lo calculado, separado por puntos. Solo datos, sin interpretación. */
+const LARGO = { vt: "Volumen corriente", fr: "FR", peep: "PEEP programada", pplat: "Presión meseta", ppico: "Presión pico", flujo: "Flujo inspiratorio", fio2: "FiO2", ti: "Tiempo inspiratorio", pt: "PEEP total", pm: "Presión media de la vía aérea", pco2: "PaCO2", po2: "PaO2" };
+VEN.reporte = ({ d, res }) => { const n = (v, u) => `${String(v).replace(".", ",")}${u ? " " + u : ""}`, casillas = Object.fromEntries(VEN.grupos.flatMap(g => g[1]).map(c => [c.k, c]));
+  const a = [d.modo && `Modo ${d.modo.toLowerCase()}`, ...["vt", "fr", "peep", "fio2", "pplat", "ppico", "pm", "flujo", "ti", "pt", "pco2", "po2"].filter(k => hay(d[k])).map(k => `${LARGO[k]} ${n(d[k], casillas[k].u)}`)].filter(Boolean);
+  const b = VEN.sec.flatMap(s => s[1]).filter(q => res[q.id].v !== undefined).map(q => { const v = n(res[q.id].v, q.u);
+    return q.id === "te" ? `Tiempo espiratorio ${v}. ${res.te.t}` : q.id === "vpafi" && d.R.alt ? `PaO2/FiO2 ${v}, ajustada a Bogotá ${r(res.vpafi.v * d.R.pb / 760, 0)}` : q.id === "frm" ? `FR estimada para PaCO2 de ${n(d.meta, "mmHg")}: ${v}` : /^\d/.test(q.n) ? `${q.n}: ${v}` : `${q.n} ${v}`; });
+  return a.length || b.length ? `${a.length ? `Parámetros actuales de ventilación mecánica: ${a.join(". ")}.` : ""}${b.length ? `${a.length ? " " : ""}Cálculos: ${b.join(". ")}.` : ""}`.replace(/₂/g, "2").replace(/(\d)\.(\d)/g, "$1,$2") : ""; };
+
 const PANELES = { gases: GAS, vmpanel: VEN };
 /* crudo: textos escritos; leer(texto, mín, máx) da número, undefined si está vacío o null si no es válido. */
 const calcularPanel = (id, pac, x, leer) => { const p = PANELES[id], d = { lugar: pac.lugar || "Bogotá", modo: pac.modo || undefined, sexo: pac.sexo || undefined }, mal = [];

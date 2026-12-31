@@ -235,3 +235,4 @@ mark{padding:0 3px;border-radius:5px;background:color-mix(in srgb,var(--medio,va
 @media(min-width:700px){.datos{grid-template-columns:repeat(8,1fr)}.fichas{grid-template-columns:repeat(5,1fr)}}
 /* "Continuar con los mismos datos": solo nombres, en dos columnas */
 .seguir{display:grid;grid-template-columns:1fr 1fr;gap:8px}.seguir a{display:flex;align-items:center;justify-content:center;min-height:48px;padding:6px 10px;border:1px solid var(--lin);border-radius:var(--r);background:var(--sup);color:var(--ink);font-size:15px;font-weight:600;line-height:1.25;text-align:center;text-decoration:none;text-wrap:balance}.seguir a:last-child:nth-child(odd){grid-column:1/-1}
+.parrafo{margin:8px 0 0;padding:14px 16px;border:1px solid var(--lin);border-radius:var(--r);background:var(--sup);font-size:15px;line-height:1.5;user-select:text;-webkit-user-select:text}

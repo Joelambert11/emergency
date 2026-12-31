@@ -292,4 +292,10 @@ test("cálculo rápido de gases: fórmulas agregadas", () => {
   assert.equal(calcularPanel("gases", { pco2: "40", hco3: "35", ph: "7,56" }, {}, leer).res.esal.v, 42);
   assert.equal(PANELES.gases.sec.flatMap(s => s[1]).length, D.CALCS.find(c => c.id === "gases").cuenta); assert.ok(!D.CALCS.find(c => c.id === "gases").sig.includes("ecohemo"));
 });
+test("reporte de ventilación: un párrafo con parámetros y cálculos", () => {
+  const z = calcularPanel("vmpanel", { talla: "170", sexo: "M", modo: "Volumen control", vt: "400", fr: "20", peep: "10", pplat: "25", ppico: "35", flujo: "60", pco2: "40", po2: "80", fio2: "50" }, { ti: "1", meta: "35" }, leer), t = PANELES.vmpanel.reporte(z);
+  assert.match(t, /^Parámetros actuales de ventilación mecánica: Modo volumen control\. Volumen corriente 400 mL\. FR 20 rpm\. PEEP programada 10 cmH2O\. FiO2 50 %\./); assert.match(t, /Cálculos: Driving pressure 15 cmH2O\. Poder mecánico 21,6 J\/min\./); assert.match(t, /Relación I:E de 1:2\./); assert.ok(!/\n|₂|\.\.|undefined|Talla/.test(t));
+  assert.equal(PANELES.vmpanel.reporte(calcularPanel("vmpanel", {}, {}, leer)), ""); assert.ok(!/Cálculos/.test(PANELES.vmpanel.reporte(calcularPanel("vmpanel", { peep: "8" }, {}, leer))));
+  console.log(t);
+});
 }
