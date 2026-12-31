@@ -153,7 +153,7 @@ nav a[aria-current]{background:color-mix(in srgb,var(--ac) 14%,transparent);colo
 .sis.enlista a,.sis.enlista a.destacada{padding-inline:0}#ajustes,#ideas{scroll-margin-top:120px}
 #r-pegar{margin:10px 0}
 /* Sol de día, luna de noche */
-#luz .lin{fill:var(--orof);color:var(--oro)}#luz .luna{fill:rgb(200 162 235/.3);color:#c8a2eb}[data-tema=dia] .luna,[data-tema=noche] .sol{display:none}
+#luz .lin{fill:var(--orof);color:var(--oro)}#luz .luna{fill:rgb(123 75 176/.2);color:#7b4bb0}[data-tema=dia] .sol,[data-tema=noche] .luna{display:none} /* muestra el modo al que cambia */
 .acc{justify-content:center}#g-mezcla .mut{flex:1 1 100%;text-align:center}
 /* ---------- Modo paro: rojo fijo en todos los temas ---------- */
 :root{--paro:#c4162a;--rce:#176a40}
